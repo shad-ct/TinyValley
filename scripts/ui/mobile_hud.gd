@@ -1,0 +1,217 @@
+class_name TVMobileHUD
+extends Control
+## Gameplay HUD (03 section 3): top bar, joystick, Action, Interact, hotbar, toasts.
+
+signal menu_pressed
+signal bag_pressed
+signal goals_pressed
+
+const TOOL_NAMES: Array = ["Hoe", "Water", "Seeds", "Pick"]
+
+var joystick: TVJoystick
+var action_btn: TVTouchButton
+var interact_btn: TVTouchButton
+var hotbar: HBoxContainer
+var slots: Array[TVTouchButton] = []
+var day_label: Label
+var gold_label: Label
+var toast_label: Label
+var top_bar: HBoxContainer
+var selected_tool: int = 0
+var _toasts: Array[String] = []
+var _toast_time: float = 0.0
+var _refresh_t: float = 0.0
+var _toast_y: float = 84.0
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	joystick = TVJoystick.new()
+	add_child(joystick)
+	_build_top_bar()
+	action_btn = TVTouchButton.new()
+	action_btn.custom_minimum_size = Vector2(116, 116)
+	action_btn.size = Vector2(116, 116)
+	action_btn.font_size = 22
+	add_child(action_btn)
+	action_btn.pressed_down.connect(InputRouter.press_action)
+	action_btn.released.connect(InputRouter.release_action)
+	interact_btn = TVTouchButton.new()
+	interact_btn.custom_minimum_size = Vector2(96, 96)
+	interact_btn.size = Vector2(96, 96)
+	interact_btn.base_color = TVUITheme.GREEN.lightened(0.25)
+	interact_btn.font_size = 20
+	add_child(interact_btn)
+	interact_btn.pressed_down.connect(InputRouter.press_interact)
+	interact_btn.visible = false
+	hotbar = HBoxContainer.new()
+	hotbar.add_theme_constant_override("separation", 8)
+	hotbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(hotbar)
+	for i in 4:
+		var s: TVTouchButton = TVTouchButton.new()
+		s.round_shape = false
+		s.custom_minimum_size = Vector2(72, 72)
+		s.base_color = TVUITheme.CREAM
+		s.font_size = 15
+		hotbar.add_child(s)
+		s.pressed_down.connect(InputRouter.select_hotbar.bind(i))
+		slots.append(s)
+	toast_label = Label.new()
+	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var tsb: StyleBoxFlat = TVUITheme.box(Color(0.2, 0.14, 0.09, 0.85), 22, Color(0, 0, 0, 0), 0, 16)
+	toast_label.add_theme_stylebox_override("normal", tsb)
+	toast_label.add_theme_color_override("font_color", TVUITheme.CREAM)
+	toast_label.visible = false
+	add_child(toast_label)
+	EventBus.toast.connect(show_toast)
+	EventBus.inventory_changed.connect(refresh_hotbar)
+	EventBus.gold_changed.connect(func(_g: int) -> void: _refresh_top())
+	EventBus.settings_changed.connect(apply_layout)
+	resized.connect(apply_layout)
+	refresh_hotbar()
+	apply_layout()
+	call_deferred("apply_layout")
+	get_viewport().size_changed.connect(apply_layout)
+
+
+func _build_top_bar() -> void:
+	top_bar = HBoxContainer.new()
+	top_bar.add_theme_constant_override("separation", 14)
+	add_child(top_bar)
+	var menu: Button = TVUITheme.button("Menu", Vector2(96, 56))
+	menu.pressed.connect(func() -> void: menu_pressed.emit())
+	top_bar.add_child(menu)
+	var info: PanelContainer = PanelContainer.new()
+	info.add_theme_stylebox_override("panel", TVUITheme.box(Color(0.99, 0.95, 0.84, 0.9), 14, TVUITheme.BROWN_SOFT, 3, 12))
+	top_bar.add_child(info)
+	var ib: HBoxContainer = HBoxContainer.new()
+	ib.add_theme_constant_override("separation", 18)
+	info.add_child(ib)
+	day_label = TVUITheme.label("Day 1", 22)
+	ib.add_child(day_label)
+	var coin: TextureRect = TextureRect.new()
+	coin.texture = TVArt.tex("res://assets/icons/coin.png")
+	coin.custom_minimum_size = Vector2(28, 28)
+	coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ib.add_child(coin)
+	gold_label = TVUITheme.label("0", 22)
+	ib.add_child(gold_label)
+	var spacer: Control = Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_bar.add_child(spacer)
+	var bag: Button = TVUITheme.button("Bag", Vector2(88, 56))
+	bag.pressed.connect(func() -> void: bag_pressed.emit())
+	top_bar.add_child(bag)
+	var goals: Button = TVUITheme.button("Goals", Vector2(96, 56))
+	goals.pressed.connect(func() -> void: goals_pressed.emit())
+	top_bar.add_child(goals)
+
+
+func apply_layout() -> void:
+	var vs: Vector2 = size
+	if vs.x <= 0.0 or vs.y <= 0.0:
+		return
+	var ins: Dictionary = TVUITheme.safe_insets(vs)
+	var ml: float = float(ins["left"]) + 24.0
+	var mr: float = float(ins["right"]) + 24.0
+	var mt: float = float(ins["top"]) + 12.0
+	var mb: float = float(ins["bottom"]) + 16.0
+	var left: bool = Settings.b("left_handed")
+	top_bar.position = Vector2(ml, mt)
+	top_bar.size = Vector2(vs.x - ml - mr, 56)
+	_toast_y = mt + 70.0
+	joystick.fixed = Settings.b("joystick_fixed")
+	joystick.mirrored = left
+	joystick.size = Vector2(vs.x * 0.38, vs.y * 0.7)
+	joystick.position = Vector2(vs.x - joystick.size.x, vs.y * 0.3) if left else Vector2(0, vs.y * 0.3)
+	joystick.edge_margin = (mr if left else ml) + 24.0
+	joystick.bottom_margin = mb + 24.0
+	joystick.reset_center()
+	var ax: float = ml + 8.0 if left else vs.x - mr - 8.0 - action_btn.size.x
+	action_btn.position = Vector2(ax, vs.y - mb - action_btn.size.y)
+	var ix: float = ax + action_btn.size.x + 10.0 if left else ax - interact_btn.size.x - 10.0
+	interact_btn.position = Vector2(ix, action_btn.position.y - interact_btn.size.y * 0.75)
+	var hb_w: float = 4.0 * 72.0 + 3.0 * 8.0
+	hotbar.position = Vector2((vs.x - hb_w) / 2.0, vs.y - mb - 72.0)
+	hotbar.size = Vector2(hb_w, 72)
+	_layout_toast()
+
+
+func _layout_toast() -> void:
+	toast_label.reset_size()
+	toast_label.position = Vector2((size.x - toast_label.size.x) / 2.0, _toast_y)
+
+
+func set_tool(i: int) -> void:
+	selected_tool = i
+	for k in slots.size():
+		slots[k].selected = k == i
+		slots[k].queue_redraw()
+	_refresh_action_label()
+
+
+func _refresh_action_label() -> void:
+	action_btn.set_props(TOOL_NAMES[selected_tool], slots[selected_tool].icon)
+
+
+func refresh_hotbar() -> void:
+	var seed_cd: Dictionary = GameData.crop(WorldState.selected_seed)
+	var seed_item: String = str(seed_cd.get("seed_item", "seed_wheat"))
+	var icons: Array[Texture2D] = [
+		TVArt.tex("res://assets/icons/hoe.png"), TVArt.tex("res://assets/icons/watering_can.png"),
+		GameData.item_icon(seed_item), TVArt.tex("res://assets/icons/basket.png"),
+	]
+	for i in slots.size():
+		slots[i].icon = icons[i]
+		slots[i].text = TOOL_NAMES[i]
+		slots[i].corner_text = str(WorldState.count(seed_item)) if i == 2 else ""
+		slots[i].selected = i == selected_tool
+		slots[i].queue_redraw()
+	_refresh_action_label()
+	_refresh_top()
+
+
+func pulse_slot(i: int) -> void:
+	for k in slots.size():
+		slots[k].pulse = k == i
+		slots[k].queue_redraw()
+
+
+func set_interact(label_text: String) -> void:
+	interact_btn.visible = label_text != ""
+	if label_text != "" and interact_btn.text != label_text:
+		interact_btn.set_props(label_text)
+
+
+func show_toast(msg: String) -> void:
+	if _toasts.size() < 4:
+		_toasts.append(msg)
+
+
+func _process(delta: float) -> void:
+	_refresh_t -= delta
+	if _refresh_t <= 0.0:
+		_refresh_t = 0.25
+		_refresh_top()
+	if _toast_time > 0.0:
+		_toast_time -= delta
+		if _toast_time <= 0.0:
+			toast_label.visible = false
+	elif not _toasts.is_empty():
+		toast_label.text = _toasts.pop_front()
+		toast_label.add_theme_font_size_override("font_size", int(22 * Settings.text_scale()))
+		toast_label.visible = true
+		_layout_toast()
+		_toast_time = 1.6
+
+
+func _refresh_top() -> void:
+	if day_label == null:
+		return
+	var w: String = "Rain" if WorldState.weather == "rainy" else "Sunny"
+	day_label.text = "Day %d   %s   %s" % [WorldState.day, w, TimeManager.clock_string()]
+	gold_label.text = "%d g" % WorldState.gold

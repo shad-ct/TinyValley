@@ -1,0 +1,507 @@
+{
+ "common": {
+  "unknown_place": [
+   "I don't know where that is.",
+   "Where's that? I can't find it.",
+   "Hmm, no such place around here.",
+   "Never heard of that spot."
+  ],
+  "keeping_simple": [
+   "{name} is keeping it simple today."
+  ],
+  "report_thanks": [
+   "Thanks. That reply was reported and saved on this phone."
+  ]
+ },
+ "mira": {
+  "greeting_morning": [
+   "Morning! The soil smells great today.",
+   "Up early? Me too! Let's grow stuff.",
+   "Good morning, neighbor!",
+   "Dew on the leaves. Perfect farming weather."
+  ],
+  "greeting_afternoon": [
+   "Afternoon! Need a hand?",
+   "Busy day! What's up?",
+   "Hey there! Crops looking good.",
+   "Sun's high. Let's keep at it!"
+  ],
+  "greeting_evening": [
+   "Long day! Feels good though.",
+   "Evening! The plaza is cozy now.",
+   "Almost bedtime for the seedlings.",
+   "What a day. Need anything?"
+  ],
+  "weather_sunny": [
+   "Sunny! Don't forget to water.",
+   "Bright day. Thirsty crops!",
+   "Great sun for growing.",
+   "Hat weather today!"
+  ],
+  "weather_rainy": [
+   "Rain! I love it. Crops get a drink.",
+   "Free watering from the sky!",
+   "Splashy day. My favorite.",
+   "Rain means a day off watering!"
+  ],
+  "accept_WATER_CROPS": [
+   "On it! Heading to the crops now.",
+   "Watering can ready. Let's go!",
+   "Sure thing, I'll water them!",
+   "Leave it to me!"
+  ],
+  "accept_HARVEST_CROPS": [
+   "Harvest time! I'll pick them.",
+   "Ooh, ripe ones? On it!",
+   "I'll gather everything ripe.",
+   "Basket's ready. Let's harvest!"
+  ],
+  "accept_PLANT_SEEDS": [
+   "Planting now. Seeds go in!",
+   "I'll sow the tilled soil.",
+   "Little seeds, new homes!",
+   "Planting! This is the fun part."
+  ],
+  "accept_FOLLOW_PLAYER": [
+   "Right behind you!",
+   "Lead the way!",
+   "Following! Where to?",
+   "Let's go together!"
+  ],
+  "accept_GO_TO": [
+   "Heading to the {place}!",
+   "Off to the {place}.",
+   "See you at the {place}!",
+   "Walking to the {place} now."
+  ],
+  "accept_SLEEP": [
+   "A short break sounds nice.",
+   "Resting my feet a bit.",
+   "Ahh, a little nap.",
+   "Break time! Thanks."
+  ],
+  "accept_WANDER": [
+   "I'll stretch my legs.",
+   "Going for a little walk.",
+   "Wandering a bit!",
+   "A stroll sounds lovely."
+  ],
+  "cancel": [
+   "Okay, stopping!",
+   "Sure, never mind then.",
+   "Got it, I'll stop.",
+   "No problem, pausing."
+  ],
+  "done": [
+   "All done! That was fun.",
+   "Finished! Anything else?",
+   "Done and dusted!",
+   "Task complete. Yay!"
+  ],
+  "nothing_to_water": [
+   "Everything's already watered!",
+   "All the crops had a drink.",
+   "Nothing dry right now!",
+   "They're all watered already."
+  ],
+  "nothing_to_harvest": [
+   "Nothing's ripe yet. Patience!",
+   "No ripe crops yet.",
+   "Give them another day or two.",
+   "Still growing! Nothing to pick."
+  ],
+  "nothing_to_plant": [
+   "No tilled soil or seeds left.",
+   "I need tilled soil and seeds.",
+   "Nothing to plant right now.",
+   "Till some soil and get seeds first!"
+  ],
+  "refuse_mood": [
+   "Not feeling it today...",
+   "Sorry, I'm a bit down today.",
+   "Maybe tomorrow? I'm tired.",
+   "Not today, sorry..."
+  ],
+  "refuse_capability": [
+   "I can't do that one.",
+   "That's not my thing, sorry.",
+   "Hmm, I can't help with that.",
+   "Not something I can do."
+  ],
+  "cant_reach": [
+   "I can't reach that!",
+   "Something's in the way.",
+   "I got stuck, sorry!",
+   "Can't get there."
+  ],
+  "deflect": [
+   "Ha! I only know about farming.",
+   "No idea! Ask me about crops.",
+   "That's beyond my fence line.",
+   "Let's talk crops instead!"
+  ],
+  "chitchat": [
+   "You're doing great, farmer!",
+   "I love this valley.",
+   "Carrots are the best, right?",
+   "Happy to see you!"
+  ],
+  "confused": [
+   "Hmm? Try the buttons below!",
+   "Sorry, I didn't get that.",
+   "Say that again? Or tap a button.",
+   "I'm not sure what you mean."
+  ],
+  "idle": [
+   "Hmm hm hm...",
+   "These weeds won't pull themselves.",
+   "Is that a carrot cloud?",
+   "La la la..."
+  ],
+  "busy_done_late": [
+   "Sleepy... see you tomorrow.",
+   "Time for bed!",
+   "Off home, good night!",
+   "Yawn... night!"
+  ]
+ },
+ "tobi": {
+  "greeting_morning": [
+   "Morning, partner. Good prices today.",
+   "Early bird gets the gold!",
+   "Morning! Got anything to sell?",
+   "Ah, my favorite customer."
+  ],
+  "greeting_afternoon": [
+   "Afternoon! Business is good.",
+   "Hey! Heard any gossip?",
+   "What can I do for you?",
+   "Busy? Me too. Gold waits for no one."
+  ],
+  "greeting_evening": [
+   "Evening. Counting coins, as always.",
+   "Good evening! Long day of deals.",
+   "The plaza's lively tonight.",
+   "Evening, farmer. Sold well today?"
+  ],
+  "weather_sunny": [
+   "Sunny days sell more seeds.",
+   "Great weather for business.",
+   "Sun's out, coins out.",
+   "Customers love sunshine."
+  ],
+  "weather_rainy": [
+   "Rain slows business. Hmm.",
+   "Wet coins are still coins.",
+   "Rain? Good for crops, bad for sales.",
+   "Umbrella weather."
+  ],
+  "accept_WATER_CROPS": [
+   "Fine, I'll water. For a friend.",
+   "Watering? Sure, quick job.",
+   "I'll do it. You owe me one.",
+   "Alright, crops get water."
+  ],
+  "accept_HARVEST_CROPS": [
+   "Harvest? Profitable. On it!",
+   "I'll pick what's ripe.",
+   "Ripe crops mean gold. Going!",
+   "Smart move. Harvesting."
+  ],
+  "accept_PLANT_SEEDS": [
+   "Planting is an investment. Okay!",
+   "Seeds in, gold later.",
+   "I'll plant them.",
+   "Fine, I'll sow some."
+  ],
+  "accept_FOLLOW_PLAYER": [
+   "Lead on, partner.",
+   "Following. Don't waste my time!",
+   "Right with you.",
+   "Where are we going?"
+  ],
+  "accept_GO_TO": [
+   "To the {place}. Got it.",
+   "Heading to the {place}.",
+   "{place}? Sure.",
+   "Meet you at the {place}."
+  ],
+  "accept_SLEEP": [
+   "A break? Time is money... fine.",
+   "Short rest, then back to work.",
+   "Resting. Briefly.",
+   "Okay, a little break."
+  ],
+  "accept_WANDER": [
+   "I'll look for deals around.",
+   "Taking a walk.",
+   "Scouting the area.",
+   "A stroll, why not."
+  ],
+  "cancel": [
+   "Okay, cancelled.",
+   "Deal's off, got it.",
+   "Stopping.",
+   "Fine by me."
+  ],
+  "done": [
+   "Done. Efficient, right?",
+   "All finished, partner.",
+   "Job done!",
+   "That's handled."
+  ],
+  "nothing_to_water": [
+   "Everything's already watered!",
+   "No dry crops. Saved water!",
+   "All watered already.",
+   "Nothing to water."
+  ],
+  "nothing_to_harvest": [
+   "Nothing ripe. No profit yet.",
+   "Nothing to pick yet.",
+   "Not ripe. Patience pays.",
+   "Come back when they're ready."
+  ],
+  "nothing_to_plant": [
+   "No soil or seeds. Buy some!",
+   "Need tilled soil and seeds.",
+   "Nothing to plant.",
+   "My stall has seeds, you know."
+  ],
+  "refuse_mood": [
+   "Not feeling it today...",
+   "Bad day. Maybe tomorrow.",
+   "Not today, partner.",
+   "I need a break first."
+  ],
+  "refuse_capability": [
+   "Can't do that one.",
+   "Not in my line of work.",
+   "That's outside my trade.",
+   "No can do."
+  ],
+  "cant_reach": [
+   "Can't reach it!",
+   "Blocked. Annoying.",
+   "Something's in the way.",
+   "I got stuck."
+  ],
+  "deflect": [
+   "Not my business. Literally.",
+   "I only trade in seeds and gossip.",
+   "Ask me about prices instead.",
+   "No clue, partner."
+  ],
+  "chitchat": [
+   "Buy low, sell high.",
+   "Rumor has it Mira likes carrots.",
+   "Gold makes the valley go round.",
+   "You're a good customer."
+  ],
+  "confused": [
+   "Huh? Use the buttons, partner.",
+   "Didn't catch that.",
+   "Say again?",
+   "Not sure what you're selling."
+  ],
+  "idle": [
+   "Hmm, carrots up two coins...",
+   "Where did I put that ledger?",
+   "Business, business...",
+   "Counting, counting..."
+  ],
+  "busy_done_late": [
+   "Closing shop. Night!",
+   "Bedtime. Night, partner.",
+   "Done for today.",
+   "See you tomorrow."
+  ]
+ },
+ "wren": {
+  "greeting_morning": [
+   "The sun wakes. So do you.",
+   "Morning comes softly.",
+   "Early seeds, early roots.",
+   "Good morning, young one."
+  ],
+  "greeting_afternoon": [
+   "The day is half spent.",
+   "Shadows are short. Rest a moment.",
+   "Afternoon. The wind is kind.",
+   "Ah, you again. Good."
+  ],
+  "greeting_evening": [
+   "The day folds like a leaf.",
+   "Evening. Listen to the crickets.",
+   "Stars soon. Rest soon.",
+   "Quiet hours now."
+  ],
+  "weather_sunny": [
+   "Sun warms, water feeds.",
+   "A bright day hides no secrets.",
+   "The sky smiles today.",
+   "Light for the leaves."
+  ],
+  "weather_rainy": [
+   "Rain writes on the soil.",
+   "The sky waters what you forgot.",
+   "Listen. The rain is talking.",
+   "Wet roots, deep roots."
+  ],
+  "accept_WATER_CROPS": [
+   "I'll go."
+  ],
+  "accept_HARVEST_CROPS": [
+   "I'll go."
+  ],
+  "accept_PLANT_SEEDS": [
+   "I'll go."
+  ],
+  "accept_FOLLOW_PLAYER": [
+   "Slowly. I will follow.",
+   "Lead, and I'll keep up.",
+   "Old legs, but yes.",
+   "I follow the wise path. Yours."
+  ],
+  "accept_GO_TO": [
+   "To the {place}. Slowly.",
+   "The {place} calls me.",
+   "I walk to the {place}.",
+   "{place}. Yes."
+  ],
+  "accept_SLEEP": [
+   "Rest is also work.",
+   "A nap, then.",
+   "I'll close my eyes a bit.",
+   "Stillness. Good."
+  ],
+  "accept_WANDER": [
+   "I'll wander and wonder.",
+   "A slow walk.",
+   "Let the path choose.",
+   "Wandering, as old folk do."
+  ],
+  "cancel": [
+   "Then I stop.",
+   "As you wish.",
+   "Stillness again.",
+   "Very well."
+  ],
+  "done": [
+   "It is done.",
+   "Finished. Quietly.",
+   "Done, like a ripe seed.",
+   "There. Complete."
+  ],
+  "nothing_to_water": [
+   "Everything's already watered!",
+   "The soil has drunk enough.",
+   "No thirst today.",
+   "All watered."
+  ],
+  "nothing_to_harvest": [
+   "Nothing ripe. Wait.",
+   "Fruit falls when ready.",
+   "Patience. Not yet.",
+   "Nothing to gather."
+  ],
+  "nothing_to_plant": [
+   "No soil waits, no seed waits.",
+   "Seeds and soil first.",
+   "Nothing to sow.",
+   "Prepare the ground first."
+  ],
+  "refuse_mood": [
+   "Not feeling it today...",
+   "My heart is heavy today.",
+   "Another day, perhaps.",
+   "Not today."
+  ],
+  "refuse_capability": [
+   "My hands are for riddles, not farming.",
+   "Old bones don't farm. Ask Mira.",
+   "I give hints, not harvests.",
+   "Farm work? Not for me, dear."
+  ],
+  "cant_reach": [
+   "The path is closed.",
+   "I cannot reach it.",
+   "Blocked, like a stubborn root.",
+   "Too far for me."
+  ],
+  "deflect": [
+   "Some questions have no seeds.",
+   "Ask the soil, not me.",
+   "That is beyond this valley.",
+   "A riddle I cannot solve."
+  ],
+  "chitchat": [
+   "Water the root, not the leaf.",
+   "Pumpkins teach patience.",
+   "Small steps, big harvest.",
+   "The bin rewards the patient."
+  ],
+  "confused": [
+   "Hm. Speak plainly, child.",
+   "The words tangle. Again?",
+   "I hear wind, not meaning.",
+   "Try the buttons, little one."
+  ],
+  "idle": [
+   "Mm.",
+   "The wind remembers.",
+   "Quiet is a kind of song.",
+   "Old trees, old friends."
+  ],
+  "busy_done_late": [
+   "Night calls. Rest well.",
+   "Stars are out. Home now.",
+   "Sleep, young one.",
+   "Goodnight."
+  ]
+ },
+ "gossip": {
+  "mira>tobi": [
+   "Tobi, carrots are up today?",
+   "Did you see the new crops?",
+   "The farmer works so hard!",
+   "I watered twice today!"
+  ],
+  "tobi>mira": [
+   "Prices are good, Mira.",
+   "Heard Wren talks to trees.",
+   "Business is booming!",
+   "Your carrots sell well."
+  ],
+  "mira>wren": [
+   "Wren, will it rain tomorrow?",
+   "The pumpkins are growing!",
+   "Tell me a riddle?",
+   "I love this valley."
+  ],
+  "wren>mira": [
+   "Roots grow in the dark.",
+   "Rain comes when it wants.",
+   "You are a good helper.",
+   "Patience, little sprout."
+  ],
+  "tobi>wren": [
+   "Wren, want to buy seeds?",
+   "Any gossip from the old days?",
+   "You're quiet tonight.",
+   "Busy day at the stall."
+  ],
+  "wren>tobi": [
+   "Gold is heavy, Tobi.",
+   "Not everything has a price.",
+   "Hm. Listen more, talk less.",
+   "The stall is loud today."
+  ],
+  "rain": [
+   "Wet day, huh?",
+   "Rain again!",
+   "At least the crops are happy.",
+   "Puddles everywhere."
+  ]
+ }
+}

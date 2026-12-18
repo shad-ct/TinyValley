@@ -1,0 +1,121 @@
+{
+ "wheat": {
+  "name": "Wheat",
+  "days": 3,
+  "seed_item": "seed_wheat",
+  "produce_item": "wheat",
+  "frames": [
+   [
+    "sl_plants",
+    1,
+    0
+   ],
+   [
+    "sl_plants",
+    2,
+    0
+   ],
+   [
+    "sl_plants",
+    3,
+    0
+   ],
+   [
+    "sl_plants",
+    4,
+    0
+   ]
+  ],
+  "icon": [
+   "sl_plants",
+   5,
+   0
+  ],
+  "seed_icon": [
+   "sl_plants",
+   0,
+   0
+  ]
+ },
+ "carrot": {
+  "name": "Carrot",
+  "days": 4,
+  "seed_item": "seed_carrot",
+  "produce_item": "carrot",
+  "frames": [
+   [
+    "sl_plants",
+    1,
+    1
+   ],
+   [
+    "cv_crops",
+    0,
+    0
+   ],
+   [
+    "cv_crops",
+    1,
+    0
+   ],
+   [
+    "cv_crops",
+    2,
+    0
+   ]
+  ],
+  "icon": [
+   "icon_carrot",
+   0,
+   0
+  ],
+  "seed_icon": [
+   "cv_crops",
+   3,
+   1
+  ]
+ },
+ "pumpkin": {
+  "name": "Pumpkin",
+  "days": 6,
+  "seed_item": "seed_pumpkin",
+  "produce_item": "pumpkin",
+  "frames": [
+   [
+    "sl_plants",
+    1,
+    1
+   ],
+   [
+    "cv_crops",
+    0,
+    2
+   ],
+   [
+    "cv_crops",
+    1,
+    2
+   ],
+   [
+    "cv_crops",
+    2,
+    2
+   ],
+   [
+    "icon_pumpkin",
+    0,
+    0
+   ]
+  ],
+  "icon": [
+   "icon_pumpkin",
+   0,
+   0
+  ],
+  "seed_icon": [
+   "cv_crops",
+   3,
+   3
+  ]
+ }
+}

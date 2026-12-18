@@ -1,0 +1,28 @@
+[
+ {
+  "id": "first_harvest",
+  "title": "First Harvest",
+  "desc": "Plant, water and harvest one crop.",
+  "req": {
+   "harvested": 1
+  }
+ },
+ {
+  "id": "friendly_neighbor",
+  "title": "Friendly Neighbor",
+  "desc": "Talk to all 3 villagers and give each one a task.",
+  "req": {
+   "talked": 3,
+   "tasked": 3
+  }
+ },
+ {
+  "id": "tiny_tycoon",
+  "title": "Tiny Tycoon",
+  "desc": "Reach 500 gold and ship 20 crops.",
+  "req": {
+   "gold": 500,
+   "shipped": 20
+  }
+ }
+]

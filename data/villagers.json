@@ -1,0 +1,139 @@
+{
+ "mira": {
+  "name": "Mira",
+  "role": "Farmhand",
+  "persona": "Mira: cheerful, hardworking farmer.",
+  "sheet": "res://assets/chars/mira.png",
+  "likes": [
+   "carrot",
+   "rain"
+  ],
+  "dislikes": [
+   "mud",
+   "laziness"
+  ],
+  "can_farm": true,
+  "work_speed": 1.6,
+  "walk_speed": 58,
+  "start_mood": 7,
+  "start_affinity": 1,
+  "home": "home_mira",
+  "schedule": [
+   {
+    "from": 360,
+    "to": 480,
+    "do": "go",
+    "marker": "farm"
+   },
+   {
+    "from": 480,
+    "to": 1080,
+    "do": "work",
+    "marker": "farm"
+   },
+   {
+    "from": 1080,
+    "to": 1260,
+    "do": "plaza",
+    "marker": "plaza"
+   },
+   {
+    "from": 1260,
+    "to": 1441,
+    "do": "sleep",
+    "marker": "home_mira"
+   }
+  ]
+ },
+ "tobi": {
+  "name": "Tobi",
+  "role": "Trader",
+  "persona": "Tobi: shrewd but friendly trader.",
+  "sheet": "res://assets/chars/tobi.png",
+  "likes": [
+   "gold",
+   "gossip"
+  ],
+  "dislikes": [
+   "waste"
+  ],
+  "can_farm": true,
+  "work_speed": 1.0,
+  "walk_speed": 52,
+  "start_mood": 6,
+  "start_affinity": 1,
+  "home": "home_tobi",
+  "schedule": [
+   {
+    "from": 360,
+    "to": 480,
+    "do": "go",
+    "marker": "stall"
+   },
+   {
+    "from": 480,
+    "to": 1080,
+    "do": "work",
+    "marker": "stall"
+   },
+   {
+    "from": 1080,
+    "to": 1260,
+    "do": "plaza",
+    "marker": "plaza"
+   },
+   {
+    "from": 1260,
+    "to": 1441,
+    "do": "sleep",
+    "marker": "home_tobi"
+   }
+  ]
+ },
+ "wren": {
+  "name": "Old Wren",
+  "role": "Elder",
+  "persona": "Wren: calm, wise, speaks in short riddles.",
+  "sheet": "res://assets/chars/wren.png",
+  "likes": [
+   "pumpkin",
+   "quiet"
+  ],
+  "dislikes": [
+   "noise",
+   "rushing"
+  ],
+  "can_farm": false,
+  "work_speed": 0.7,
+  "walk_speed": 40,
+  "start_mood": 6,
+  "start_affinity": 1,
+  "home": "home_wren",
+  "schedule": [
+   {
+    "from": 360,
+    "to": 480,
+    "do": "go",
+    "marker": "bench"
+   },
+   {
+    "from": 480,
+    "to": 1020,
+    "do": "work",
+    "marker": "bench"
+   },
+   {
+    "from": 1020,
+    "to": 1200,
+    "do": "plaza",
+    "marker": "plaza"
+   },
+   {
+    "from": 1200,
+    "to": 1441,
+    "do": "sleep",
+    "marker": "home_wren"
+   }
+  ]
+ }
+}

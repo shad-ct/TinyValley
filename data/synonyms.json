@@ -1,0 +1,146 @@
+{
+ "actions": {
+  "WATER_CROPS": [
+   "water",
+   "watering",
+   "sprinkle",
+   "irrigate",
+   "hydrate",
+   "wet the crops",
+   "give them a drink",
+   "thirsty",
+   "dry crops"
+  ],
+  "HARVEST_CROPS": [
+   "harvest",
+   "collect",
+   "pick",
+   "gather",
+   "reap",
+   "pluck",
+   "grab"
+  ],
+  "PLANT_SEEDS": [
+   "plant",
+   "sow",
+   "seed",
+   "seeds",
+   "put seeds"
+  ],
+  "FOLLOW_PLAYER": [
+   "follow",
+   "come with me",
+   "come along",
+   "tag along",
+   "walk with me",
+   "stay with me",
+   "join me"
+  ],
+  "SLEEP": [
+   "rest",
+   "sleep",
+   "take a break",
+   "nap",
+   "chill",
+   "relax",
+   "have a break"
+  ],
+  "WANDER": [
+   "wander",
+   "walk around",
+   "explore",
+   "stroll",
+   "look around"
+  ],
+  "CANCEL": [
+   "stop",
+   "cancel",
+   "never mind",
+   "nevermind",
+   "forget it",
+   "halt",
+   "quit it",
+   "nvm"
+  ]
+ },
+ "go_verbs": [
+  "go to",
+  "go",
+  "head to",
+  "head",
+  "walk to",
+  "run to",
+  "meet me at",
+  "come to",
+  "move to",
+  "get to"
+ ],
+ "places": {
+  "plaza": [
+   "plaza",
+   "village",
+   "town",
+   "square",
+   "market"
+  ],
+  "farm": [
+   "farm",
+   "field",
+   "fields",
+   "farmland"
+  ],
+  "pond": [
+   "pond",
+   "lake"
+  ],
+  "home": [
+   "home",
+   "house",
+   "your house",
+   "bed"
+  ],
+  "bin": [
+   "bin",
+   "shipping bin"
+  ],
+  "stall": [
+   "stall",
+   "shop",
+   "seed stall"
+  ]
+ },
+ "negations": [
+  "don t",
+  "dont",
+  "do not",
+  "never",
+  "no need to",
+  "not now",
+  "no don t"
+ ],
+ "greetings": [
+  "hi",
+  "hello",
+  "hey",
+  "good morning",
+  "good evening",
+  "howdy",
+  "yo",
+  "sup"
+ ],
+ "off_topic": [
+  "weather in",
+  "president",
+  "bitcoin",
+  "homework",
+  "math",
+  "code",
+  "news",
+  "phone number",
+  "address",
+  "who are you",
+  "are you real",
+  "are you an ai",
+  "what is your name"
+ ]
+}

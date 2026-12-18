@@ -1,0 +1,23 @@
+{
+ "start_gold": 50,
+ "start_items": {
+  "seed_wheat": 5
+ },
+ "seed_cost": {
+  "seed_wheat": 10,
+  "seed_carrot": 15,
+  "seed_pumpkin": 40
+ },
+ "sell": {
+  "wheat": 25,
+  "carrot": 40,
+  "pumpkin": 120
+ },
+ "tobi_bonus_affinity": 5,
+ "tobi_bonus_mult": 1.1,
+ "rain_chance": 0.3,
+ "day_length_sec": 480,
+ "affinity_task_done": 1,
+ "affinity_daily_chat": 1,
+ "max_memories": 4
+}

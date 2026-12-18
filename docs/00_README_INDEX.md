@@ -37,3 +37,5 @@
 - Not targeting children.
 
 - [16 — Android release candidate and phone checklist](16_RELEASE_CANDIDATE.md)
+
+- [17 — Native NPC dialogue and AI APK](17_NATIVE_AI.md)

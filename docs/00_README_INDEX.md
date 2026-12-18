@@ -35,3 +35,5 @@
 - Model delivered by download-on-first-launch (default; see 02 and 06).
 - Autonomous NPC chatter and gossip = templates, not LLM.
 - Not targeting children.
+
+- [16 — Android release candidate and phone checklist](16_RELEASE_CANDIDATE.md)

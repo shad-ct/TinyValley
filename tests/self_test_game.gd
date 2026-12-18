@@ -189,6 +189,9 @@ func t_farming() -> void:
 		if WorldState.can_water(target):
 			WorldState.water(target)
 		await _sleep()
+		if i == 0:
+			ok(not main.summary._body.text.contains("Ready to harvest:"), "day summary omits the harvest line when nothing is ripe")
+	ok(main.summary._body.text.contains("Ready to harvest: Wheat ×1"), "day summary counts ripe wheat still on the farm")
 	ok(WorldState.day == day0 + 4, "sleeping advances the day", "day %d" % WorldState.day)
 	ok(WorldState.is_ripe(target), "watered wheat ripens in 3 days", str(WorldState.crop_at(target)))
 	_stand_at(target)
@@ -604,6 +607,9 @@ func t_npcs() -> void:
 	await wait(2)
 	var mira: TVNPC = main.npcs["mira"]
 	var cell: Vector2i = Vector2i(15, 9)
+	mira.zone = "farm"
+	mira.global_position = Vector2(15 * 16 + 8, 11 * 16)
+	mira.write_state()
 	WorldState.till(cell)
 	var seed_id: String = WorldState.seed_to_plant()
 	ok(seed_id != "" and WorldState.plant(cell, seed_id), "set up a dry crop for Mira")
@@ -622,6 +628,22 @@ func t_npcs() -> void:
 	var first: TVIntent = got[0] if got.size() > 0 else null
 	ok(first != null and first.action == "WATER_CROPS", "Mira accepts the 'Water crops' chip", "" if first == null else str(first))
 	ok(mira.has_task and mira.state == "WATER_CROPS", "Mira starts the task in %.1f ms (budget 150 ms)" % chip_ms)
+	mira._run_farm_task(0.0)
+	ok(mira.step == "PATH" and TVNPC.reserved.values().has("mira"), "Mira has claimed a crop and is mid-task before sleep")
+	# Keep a transient activity in the same rollover to check it does not carry over.
+	var overnight_tobi: TVNPC = main.npcs["tobi"]
+	overnight_tobi.start_task("FOLLOW_PLAYER")
+	TimeManager.sleep_now()
+	ok(mira.has_task and mira.state == "WATER_CROPS" and mira.step == "FIND_TARGET", "sleep requeues the unfinished watering task")
+	ok(not TVNPC.reserved.values().has("mira"), "sleep clears the stale tile claim before replanning")
+	ok(not overnight_tobi.has_task, "following does not carry over after sleep")
+	var night_save: Dictionary = SaveManager._read(SaveManager.SAVE_PATH)
+	var night_npcs: Dictionary = night_save.get("npcs", {})
+	var night_mira: Dictionary = night_npcs.get("mira", {})
+	ok(str(night_mira.get("task", "")) == "WATER_CROPS", "overnight autosave retains Mira's task")
+	main.summary.close()
+	# Keep unrelated day/personal story beats from pausing this job test.
+	main._story_t = 1000.0
 	Engine.time_scale = 6.0
 	var t0: int = Time.get_ticks_msec()
 	while not WorldState.get_dry_planted().is_empty() and Time.get_ticks_msec() - t0 < 25000:
@@ -660,6 +682,7 @@ func t_npcs() -> void:
 	main.chat.close()
 	await wait(2)
 	ok(not TimeManager.is_paused() and InputRouter.enabled and main.hud.visible, "closing chat resumes time, walking and the HUD")
+	main._story_t = 0.1
 	step_finished = true
 
 

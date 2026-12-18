@@ -29,6 +29,16 @@ func show_summary(day: int, s: Dictionary) -> void:
 	if int(s.get("bonus", 0)) > 0:
 		lines.append("Tobi's trader bonus: +%dg" % int(s.get("bonus", 0)))
 	lines.append("Crops that grew: %d" % int(s.get("grew", 0)))
+	var harvest_ready: Dictionary = s.get("harvest_ready", {})
+	if not harvest_ready.is_empty():
+		var crop_ids: Array = harvest_ready.keys()
+		crop_ids.sort()
+		var ready_lines: PackedStringArray = []
+		for id in crop_ids:
+			var crop_id: String = str(id)
+			var produce_id: String = str(GameData.crop(crop_id).get("produce_item", crop_id))
+			ready_lines.append("%s ×%d" % [GameData.item_name(produce_id), int(harvest_ready[id])])
+		lines.append("Ready to harvest: %s" % ", ".join(ready_lines))
 	if int(s.get("mira_row_carrot", 0)) > 0:
 		lines.append("Mira's Row shared +%d Carrot!" % int(s["mira_row_carrot"]))
 	if str(s.get("mail_gift", "")) != "":

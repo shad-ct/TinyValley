@@ -346,7 +346,9 @@ func _on_day_ended(day: int, s: Dictionary) -> void:
 	if chat.visible:
 		chat.close()
 	for id in npcs.keys():
-		(npcs[id] as TVNPC).reset_for_new_day()
+		var n: TVNPC = npcs[id]
+		n.reset_for_new_day(true)
+		n.write_state()
 	mount_zone("farm")
 	var start: Dictionary = WorldState.markers.get("player_start", {})
 	if not start.is_empty():

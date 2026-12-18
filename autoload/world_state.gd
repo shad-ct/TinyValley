@@ -7,6 +7,7 @@ const MIRA_ROW_ORIGIN: Vector2i = Vector2i(21, 9)
 const MIRA_ROW_SIZE: Vector2i = Vector2i(2, 4)
 const TILLED: String = "TILLED"
 const WATERED: String = "WATERED"
+const OVERNIGHT_NPC_TASKS: Array[String] = ["WATER_CROPS", "HARVEST_CROPS", "PLANT_SEEDS"]
 
 var day: int = 1
 var weather: String = "sunny"
@@ -66,6 +67,7 @@ func new_game() -> void:
 			"affinity": int(v.get("start_affinity", 0)),
 			"memories": ["First met the new farmer (day 1)"],
 			"task": "NONE",
+			"task_target": "",
 			"zone": "village_a",
 			"pos": [],
 		}
@@ -489,7 +491,9 @@ func end_day() -> Dictionary:
 		elif m > 6:
 			m = maxi(6, m - 2)
 		d["mood"] = m
-		d["task"] = "NONE"
+		if str(d.get("task", "NONE")) not in OVERNIGHT_NPC_TASKS:
+			d["task"] = "NONE"
+			d["task_target"] = ""
 		if day - int(lcd.get(id, day)) >= 5:
 			change_affinity(str(id), -1)
 			lcd[id] = day
@@ -502,6 +506,12 @@ func end_day() -> Dictionary:
 	summary["earned"] = earned
 	summary["bonus"] = bonus
 	summary["grew"] = grew
+	var harvest_ready: Dictionary = {}
+	for ripe_cell in get_ripe():
+		var crop_id: String = str((crops[ripe_cell] as Dictionary).get("crop_id", ""))
+		if not crop_id.is_empty():
+			harvest_ready[crop_id] = int(harvest_ready.get(crop_id, 0)) + 1
+	summary["harvest_ready"] = harvest_ready
 	summary["weather"] = weather
 	gold += earned + bonus
 	StoryManager.roll_daily_event()
@@ -642,6 +652,7 @@ func from_dict(d: Dictionary) -> void:
 			dst["affinity"] = int(src.get("affinity", dst["affinity"]))
 			dst["memories"] = src.get("memories", dst["memories"])
 			dst["task"] = str(src.get("task", "NONE"))
+			dst["task_target"] = str(src.get("task_target", ""))
 			dst["zone"] = ZoneManager.normalize_zone(str(src.get("zone", "village_a")))
 			dst["pos"] = src.get("pos", [])
 	goals = d.get("goals", {})

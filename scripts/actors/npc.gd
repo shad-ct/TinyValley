@@ -100,6 +100,7 @@ func start_task(action: String, target: String = "") -> void:
 	_path_time = 0.0
 	var _st: Dictionary = WorldState.npc(id)
 	_st["task"] = action
+	_st["task_target"] = target
 	EventBus.npc_task_changed.emit(id, action)
 	_set_icon(action)
 	Log.i("npc", "%s starts %s %s" % [id, action, target])
@@ -118,13 +119,27 @@ func cancel_task() -> void:
 	EventBus.npc_task_changed.emit(id, "NONE")
 
 
-func reset_for_new_day() -> void:
+func reset_for_new_day(keep_farm_task: bool = false) -> void:
+	# Read WorldState, not the actor queue: the off-zone simulator may have finished the job.
+	var saved: Dictionary = WorldState.npc(id)
+	var pending: String = str(saved.get("task", "NONE"))
+	var target: String = str(saved.get("task_target", ""))
 	_release()
 	has_task = false
 	in_chat = false
 	state = "IDLE"
 	_sched_key = ""
 	_set_icon("")
+	if keep_farm_task and pending in WorldState.OVERNIGHT_NPC_TASKS:
+		# Keep the job location and replan at dawn; avoid sending an active worker
+		# home and routing them back through unrelated zones.
+		var saved_zone: String = ZoneManager.normalize_zone(str(saved.get("zone", zone)))
+		var saved_pos: Array = saved.get("pos", [])
+		if saved_zone != zone and saved_pos.size() >= 2:
+			global_position = Vector2(float(saved_pos[0]), float(saved_pos[1]))
+			zone = saved_zone
+		start_task(pending, target)
+		return
 	var home: Dictionary = WorldState.markers.get(str(def.get("home", "")), {})
 	if not home.is_empty():
 		global_position = home["pos"]
@@ -139,8 +154,8 @@ func restore(d: Dictionary) -> void:
 	else:
 		reset_for_new_day()
 	var task: String = str(d.get("task", "NONE"))
-	if task in ["WATER_CROPS", "HARVEST_CROPS", "PLANT_SEEDS"]:
-		start_task(task)
+	if task in WorldState.OVERNIGHT_NPC_TASKS:
+		start_task(task, str(d.get("task_target", "")))
 
 
 func write_state() -> void:
@@ -148,6 +163,7 @@ func write_state() -> void:
 	d["pos"] = [global_position.x, global_position.y]
 	d["zone"] = zone
 	d["task"] = state if has_task else "NONE"
+	d["task_target"] = task_target if has_task else ""
 
 
 func face_player() -> void:

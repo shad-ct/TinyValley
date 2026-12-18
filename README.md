@@ -1,56 +1,25 @@
-# TinyValley (Godot 4.3+, tested target 4.8)
+# TinyValley
 
-Cozy offline farming sim for Android. Three villagers you can talk to and give real farm jobs.
-Fully playable with no AI model (Backend C: chips + keywords + templates). The on-device LLM (Backend A)
-switches on automatically when the godot_llama extension is in `addons/` and the model is downloaded.
+An offline cozy farming and story game for Android, built with Godot 4.8. Restore Gran's farm, meet the people of Pebblebrook, and follow her letters through the Hushwood to Highgate. The main story ends with a celebration and leads into optional free play. Farm helpers, pettable cats, side quests and secrets are optional.
 
-## Run it
-1. Open Godot 4.3+ -> Import -> pick `project.godot`. Wait for the first import to finish.
-   If the Output panel shows "class not found" errors on the very first open, use Project -> Reload Current Project once.
-2. Press F5. Desktop controls: WASD/arrows move, Space = use tool, E = interact/talk, 1-4 = tools.
-   Mouse clicks act as touches, so you can test the touch HUD with the mouse.
+## Play on Android
 
-## Checks (send me the report)
-From the project folder (Windows: Git Bash):
+- Use **TinyValley-release-local.apk** for play and **TinyValley-debug.apk** for debugging. These are ARM64 test-signed APKs, not store builds. See [the Android build notes](docs/17_NATIVE_AI.md) for the checksums and test status.
+- The locally built APKs are not included in this public repository. If updating a previous TinyValley test build, install over it without uninstalling. Stop on a signature mismatch so you don't lose the existing save.
+- For optional offline NPC dialogue, open **Menu → Settings → AI Brain → Download model** (397 MB). Once verified, enable AI villagers and use **Talk → Chat**. No Ollama, API key or internet connection is needed for replies after setup. Story and farm jobs work without the model.
 
-    bash tools/run_checks.sh                      # import + headless self-test
-    bash tools/run_checks.sh "/path/to/Godot"     # if it can't find Godot (Windows: the *_console.exe)
-    bash tools/run_checks.sh --device             # also install on the phone over adb and grab its log
+## Work from this source checkout
 
-It writes `tinyvalley_report.log` in the project folder. The self-test checks every script compiles,
-class names don't clash with Godot's own, every referenced file exists, HUD/menu/panel layout at 5 screen
-sizes (both hands), farming, shipping, shop, save/load/corrupt-save, the validator, villager tasks, chat and portals.
-Your desktop save and settings are put back afterwards.
+1. Restore local game art into the paths listed in [the asset inventory](docs/18_SOURCE_CHECKOUT.md). This checkout contains original/CC0 art, but does not include all third-party textures or asset archives. A bare clone does not reproduce the full game visuals or build.
+2. Open the project in **Godot 4.8** and let it import. Press F5. Desktop controls: WASD/arrows to move, Space to use the tool, E to interact, 1–4 to select tools.
+3. Run *bash tools/run_checks.sh* for headless tests. To verify the exact APK you plan to share on an authorized USB-debugging device, run *bash tools/run_checks.sh --apk builds/TinyValley-release-local.apk*. This mode installs the specified file without re-exporting. *--device* without *--apk* exports a separate temporary debug APK.
+4. To export locally, copy *export_presets.android.example.cfg* to *export_presets.cfg*, install the matching Android export templates, and set up the Java and Android SDKs and test signing in Godot. Keep private signing settings out of Git.
 
-## Put it on your phone
-1. Editor -> Editor Settings -> Export -> Android: set Java SDK + Android SDK paths, debug keystore.
-2. Project -> Install Android Build Template only if you switch `gradle_build/use_gradle_build` on (needed for AAB / native libs).
-3. Project -> Export -> Android (preset already set: arm64-v8a only, app id `org.tinyvalley.game`, INTERNET + VIBRATE).
-   Make sure "Filters to export non-resource files" contains `*.json` (it does in the preset).
-4. Plug the phone in with USB debugging on and press the Android "Remote Deploy" button, or export the APK and `adb install -r builds/TinyValley.apk`.
+## Project docs
 
-## What is in the box
-- Home Farm + Village Plaza (one world, two zones, portals on the path).
-- Till -> plant -> water -> grow (only if watered, never dies) -> harvest -> ship at the bin -> paid at sleep.
-- Day/night tint, 8-minute days, 30% rain that waters everything, sleep in the farmhouse, day summary.
-- Seed stall in the plaza (wheat 10g, carrot 15g, pumpkin 40g), backpack, goals, Thanks-for-playing screen.
-- Mira (farmhand, fast), Tobi (trader, +10% bin bonus at friendship 5), Old Wren (elder, refuses farm work in riddles).
-  Schedules: farm/stall/bench by day, plaza gossip 18:00-21:00, home to sleep.
-- Chat overlay: chips act instantly; free text goes keyword fast-path -> (optional) LLM -> validator -> Body.
-  Report button saves the reply to `user://reported_replies.json`.
-- Atomic save (tmp -> rename, .bak backup, version + migration), autosave on sleep, pause, background, quit.
-- Settings: music/SFX, fixed/dynamic joystick, left-handed mirror, haptics, large text, AI toggles, AI Brain download/delete.
-- Hidden debug screen: Settings -> triple-tap the version line. Log ring buffer, "All villagers: X" buttons,
-  validator test on `tests/ai_eval.json`, AI eval harness, +gold, grow crops, skip to evening.
+- [Build handoff](BUILD_HANDOFF.md) and [playtest fixes](docs/13_PLAYTEST_FIXES.md)
+- [Story Bible, main script, and quest specs](docs/story/) (**spoilers**)
+- [Art credits and source notes](LICENSES.md)
+- [AI runtime and Android build checks](docs/17_NATIVE_AI.md)
 
-## Turning on the real AI (Backend A)
-1. Build godot_llama for arm64-v8a as described in `docs/phase1_results.md` and copy its addon folder (with the
-   `.gdextension` file and `.so`) into `addons/`. Switch the export preset to Gradle build.
-2. In game: Settings -> AI brain -> Download (397 MB, SHA-256 checked, resumable, stored in `user://models/`).
-3. The adapter in `scripts/brain/llama_adapter.gd` uses the class/method names from phase1_results.
-   The params dictionaries are UNVERIFIED; if loading fails, the log says why and the game stays on Backend C.
-4. Desktop dev: run Ollama with `qwen3:0.6b`, tick "Dev: use local Ollama" in Settings (editor runs only).
-
-## Where to tune
-All numbers, prices, personas, schedules and dialogue are in `data/*.json`. Art paths are in `scripts/core/art.gd`
-and the world scripts.
+The main story, helpers, cats, and native NPC chat are implemented. The local packaging snapshot passed 700 automated checks; actual AI replies were verified on desktop. A physical Android smoke test and production signing are still outstanding.

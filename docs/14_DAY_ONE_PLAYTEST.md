@@ -85,3 +85,4 @@ These optional follow-ups are flagged for user prioritization and were intention
 | Overall run length & goals | `01_GAME_DESIGN.md` sketched ~30–40 min / 3 goals; `08` Appendix A.1 & `09` §1 / §12.7 define the 28-day moon / 4 goal tiers | Follows `08` Appendix A.1 & `09` §1 / §12.7 (28-day moon, 4 goal tiers). |
 | Day 5 rain vs `SQ10` | `10_QUESTS_SECRETS_EVENTS(1).md` §2 `SQ10` asks for rain `day 5+ (not Day 5)` / `15:00`; `09` §2.1 & §4.4 reserve Day 5 rain for `s05_first_rain` | Preserves `s05_first_rain` on Day 5 rain and keeps `SQ10` for subsequent rain days. |
 | Starter garden plot direction | `09` §3.2 sticky note humorously reads `"Till behind the house"`; `world_farm.gd` places the 8×6 starter plot **east** of Gran's House (`PLOT_ORIGIN (12,9)`) | Keeps Gran's authored sticky note intact while setting objective HUD/Journal direction to **east of Gran's House**. |
+

@@ -17,7 +17,7 @@
 | Inventory/Backpack panel | Items, seeds, selected seed |
 | Goals panel | 4 goal tiers + progress |
 | Shop panel | Buy seeds (seed stall) |
-| Day Summary | End-of-day sales and gold |
+| Day Summary | End-of-day sales, gold, and harvest-ready counts by crop after overnight growth (hide the harvest line if none are ripe) |
 | Pause/Settings | Audio, AI toggle, model download, language-free |
 | AI Brain screen | Model status, download, delete, battery/thermal note |
 | Credits | Attributions from `LICENSES.md` |

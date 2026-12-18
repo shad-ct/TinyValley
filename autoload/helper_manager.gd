@@ -798,3 +798,4 @@ func from_dict(d: Dictionary) -> void:
 			},
 		}
 	EventBus.helpers_changed.emit()
+

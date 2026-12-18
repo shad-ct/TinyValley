@@ -316,3 +316,4 @@ func _dir_from(d: Vector2) -> String:
 	if absf(d.x) > absf(d.y):
 		return "right" if d.x > 0.0 else "left"
 	return "down" if d.y >= 0.0 else "up"
+

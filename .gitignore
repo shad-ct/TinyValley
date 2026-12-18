@@ -20,7 +20,7 @@
 *.o
 *.pck
 
-# Third-party art awaits provenance and license audit; keep local files intact.
+# Art is local by default. Explicitly vetted shareable files are tracked.
 /assets/
 /addons/*
 !/addons/README.txt

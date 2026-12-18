@@ -102,5 +102,8 @@ Expose `LLMBridge.health` for the AI Brain screen. The player is never shown a t
 ## 13. Thermal, battery, memory
 Check `OS.get_memory_info()` at startup. Observe `Performance` monitors and an inference time moving average: if average tokens/sec drops below 50% of baseline (thermal throttle), pause P2 calls for 2 minutes. Unload model on low-memory callback; reload lazily.
 
-## 14. Future (post-launch)
+## 14. Persona chat and paid helpers
+The player can ask a villager or hired helper questions and get a first-person reply in that NPC's own voice. Build a short context from the selected NPC's authored public persona, facts they know, and event-backed memories. Keep free conversation separate from requests: a question mentioning “water” or “seeds” is not a command. A model reply cannot confirm a purchase, hire a worker, change a standing order, or unlock a story flag. Ambient townsfolk and travelers stay template-only. See [11 — Hired helpers and NPC chat](11_HIRED_HELPERS_AND_NPC_CHAT.md).
+
+## 15. Future (post-launch)
 Voice input, larger models for high-end devices, per-villager LoRA persona, quest generation, relationship arcs.

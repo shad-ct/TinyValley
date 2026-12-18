@@ -183,3 +183,4 @@ func refresh() -> void:
 	if _confirm_box.visible:
 		var pgd: Dictionary = GameData.good_item(_pending_item)
 		_confirm_lbl.text = "Buy %s for %dg? %s" % [str(pgd.get("name", _pending_item)), int(pgd.get("price", 0)), str(pgd.get("effect", ""))]
+

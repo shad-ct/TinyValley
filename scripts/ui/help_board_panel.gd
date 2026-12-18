@@ -439,3 +439,4 @@ func cancel_confirm() -> void:
 	_target_helper = ""
 	if visible:
 		refresh()
+

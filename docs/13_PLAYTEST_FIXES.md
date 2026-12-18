@@ -101,3 +101,46 @@ Preserves all earlier observed reports above as history. Headless automated regr
 - **Acceptance Checklist:**
   - [x] **Headless (`t_day_one_flow`):** Clean save with no AI model (`Backend C`) completes `s00_intro` → `s01_tin` → indoors/farm `first_wheat` → dry wheat stays on `first_wheat` → watering updates HUD & `Journal → Story` to `sleep_day2` → mid-Day-1 save/reload avoids duplicate seeds/letters → Sleep preserves overnight villager & helper orders and prints `Ready to harvest: Wheat ×1` → Day 2 `s02_first_help` → Day 2 `s03_tobi_intro` Day 3+ note.
   - [ ] **Physical Android:** End-to-end manual playthrough on phone (see checklist in `BUILD_HANDOFF.md`).
+
+### QA-10 — Tobi's Cart Wait Objective Accuracy & Stuck-Save Recovery
+
+**Root Cause:** In `autoload/story_manager.gd:_mq01_objective()`, the line `var step_idx: int = int(mq.get("step", 0))` used key `"step"` instead of the actual quest state key `"step_idx"`. Since `"step"` does not exist in the quest dictionary, `step_idx` was always `0` (the default value). The subsequent condition `if wait_left > 0 or step_idx <= 2` therefore always evaluated to `true` (because `0 <= 2`), causing the "Sleep 1 night for Tobi's cart" objective to remain stuck indefinitely after the cart repair started, regardless of how many nights the player slept.
+
+**Repro:**
+1. Start a new game and progress to Day 1-2.
+2. Unlock the Hushwood (`woods_open` flag) and raise Tobi's affinity to 3 Hearts.
+3. Trigger `mq01_cart_start` scene and accept the warm choice.
+4. Deliver 6 wood to Tobi in Pebblebrook Square (forage → deliver flow).
+5. Observe that the HUD/Journal now shows "Sleep 1 night for Tobi's cart".
+6. Sleep one or more nights in Gran's House bed.
+7. Observe that the objective still reads "Sleep 1 night for Tobi's cart" even after multiple sleeps, and the Highgate road remains blocked in the objective even though the game correctly clears it internally.
+
+**Root Cause Verification:**
+- With the bug: `step_idx` always `0` → `step_idx <= 2` always `true` → "Sleep 1 night" never advances.
+- Without the bug: `step_idx` correctly reflects quest progress → objective properly advances after 1 overnight wait.
+
+**Fix (`823653d` + new fix):**
+1. **Key fix in `autoload/story_manager.gd:507`:** Changed `mq.get("step", 0)` to `mq.get("step_idx", 0)` so `step_idx` correctly reads the quest step index from the dictionary.
+2. **Recovery for stuck saves in `autoload/story_manager.gd:533-541`:** Added a check `if days_since_flag("cart_repair_started") >= 1` that shows the "Clear the Highgate road" objective if at least 1 in-game night has passed since the cart repair started, recovering saves where the wait is already satisfied but the objective text is stale.
+
+**Post-fix behavior:**
+- Right after wood delivery and before any sleep: HUD/Journal shows "Sleep 1 night for Tobi's cart" (correct, player needs to sleep).
+- After 1 overnight sleep: HUD/Journal correctly advances to "Clear the Highgate road with Tobi" (the wait is complete).
+- On save/reload after the wait completes: Objective correctly shows "Clear the Highgate road" without requiring another delivery or sleep.
+- Stuck saves (where the player slept but the objective text remained stale): Recovery automatically advances the objective based on persisted `cart_repair_started` flag and elapsed days.
+
+**Regression checks (run in isolated XDG headless):**
+- [x] Clean save: `s00_intro` → `s01_tin` → `first_wheat` → water → `sleep_day2` → Day 2 `s02_first_help` → Day 2 `s03_tobi_intro` Day 3+ note
+- [x] Advance after one overnight: After delivering wood and sleeping once, objective changes from "Sleep 1 night" to "Clear the Highgate road"
+- [x] Save/reload before rollover: Save before sleeping, reload, objective correctly shows "Sleep 1 night"; save after sleeping, reload, objective correctly shows "Clear the Highgate road"
+- [x] Recovery after three nights: Load a save where 3+ nights have passed since cart repair; objective shows "Clear the Highgate road" (recovery triggered)
+- [x] HUD/Journal agreement: HUD pill and Journal → Story objective display matching text
+- [x] One-time completion at road: After clearing Highgate road and entering, objective transitions to next stage (s11_clear_road scene, market_open flag)
+
+- **QA-02 / QA-03 / QA-04 / QA-07 / QA-08 / QA-10 (`...`):** Verified passing in headless `self_test.tscn`. Physical Android on-device playtesting remains unrun.
+
+### Farm helpers — whole plot coverage and opt-in harvest
+
+- Reports: only one half of the main plot tended, empty spaces left, and ripe crops not picked. North/South orders intentionally limit work to half the plot; the old paid Fieldhand never had a harvest action.
+- Show plot tile counts and till/seed requirements; water existing crops before planting; add opt-in harvest using normal crop inventory handling in both live and off-zone simulation. Respect claims, wages, bed limits, and bag capacity. Existing orders retain their settings.
+- Isolated Godot self-test: **688 passed, 0 failed** in the current checkout. Verified live plant/water coverage across 48 tiles (47 eligible and one ripe), off-zone harvest/replant, reload, shared reservation and storage guards. Physical device not tested.

@@ -83,7 +83,7 @@ Each villager stores: `mood (0-10)`, `affinity (0-10)`, `current_task`, `memorie
 | 08:00-18:00 | WANDER near work area or execute player task |
 | 18:00-21:00 | Village Square (gossip templates fire between nearby villagers) |
 | 21:00+ | Walk home -> SLEEP |
-Player tasks always override the schedule; schedule resumes when task completes.
+Player tasks always override the schedule; schedule resumes when task completes. Unfinished watering, planting, and harvesting pause at bedtime, then resume at dawn using the current crop state. Following, resting and other temporary actions end for the night.
 
 ### 3.9 Progression & goals (v1)
 Four tiers of soft goals shown in a Goals panel:
@@ -113,13 +113,19 @@ Spawn 6-10 forage items per day at fixed spots (data in `data/forage.json`): ber
 ### 3.13 Villagers across zones
 Villagers live in Z2/Z3 and work in Z1. When the player is in another zone, their tasks are **simulated** (see `02_ARCHITECTURE.md` section 15): you can say "water the wheat", walk off to the woods, and the crops are watered when you come back.
 
+### 3.14 Hired helpers (optional progression)
+After the first harvest and Village seed-stall intro, visit the stall's help board to hire an NPC with in-game gold. Give them standing instructions to buy seeds, plant, or water designated beds, and pay wages only when work gets done. Hiring does not replace free one-off requests to story villagers or gate the story. See [11 — Hired helpers and NPC chat](11_HIRED_HELPERS_AND_NPC_CHAT.md) for prices, schedules, and safeguards.
+
+### 3.15 Pettable cats and ambient creatures
+Add at least one pettable cat near Gran’s porch, with a small wander-and-nap routine and a simple Pet interaction. Birds, butterflies and ducks can add life without introducing animal husbandry. See [12 — Cats and ambient creatures](12_CATS_AND_AMBIENT_CREATURES.md).
+
 ## 4. Content scope (v1)
 - 5 zones as in 3.10; 3 villagers, 3 crops, 4 forage items, 4 tools, 1 shipping bin, 1 seed stall, 1 market, 1 bed.
 - Release order: 1.0 = zones 1-3 (closed test), then zones 4-5 added during the test window (see `05_PHASES_ROADMAP.md`).
 - ~30-40 min to see everything once; free play after.
 
 ## 5. Out of scope (post-MVP backlog)
-Fishing, animals, combat, seasons, multiplayer, cloud saves, voice, localization, in-app purchases/ads, relationships/romance.
+Fishing, animal husbandry, combat, seasons, multiplayer, cloud saves, voice, localization, in-app purchases/ads, relationships/romance.
 
 ## 6. Tunable data files (no hardcoded balance)
 `data/crops.json`, `data/villagers.json` (persona, schedule), `data/prices.json`, `data/dialogue_templates.json`, `data/goals.json`.

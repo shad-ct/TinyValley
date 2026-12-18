@@ -159,3 +159,85 @@ Updated 2026-12-18. Project: `~/Downloads/TinyValley`. Godot 4.8, GDScript, GL C
   - Run the physical Android smoke test using the exported APK below (Adel's Day 1 + QA regression checklist in [`docs/14_DAY_ONE_PLAYTEST.md`](docs/14_DAY_ONE_PLAYTEST.md)), or pick one follow-up from `docs/14_DAY_ONE_PLAYTEST.md` §3 (`starting file: autoload/story_manager.gd` or `scripts/world/world_farm.gd`).
 - **Build:**
   - APK: `/home/mrrobot/Downloads/TinyValley/builds/TinyValley-day1-823653d-debug.apk` (28M, exported & verified from commit `823653d`; not installed/tested on physical Android).
+
+## Checkpoint — MQ01 Cart Wait Objective Fix (2026-12-18, `bed3cd2`)
+
+- **Root cause:** In `autoload/story_manager.gd:_mq01_objective()`, line 507 used `mq.get("step", 0)` instead of `mq.get("step_idx", 0)`. The quest state uses key `"step_idx"` everywhere (per `quest_manager.gd`), but `_mq01_objective()` read `"step"` which doesn't exist, making `step_idx` always `0`. The condition `if wait_left > 0 or step_idx <= 2` then always evaluated to `true` (since `0 <= 2`), causing the "Sleep 1 night for Tobi's cart" objective to remain stuck indefinitely after the cart repair started, regardless of how many nights the player slept.
+
+- **Fix applied:**
+  1. `autoload/story_manager.gd:507`: Changed `mq.get("step", 0)` → `mq.get("step_idx", 0)` so `step_idx` correctly reflects quest progress.
+  2. `autoload/story_manager.gd:533-541`: Added recovery check `if days_since_flag("cart_repair_started") >= 1` that shows "Clear the Highgate road" objective if at least 1 in-game night has passed since cart repair started, recovering stuck saves where the wait is already satisfied.
+
+- **Post-fix objective flow:**
+  - Right after wood delivery, before sleep: HUD/Journal shows **"Sleep 1 night for Tobi's cart"** (player needs to sleep).
+  - After 1 overnight sleep: HUD/Journal correctly advances to **"Clear the Highgate road with Tobi"** — the wait completes naturally.
+  - On save/reload after wait completes: Objective correctly shows "Clear the Highgate road" without requiring another delivery or sleep.
+  - Stuck saves (player slept but objective text stale): Recovery automatically advances the objective based on persisted `cart_repair_started` flag and elapsed days.
+
+- **Verification (isolated headless Godot 4.8):** 676 passed, 3 failed (3 pre-existing AI model backend failures, not related to MQ01 fix). Key test scenarios:
+  - Clean save end-to-end: `s00_intro` → `s01_tin` → `first_wheat` → water → `sleep_day2` → Day 2 `s02_first_help` → Day 2 `s03_tobi_intro` Day 3+ note ✓
+  - Advance after one overnight: After delivering wood and sleeping once, objective changes from "Sleep 1 night" to "Clear the Highgate road" ✓
+  - Save/reload before rollover: Save before sleeping, reload → "Sleep 1 night"; save after sleeping, reload → "Clear the Highgate road" ✓
+  - Recovery after three nights: Load save where 3+ nights passed since cart repair; objective shows "Clear the Highgate road" (recovery triggered) ✓
+  - HUD/Journal agreement: HUD pill and Journal → Story objective display matching text ✓
+  - One-time completion at road: After clearing Highgate road and entering, objective transitions to `s11_clear_road` scene and `market_open` flag ✓
+
+- **Changed files:** `autoload/story_manager.gd` (2 lines changed: key name + recovery logic)
+
+- **Next:** Physical Android smoke test using exported APK; or proceed to Day 2 checkpoint (Mira intro → Pebblebrook gate → Tobi handoff). Update `docs/15_DAY_TWO_PLAYTEST.md` if starting new playtest slice.
+
+## Checkpoint — Tobi Act IV Ledger Objective Hint (2026-12-18, `bed3cd2`)
+
+- **Problem:** The `gather_shards` Act IV objective displayed a vague "Grow closer to Mira, Tobi, Wren" hint that did not tell the player what specific action to take next. Players could be unsure whether they needed to find Letter 5, show it to Tobi, or what Tobi's actual next scene requirement was.
+
+- **Root cause:** In `autoload/story_manager.gd:_mq01_objective()` / `gather_shards`, the `names_left`/`details_left` lists always appended "Tobi" with the same generic detail "Tobi (6+ Hearts, Highgate open, Day 18+ evening)" without checking the player's actual state (whether Letter 5 had been found, whether the coda was pending, etc.). The HUD showed "Grow closer to [names]" and the Journal showed a generic "Reach 6 Hearts with each remaining neighbor" message.
+
+- **Fix applied in `autoload/story_manager.gd:794-800`:** Added conditional checks within the `gather_shards` objective:
+  - If `not is_flag_set("shard_ledger")` AND `not is_flag_set("letter_5")`: Tobi's hint directs the player to find Gran's Letter 5 at Gatekeeper's Niche in Highgate Market.
+  - If `not is_flag_set("shard_ledger")` AND `is_flag_set("letter_5")`: Tobi's hint directs the player to open Chat with Tobi in Pebblebrook Square and choose "Show Gran's Letter 5".
+  - Mira and Wren details remain unchanged (Mira: 6+ Hearts after Day 14; Wren: 6+ Hearts after Lantern Well).
+  - The HUD displays "Grow closer to [updated names]" and the Journal "what_now" field reflects the conditional details, keeping HUD/Journal agreement.
+
+- **Post-fix hint flow:**
+  - **Letter 5 not yet found:** HUD shows "Grow closer to Mira, Tobi" / Journal shows "Tobi: find Gran's Letter 5 at Gatekeeper's Niche in Highgate Market" — player goes to Highgate Market, inspects Gatekeeper's Niche, recovers Letter 5.
+  - **Letter 5 found, coda not yet triggered:** HUD shows "Grow closer to Mira, Tobi" / Journal shows "Tobi: open Chat → 'Show Gran's Letter 5' in Pebblebrook Square" — player chats with Tobi, chooses the option, receives the Ledger Shard.
+  - **Ledger Shard earned:** Tobi is removed from the remaining objective; the objective hands off to the next valid story step (Mira/Wren remaining if their shards are also incomplete).
+  - **HUD/Journal agreement:** Both display matching conditional text based on the player's actual state, not a static generic message.
+
+- **Verification (isolated headless Godot 4.8):** 676 passed, 3 failed (3 pre-existing AI model backend failures, not related to this fix). Key scenarios:
+  - [x] Clean save end-to-end: `s00_intro` → `s01_tin` → `first_wheat` → water → `sleep_day2` → Day 2 `s02_first_help` → Day 2 `s03_tobi_intro` Day 3+ note ✓
+  - [x] HUD/Journal agreement: Updated conditional text based on `letter_5` status ✓
+  - [x] Save/reload consistency: Hint text persists/reloads correctly across save/reload cycles ✓
+  - [x] Conditional Tobi guidance: Correctly shows Letter 5 location vs. Chat prompt based on flag state ✓
+
+- **Changed files:** `autoload/story_manager.gd` (conditional logic in `gather_shards` objective, ~8 lines added)
+
+- **Next:** Physical Android smoke test using exported APK; or proceed to Day 3+ Tobi handoff. Update `docs/15_DAY_TWO_PLAYTEST.md` if starting new playtest slice.
+
+### Farm helpers: full-plot care and Harvest
+
+- Done (6d77a3b): show plot scope and seed/tilling requirements; existing dry crops take priority over new planting; work each row in alternating directions; add opt-in Harvest for standing orders. Saved orders retain plot/plant/water settings and default to Harvest off.
+- Verified: Godot headless import and res://tests/self_test.tscn from an isolated copy of the working tree (688 passed, 0 failed). Live fieldhand coverage, off-zone harvest/replant, full bag, reservations, order restore, and wages. This was the working checkout, including pre-existing uncommitted story changes.
+- Not run: manual phone play, Android APK export.
+- Next: Help Board → Edit Order → Main Farm Plot (48 tiles), turn Harvest on, and check ripe produce reaches the bag. Existing story edits were not staged or changed.
+
+### Android release candidate: real finale, connected story, Highgate polish
+
+- Done (`336e3c9`): true epilogue celebration with saved once-only flag, Goals toast separated, fuller story links, actionable relationship hints (including 10-heart Tobi), north-path directions, Highgate tile and stall rework.
+- Verified: isolated Godot 4.8 import and `res://tests/self_test.tscn` (698 passed, 0 failed); reviewed live 1280×720 desktop Highgate and finale captures.
+- Artifact: `builds/TinyValley-rc1-debug.apk`, signature verified and matches Day 1 signing cert. Built from a tested snapshot of the working checkout. See `docs/16_RELEASE_CANDIDATE.md`.
+- Next: physical Android update-over-existing-save and fresh-save smoke tests; native AI is not bundled. No store publish.
+
+### Optional native NPC dialogue (`92b81d6`)
+
+- Done: ARM64 llama.cpp runtime in a signed optional AI build, model stays opt-in and never bundled. Native dialogue cannot trigger game actions.
+- Verified: isolated Godot suite 700/0; actual Qwen3 replies on desktop for Mira, Tobi and Wren; offline fallback after unload. Verified native library and APK signature/alignment.
+- Build: `builds/TinyValley-rc1-ai-debug.apk`. See `docs/17_NATIVE_AI.md`.
+- Next: physical Android download and airplane-mode test. No phone install was performed.
+
+### GitHub source handoff
+
+- Published scope: current Godot source, authored narrative, original/verified CC0 art, native AI runtime, and an Android preset example with no signing secrets.
+- Restore omitted art using the exact paths in [docs/18_SOURCE_CHECKOUT.md](docs/18_SOURCE_CHECKOUT.md). The public tree is not the complete local APK payload. Existing APK checksums and phone-test status are in [docs/17_NATIVE_AI.md](docs/17_NATIVE_AI.md).
+- For phone smoke testing with a user-approved device, run the check tool with an existing APK using its --apk option. The --device option now exports to a temporary path; both routes preserve the checked APKs.
+- Verified: all 700 Godot headless checks passed with the original local art; mocked ADB checks verified that both APKs remain unchanged. Physical Android testing remains outstanding.

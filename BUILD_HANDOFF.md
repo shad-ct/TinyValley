@@ -134,3 +134,28 @@ Updated 2026-12-18. Project: `~/Downloads/TinyValley`. Godot 4.8, GDScript, GL C
     - Visual inspections performed: reviewed 4× sprite preview (`cats_preview.png`) plus two live OpenGL3 `xvfb-run` captures (`1280x720`) of Marigold Acre (`gran_porch_cat` being petted + Mira's compact one-line `"On it! Heading to the crops now."` bubble) and Meadow Outskirts (player standing cleanly on `WhistlingBridgeDeck` + single `Listen` circle button).
   - Unverified / Note: Existing `builds/TinyValley-qa-fixes-debug.apk` predates commits `99dc803`, `3579654`, and `cc03fed` (re-export before sideloading on Android); physical Android device test and bundled native `godot_llama` inference remain unverified.
   - Next: Export a fresh debug APK with commits up through `cc03fed` if ready to sideload and playtest on Android arm64.
+
+
+---
+
+## Checkpoint — Day 1 Flow Verification, Fixes & Fresh Android Debug APK (2026-12-18)
+
+- **Done:**
+  - Audited clean-save Day 1 (`New Game` → `s00_intro` → `s01_tin` → `first_wheat` → `sleep_day2` → Day 2 `s02_first_help` → `s03_tobi_intro` Day 3+ gate) with no AI model installed/loaded (`Backend C`) and kept all `docs/story/*` files untouched.
+  - Fixed Day 1 regressions in commit `823653d`:
+    - `autoload/story_manager.gd`: gated `first_wheat` completion on `watered_today == true` (or `harvested > 0`) so dry seeds don't jump prematurely to `sleep_day2`; added indoor/farm/dry-crop sub-states pointing east to the garden plot (`PLOT_ORIGIN (12,9)`) and Gran's House bed; clarified `s03_tobi_intro` (`Visit Tobi in Square (Day 3+)` when `day < 3`).
+    - `scripts/ui/mobile_hud.gd`: connected `EventBus.scene_finished` to `refresh_story_hint()`.
+    - `scripts/ui/tutorial.gd`: fixed Day 1/2 tutorial step wording (`Sleep by the bed`, `"Ask for help"` → `"Water crops"`) and clamped `_label.custom_minimum_size.x` on narrow viewports.
+    - `scripts/ui/summary_panel.gd`: moved `TimeManager.resume("summary")` before `super.close()`.
+    - `tests/self_test_game.gd`: added `t_day_one_flow` covering no-model clean start, dry-vs-watered objective transition, HUD + `Journal → Story` sync, mid-Day-1 save/reload without duplicate seeds/letters, overnight job & `HelperManager` order preservation across sleep, `Ready to harvest: Wheat ×1`, Day 2 Mira scene, and Day 2 Tobi timing gate.
+  - Added [`docs/14_DAY_ONE_PLAYTEST.md`](docs/14_DAY_ONE_PLAYTEST.md), linked it in [`docs/00_README_INDEX.md`](docs/00_README_INDEX.md), and appended `QA-09` & regression status in [`docs/13_PLAYTEST_FIXES.md`](docs/13_PLAYTEST_FIXES.md).
+- **Verified:**
+  - Isolated `XDG_DATA_HOME`/`XDG_CONFIG_HOME` headless Godot 4.8 import + `res://tests/self_test.tscn` at commit `823653d`: **679 passed, 0 failed** (covers `QA-01`..`QA-08`, helpers, NPC chat, 3 pettable cats, bridge draw order/water collision, navigation-only pills, compact speech bubbles, and new `t_day_one_flow`).
+  - Exported signed Android debug APK cleanly from commit `823653d` (`28M`, `apksigner` signed & verified).
+- **Blocked / not done:**
+  - **Physical Android & desktop visual run:** Not run (`adb devices` showed no connected device).
+  - Remaining pre-existing local unstaged changes in user's working tree (`autoload/helper_manager.gd`, `data/*`, `scripts/actors/helper_actor.gd`, `scripts/ui/goods_panel.gd`, `scripts/ui/help_board_panel.gd`, `docs/01`, `03`, `04`, `11`, `12`) were preserved untouched.
+- **Next:**
+  - Run the physical Android smoke test using the exported APK below (Adel's Day 1 + QA regression checklist in [`docs/14_DAY_ONE_PLAYTEST.md`](docs/14_DAY_ONE_PLAYTEST.md)), or pick one follow-up from `docs/14_DAY_ONE_PLAYTEST.md` §3 (`starting file: autoload/story_manager.gd` or `scripts/world/world_farm.gd`).
+- **Build:**
+  - APK: `/home/mrrobot/Downloads/TinyValley/builds/TinyValley-day1-823653d-debug.apk` (28M, exported & verified from commit `823653d`; not installed/tested on physical Android).

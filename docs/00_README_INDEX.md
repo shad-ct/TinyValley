@@ -14,6 +14,10 @@
 | 05 | `05_PHASES_ROADMAP.md` | What do I build, in what order? **3 phases** with gates |
 | 06 | `06_PLAYSTORE_LICENSES_QA.md` | How do I legally and technically ship? |
 | 07 | `07_ASSET_PLAN.md` | Which downloaded asset file is used where (zones, roles, phases, license risks) |
+| 11 | `11_HIRED_HELPERS_AND_NPC_CHAT.md` | Optional paid helpers, standing farm jobs, and in-character conversation |
+| 12 | `12_CATS_AND_AMBIENT_CREATURES.md` | Pettable cats and optional ambient wildlife |
+| 13 | `13_PLAYTEST_FIXES.md` | AI download, collision, HUD, interiors, gold sinks, and story guidance |
+| 14 | `14_DAY_ONE_PLAYTEST.md` | Day 1 to Day 2 verified playtest flow, objective state table, and canon notes |
 
 ## Rules for any AI agent working on this repo
 1. Read the relevant doc before coding. Docs win over chat memory.

@@ -15,6 +15,19 @@ An offline cozy farming and story game for Android, built with Godot 4.8. Restor
 3. Run *bash tools/run_checks.sh* for headless tests. To verify the exact APK you plan to share on an authorized USB-debugging device, run *bash tools/run_checks.sh --apk builds/TinyValley-release-local.apk*. This mode installs the specified file without re-exporting. *--device* without *--apk* exports a separate temporary debug APK.
 4. To export locally, copy *export_presets.android.example.cfg* to *export_presets.cfg*, install the matching Android export templates, and set up the Java and Android SDKs and test signing in Godot. Keep private signing settings out of Git.
 
+## Non-commercial project and art credits
+
+TinyValley is a non-commercial project and is not for sale. We do not own the third-party artwork. It remains the property of its creators and is subject to each pack's own terms. This repository does not grant permission to redistribute that art.
+
+- [Cozy Town](https://hiimspaceyyy.itch.io/cozy-town) by Spaceyyy
+- [Sprout Lands](https://cupnooble.itch.io/sprout-lands-asset-pack) by Cup Nooble
+- [Cozy Valley](https://iclaimthisname.itch.io/cozy-valley) by iClaimThisName
+- [Honeyfield](https://lowbitlab-pixelart.itch.io/free-cozy-farm-pixel-starter-honeyfield) by Lowbit Lab
+- [Summer Plains](https://schwarnhild.itch.io/summer-plains-tileset-and-asset-pack-32x32-pixels) by Schwarnhild
+- [32rogues](https://sethbb.itch.io/32rogues) by Seth
+
+Get third-party packs from their creators. See [the full art credits and pack notes](LICENSES.md) and [the local art paths](docs/18_SOURCE_CHECKOUT.md). The current local APKs are not a public release.
+
 ## Project docs
 
 - [Build handoff](BUILD_HANDOFF.md) and [playtest fixes](docs/13_PLAYTEST_FIXES.md)

@@ -4,6 +4,9 @@ extends Node
 var quests: Dictionary = {}
 var whisper_stage: String = ""
 var postcards: Array[String] = []
+var shrine_offerings: Array[String] = []
+var canal_dredged_today: Array[String] = []
+var night_lanterns_today: Array[String] = []
 
 
 func _ready() -> void:
@@ -24,6 +27,9 @@ func reset() -> void:
 	quests = {}
 	whisper_stage = ""
 	postcards = []
+	shrine_offerings = []
+	canal_dredged_today = []
+	night_lanterns_today = []
 
 
 func _quest_def(qid: String) -> Dictionary:
@@ -376,6 +382,36 @@ func _on_npc_task_done(npc_id: String, action: String) -> void:
 func _on_prop_interacted(prop_id: String) -> void:
 	if prop_id.begins_with("postcard_") and not postcards.has(prop_id):
 		postcards.append(prop_id)
+		if is_active("SQ20") and postcards.size() >= 6:
+			complete_quest("SQ20")
+			return
+	if prop_id.begins_with("canal_bank_") and is_active("SQ11"):
+		if not canal_dredged_today.has(prop_id):
+			canal_dredged_today.append(prop_id)
+			EventBus.toast.emit("Dredged %s (%d/3)" % [prop_id.replace("_", " "), canal_dredged_today.size()])
+			if canal_dredged_today.size() >= 3:
+				complete_quest("SQ11")
+		return
+	if prop_id.begins_with("lantern_paper_") and is_active("SQ19") and window_matches("rain_night"):
+		if not night_lanterns_today.has(prop_id):
+			night_lanterns_today.append(prop_id)
+			EventBus.toast.emit("Rescued paper lantern (%d/5)" % night_lanterns_today.size())
+			if night_lanterns_today.size() >= 5:
+				complete_quest("SQ19")
+		return
+	if prop_id == "moss_shrine_offer" and is_active("SQ16"):
+		var added: bool = false
+		for item in ["wheat", "carrot", "pumpkin"]:
+			if not shrine_offerings.has(item) and WorldState.count(item) > 0:
+				WorldState.remove_item(item, 1)
+				shrine_offerings.append(item)
+				added = true
+				EventBus.toast.emit("Offered %s at the Moss Shrine (%d/3)" % [GameData.item_name(item), shrine_offerings.size()])
+		if not added and shrine_offerings.size() < 3:
+			EventBus.toast.emit("Bring wheat, carrot, and pumpkin (%d/3 offered)." % shrine_offerings.size())
+		if shrine_offerings.size() >= 3:
+			complete_quest("SQ16")
+		return
 	for qid in active_ids():
 		var s: Dictionary = current_step(qid)
 		if str(s.get("type", "")) == "interact" and str(s.get("prop_id", "")) == prop_id:
@@ -402,6 +438,8 @@ func _on_visited_marker(marker_id: String) -> void:
 
 
 func _on_day_started(_day: int) -> void:
+	canal_dredged_today.clear()
+	night_lanterns_today.clear()
 	for qid in active_ids():
 		var s: Dictionary = current_step(qid)
 		if str(s.get("type", "")) == "wait":
@@ -427,6 +465,7 @@ func to_dict() -> Dictionary:
 		"quests": quests.duplicate(true),
 		"whisper_stage": whisper_stage,
 		"postcards": postcards.duplicate(),
+		"shrine_offerings": shrine_offerings.duplicate(),
 	}
 
 
@@ -440,4 +479,8 @@ func from_dict(d: Dictionary) -> void:
 		var ps: String = str(p)
 		if not postcards.has(ps):
 			postcards.append(ps)
+	for sh in d.get("shrine_offerings", []):
+		var shs: String = str(sh)
+		if not shrine_offerings.has(shs):
+			shrine_offerings.append(shs)
 

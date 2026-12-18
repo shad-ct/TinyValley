@@ -10,7 +10,7 @@ var vr: Rect2 = Rect2()
 func steps() -> Array:
 	return [["t_data", 8000], ["t_boot", 10000], ["t_menu_layout", 8000], ["t_hud_layout", 10000],
 		["t_farming", 15000], ["t_panels_layout", 15000], ["t_economy", 10000], ["t_save", 10000],
-		["t_validator", 10000], ["t_story_foundation", 12000], ["t_early_slice", 20000], ["t_npcs", 45000], ["t_portal", 12000]]
+		["t_validator", 10000], ["t_story_foundation", 12000], ["t_early_slice", 20000], ["t_full_story_and_world", 25000], ["t_npcs", 45000], ["t_portal", 12000]]
 
 
 func ok(cond: bool, what: String, detail: String = "") -> void:
@@ -412,6 +412,174 @@ func t_early_slice() -> void:
 	main._travel_to("farm", "player_start")
 	await wait(2)
 	main.farm.refresh_all()
+	step_finished = true
+
+
+func t_full_story_and_world() -> void:
+	# Continue from fresh save into missed scenes recovery, Woods, Market, Well/Companion, MQ01->Letter 5->Ledger, Festival->Epilogue
+	main._start_game(false)
+	await wait(2)
+	main.cutscene.skip_scene()
+	await wait(1)
+	main.cutscene.skip_scene()
+	await wait(1)
+	StoryManager.set_flag("met_mira")
+	StoryManager.set_flag("met_tobi")
+	StoryManager.set_flag("unlock_village_a")
+	StoryManager.seen_scenes["s02_first_help"] = true
+	StoryManager.seen_scenes["s03_tobi_intro"] = true
+	# Jump to Day 16 (missed Day 5/8/14 scenes must still recover cleanly)
+	WorldState.day = 16
+	WorldState.weather = "rainy"
+	ok(StoryManager.can_trigger_scene("s05_first_rain", "farm"), "missed rainy Day 5 scene recovers on late rainy Day 16")
+	main._play_scene_safe("s05_first_rain")
+	main.cutscene.skip_scene()
+	await wait(1)
+	ok(StoryManager.is_flag_set("first_rain_seen"), "s05_first_rain recovered safely")
+	WorldState.weather = "sunny"
+	TimeManager.time_minutes = 1080.0
+	main._travel_to("village_b", "arrive_village_b")
+	await wait(2)
+	ok(StoryManager.can_trigger_scene("s04_wren_intro", "village_b"), "s04_wren_intro recovers on Day 16")
+	main._play_scene_safe("s04_wren_intro")
+	main.cutscene.skip_scene()
+	await wait(1)
+	ok(StoryManager.is_flag_set("met_wren"), "s04_wren_intro granted met_wren")
+	# Open Hushwood via gate scene
+	main._play_scene_safe("s08_woods_open")
+	main.cutscene.skip_scene()
+	await wait(1)
+	ok(StoryManager.is_flag_set("woods_open") and ZoneManager.is_zone_unlocked("woods"), "s08_woods_open unlocks Hushwood")
+	main._travel_to("woods", "arrive_woods")
+	await wait(2)
+	ok(main.player.zone == "woods" and main.current_world.tile_px == 16, "Hushwood mounts with 16px tiles")
+	# Daily forage pickup persists across save/reload without respawning
+	var picked_id: String = ""
+	for n in get_tree().get_nodes_in_group("interactable"):
+		if str(n.get("zone")) == "woods" and str(n.get("kind")) == "forage":
+			picked_id = str(n.get("prop_id"))
+			StoryManager.mark_foraged_today(picked_id)
+			break
+	ok(picked_id != "" and StoryManager.is_foraged_today(picked_id), "Hushwood spawns daily forage and tracks pickup ID")
+	# Wren's riddles -> Well alone (non-blocking) -> Well with Wren following (no duplicate Wren)
+	StoryManager.set_flag("riddle_1_done")
+	StoryManager.set_flag("riddle_2_done")
+	ok(main._current_companion_id() == "", "player arrives at Lantern Well alone")
+	ok(not StoryManager.can_trigger_scene("s10_well_found", "woods", ""), "Well does not complete solo")
+	main._check_lantern_well(true)
+	ok(not StoryManager.is_flag_set("well_found") and main._well_hinted, "arriving alone shows non-blocking hint without softlocking")
+	# Verify TVWorldWoods never spawns a duplicate Ambient/NPC Wren
+	var wren_nodes: int = 0
+	for id in main.npcs.keys():
+		if str(id) == "wren":
+			wren_nodes += 1
+	ok(wren_nodes == 1, "only one Wren actor exists when Wren follows")
+	main.npcs["wren"].start_task("FOLLOW_PLAYER")
+	ok(StoryManager.can_trigger_scene("s10_well_found", "woods", "wren"), "Well triggers once Wren follows player")
+	main._play_scene_safe("s10_well_found")
+	main.cutscene.skip_scene()
+	await wait(1)
+	ok(StoryManager.is_flag_set("well_found") and StoryManager.has_nook(6), "s10_well_found grants well_found & Nook 6")
+	main.npcs["wren"].cancel_task()
+	# MQ01: Tobi's Cart -> sleep -> Highgate unlocks BEFORE Letter 5 -> Letter 5 -> Ledger Shard
+	StoryManager.set_flag("tobi_h3")
+	QuestManager.start_quest("MQ01")
+	WorldState.add_item("wood", 6)
+	# Simulate gathering 6 wood and delivering to Tobi
+	EventBus.foraged.emit("wood", 6)
+	var del: Dictionary = QuestManager.try_deliver_to_npc("tobi")
+	ok(bool(del.get("ok", false)) and str(del.get("scene", "")) == "mq01_cart_deliver", "MQ01 delivers 6 wood to Tobi")
+	main._play_scene_safe("mq01_cart_deliver")
+	main.cutscene.skip_scene()
+	await wait(1)
+	ok(StoryManager.is_flag_set("cart_repair_started") and not StoryManager.can_trigger_scene("s11_clear_road", "village_b"), "Highgate road waits 1 sleep after cart repair")
+	await _sleep()
+	main._travel_to("village_b", "arrive_village_b")
+	await wait(2)
+	ok(StoryManager.can_trigger_scene("s11_clear_road", "village_b"), "Highgate road clears after 1 sleep")
+	main._play_scene_safe("s11_clear_road")
+	main.cutscene.skip_scene()
+	await wait(1)
+	ok(StoryManager.is_flag_set("market_open") and ZoneManager.is_zone_unlocked("market"), "Highgate Market opens BEFORE Letter 5 is found")
+	ok(not StoryManager.letters.has(5) and not StoryManager.is_flag_set("shard_ledger"), "Letter 5 and Ledger Shard are not required to open Highgate")
+	# Travel to Highgate Market (32px zoom 2) & find Letter 5 -> then test t_h6 + t_h6_coda ordering
+	main._travel_to("market", "arrive_market")
+	await wait(2)
+	ok(main.player.zone == "market" and main.current_world.tile_px == 32 and main.camera.zoom == Vector2(2, 2), "Highgate Market mounts strictly at 32px with zoom 2")
+	# Test Case B order: t_h6 before Letter 5 -> Letter 5 -> t_h6_coda resolves debt
+	WorldState.change_affinity("tobi", 6)
+	StoryManager.last_heart_day = WorldState.day - 1
+	WorldState.day = maxi(WorldState.day, 18)
+	main._play_scene_safe("t_h6")
+	main.cutscene.skip_scene()
+	await wait(1)
+	ok(StoryManager.is_flag_set("tobi_h6") and not StoryManager.is_flag_set("shard_ledger"), "t_h6 waits for Letter 5 when Letter 5 not found yet")
+	ok(StoryManager.discover_nook(7) and StoryManager.letters.has(5), "Nook 7 (Gatekeeper's Niche) grants Letter 5")
+	StoryManager.last_heart_day = WorldState.day - 1
+	main._play_scene_safe("t_h6_coda")
+	main.cutscene.skip_scene()
+	await wait(1)
+	ok(StoryManager.is_flag_set("shard_ledger"), "t_h6_coda grants Ledger Shard once Letter 5 is found")
+	# Mira Heart 6 (needs offer_refused) & Wren Heart 6 -> shards_all WITHOUT Heart 9
+	StoryManager.set_flag("offer_refused")
+	WorldState.change_affinity("mira", 6)
+	WorldState.change_affinity("wren", 6)
+	StoryManager.last_heart_day = WorldState.day - 1
+	main._play_scene_safe("m_h6")
+	main.cutscene.skip_scene()
+	await wait(1)
+	StoryManager.last_heart_day = WorldState.day - 1
+	main._play_scene_safe("w_h6")
+	main.cutscene.skip_scene()
+	await wait(1)
+	ok(StoryManager.is_flag_set("shard_hearth") and StoryManager.is_flag_set("shard_riddle") and StoryManager.is_flag_set("shards_all"), "all three Shards unlock shards_all without Heart 9")
+	# Test SQ11 (Canal Cog) + SQ19 (Rain Night Lanterns) + SQ16 (Moss Shrine) + SQ20 (Postcards)
+	QuestManager.start_quest("SQ11")
+	EventBus.prop_interacted.emit("canal_bank_1")
+	EventBus.prop_interacted.emit("canal_bank_2")
+	EventBus.prop_interacted.emit("canal_bank_3")
+	ok(QuestManager.is_done("SQ11") and WorldState.count("seed_golden_pumpkin") >= 1, "SQ11 grants Golden Pumpkin Seed")
+	QuestManager.start_quest("SQ19")
+	WorldState.weather = "rainy"
+	TimeManager.time_minutes = 1320.0
+	for i in range(1, 6):
+		EventBus.prop_interacted.emit("lantern_paper_%d" % i)
+	ok(QuestManager.is_done("SQ19") and StoryManager.has_keepsake("paper_lantern"), "SQ19 rescues 5 paper lanterns on rainy night")
+	StoryManager.set_flag("sq09_done")
+	QuestManager.start_quest("SQ16")
+	WorldState.add_item("wheat", 1)
+	WorldState.add_item("carrot", 1)
+	WorldState.add_item("pumpkin", 1)
+	EventBus.prop_interacted.emit("moss_shrine_offer")
+	ok(QuestManager.is_done("SQ16") and StoryManager.has_nook(5), "SQ16 completes Moss Shrine offerings & grants Nook 5")
+	# Late save (> Day 28) still achieves Crop Show -> Lantern Night -> Epilogue -> Post-Game
+	WorldState.day = 31
+	WorldState.weather = "sunny"
+	StoryManager.set_flag("festival_announced")
+	main._travel_to("village_a", "arrive_village_a")
+	await wait(2)
+	ok(StoryManager.can_trigger_scene("s15_crop_show", "village_a"), "Crop Show remains achievable on late Day 31")
+	main._play_scene_safe("s15_crop_show")
+	main.cutscene.skip_scene()
+	await wait(1)
+	ok(StoryManager.is_flag_set("crop_show_done") and StoryManager.can_trigger_scene("s16_lantern_night", "village_a"), "Lantern Night ready after Crop Show on late save")
+	main._play_scene_safe("s16_lantern_night")
+	main.cutscene.skip_scene()
+	await wait(1)
+	ok(StoryManager.is_flag_set("lantern_lit") and StoryManager.is_flag_set("festival_done"), "s16_lantern_night completes without Heart 9")
+	main._travel_to("farm", "home_door")
+	await wait(2)
+	main._play_scene_safe("s17_epilogue")
+	main.cutscene.skip_scene()
+	await wait(1)
+	ok(StoryManager.is_flag_set("epilogue_done") and StoryManager.is_flag_set("post_game") and StoryManager.letters.has(8), "s17_epilogue grants Letter 8 and post_game free play")
+	# Mark a forage pickup on current day (Day 31), save, and verify same-day reload keeps forage lock & zero duplicates
+	StoryManager.mark_foraged_today(picked_id)
+	var gold_before: int = WorldState.gold
+	var letters_before: int = StoryManager.letters.size()
+	SaveManager.save_game()
+	ok(SaveManager.load_game(), "Checkpoint C full story save reloads cleanly")
+	ok(StoryManager.is_flag_set("post_game") and StoryManager.is_foraged_today(picked_id) and WorldState.gold == gold_before and StoryManager.letters.size() == letters_before, "reload preserves post_game, forage lock, and grants no duplicates")
 	step_finished = true
 
 

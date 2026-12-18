@@ -50,6 +50,7 @@ var _ai_prompt_pending: bool = false
 var _sit_active: bool = false
 var _bell_day: int = -1
 var _e06_parcel_held: bool = false
+var _well_hinted: bool = false
 
 
 class TargetHighlight extends Node2D:
@@ -115,6 +116,10 @@ func _make_zone(zone_id: String) -> TVWorldBase:
 			return TVWorldVillageB.new()
 		"interior":
 			return TVWorldInterior.new()
+		"woods":
+			return TVWorldWoods.new()
+		"market":
+			return TVWorldMarket.new()
 	return TVWorldFarm.new()
 
 
@@ -434,6 +439,13 @@ func _travel_to(zone_id: String, spawn_marker: String = "") -> void:
 	AudioManager.play_sfx("door")
 	_flash_fade()
 	player.teleport(m["pos"], zid)
+	var cid: String = _current_companion_id()
+	if cid != "" and npcs.has(cid):
+		var cn: TVNPC = npcs[cid]
+		cn.zone = zid
+		cn.global_position = Vector2(m["pos"]) + Vector2(-18, 8)
+		cn.write_state()
+	_well_hinted = false
 	_apply_zone(zid)
 	EventBus.toast.emit(ZoneManager.display_name(zid))
 	_story_t = 0.25
@@ -618,6 +630,7 @@ func _interact() -> void:
 			_interact_prop(it)
 		"forage":
 			WorldState.record_forage(it.payload, 1)
+			StoryManager.mark_foraged_today(it.prop_id)
 			AudioManager.play_sfx("harvest")
 			EventBus.toast.emit("+1 " + GameData.item_name(it.payload))
 			it.enabled = false
@@ -639,6 +652,8 @@ func _handle_portal(it: TVInteractable) -> void:
 			return
 		if dest == "woods":
 			EventBus.toast.emit("The Hushwood gate is shy. Meet Old Wren and return on Day 8+.")
+		elif StoryManager.is_flag_set("cart_repair_started"):
+			EventBus.toast.emit("Tobi's repaired cart needs one night to settle. Sleep and check back tomorrow.")
 		else:
 			EventBus.toast.emit("Brambles block the Highgate road. Help Tobi repair his cart first.")
 		return
@@ -683,6 +698,9 @@ func _recipe_count() -> int:
 
 func _interact_nook(it: TVInteractable) -> void:
 	var nid: int = it.nook_id
+	if nid == 5 and QuestManager.is_active("SQ16"):
+		EventBus.prop_interacted.emit("moss_shrine_offer")
+		return
 	var nd: Dictionary = StoryManager.get_nook_data(nid)
 	if nd.is_empty():
 		return
@@ -726,9 +744,54 @@ func _interact_prop(it: TVInteractable) -> void:
 		else:
 			EventBus.toast.emit("Gran's lucky kettle hums softly.")
 		return
+	if it.prop_id == "trailhead_invite":
+		var cid: String = _current_companion_id()
+		if cid != "":
+			EventBus.toast.emit("%s is already walking with you." % cid.capitalize())
+			return
+		var pick: String = "wren" if (StoryManager.is_flag_set("met_wren") and npcs.has("wren")) else "mira"
+		if npcs.has(pick):
+			var n: TVNPC = npcs[pick]
+			n.start_task("FOLLOW_PLAYER")
+			n.zone = player.zone
+			n.global_position = player.global_position + Vector2(-18, 8)
+			n.visible = true
+			n.write_state()
+			EventBus.toast.emit("%s joined you for a walk in the woods." % n.display_name)
+		return
+	if it.prop_id == "lantern_well":
+		_check_lantern_well(true)
+		return
+	if it.prop_id.begins_with("lantern_paper_") and (not QuestManager.is_active("SQ19") or not QuestManager.window_matches("rain_night")):
+		if not QuestManager.is_active("SQ19"):
+			EventBus.toast.emit("A quiet paper lantern frame swaying over the canal.")
+		else:
+			EventBus.toast.emit("Juniper's lanterns blow loose on a rainy night (21:00+).")
+		return
+	if it.prop_id.begins_with("canal_bank_") and not QuestManager.is_active("SQ11"):
+		EventBus.toast.emit("Clear canal water glides beneath the stone arches.")
+		return
 	EventBus.prop_interacted.emit(it.prop_id)
 	if it.prop_id.begins_with("postcard_"):
 		EventBus.toast.emit("Captured postcard view: " + it.prop_id.replace("postcard_", "").replace("_", " ").capitalize())
+
+
+func _check_lantern_well(from_interact: bool) -> void:
+	if StoryManager.is_flag_set("well_found"):
+		if from_interact:
+			var nd: Dictionary = StoryManager.get_nook_data(6)
+			EventBus.toast.emit("The Wayfinder Lantern warms the glade." if StoryManager.is_flag_set("lantern_lit") else str(nd.get("caption", "The Lantern Well hums softly.")))
+		return
+	var cid: String = _current_companion_id()
+	if StoryManager.can_trigger_scene("s10_well_found", "woods", cid):
+		_play_scene_safe("s10_well_found")
+		return
+	if cid == "":
+		if from_interact or not _well_hinted:
+			_well_hinted = true
+			EventBus.toast.emit("It wanted company. Ask a neighbor (Mira, Tobi, or Wren) to walk with you.")
+	elif from_interact:
+		EventBus.toast.emit("A dry stone well. Wren's riddles may explain what wakes it.")
 
 
 # ---------------------------------------------------------------- story & companion helpers
@@ -828,6 +891,10 @@ func _check_markers_proximity() -> void:
 			var md: Dictionary = WorldState.markers[mname]
 			if str(md["zone"]) == player.zone and player.global_position.distance_to(md["pos"]) <= 32.0:
 				EventBus.visited_marker.emit(mname)
+	if player.zone == "woods" and WorldState.markers.has("lantern_well"):
+		var lw: Dictionary = WorldState.markers["lantern_well"]
+		if player.global_position.distance_to(lw["pos"]) <= 40.0:
+			_check_lantern_well(false)
 
 
 ## Evening gossip between nearby villagers: templates only, 3 min cooldown per pair (04 section 8).

@@ -107,17 +107,17 @@ static func strip_frames(path: String, fw: int, fh: int, fps: float) -> SpriteFr
 	return sf
 
 
-## Builds a TileSet with one atlas source per texture (16x16). Returns the TileSet; source ids are 0..n-1.
-static func tileset(paths: Array) -> TileSet:
+## Builds a TileSet with one atlas source per texture (default 16x16, or 32x32 for Highgate Market). Returns the TileSet; source ids are 0..n-1.
+static func tileset(paths: Array, tile_px: int = 16) -> TileSet:
 	var ts: TileSet = TileSet.new()
-	ts.tile_size = Vector2i(16, 16)
+	ts.tile_size = Vector2i(tile_px, tile_px)
 	for p in paths:
 		var src: TileSetAtlasSource = TileSetAtlasSource.new()
 		var t: Texture2D = tex(str(p))
 		src.texture = t
-		src.texture_region_size = Vector2i(16, 16)
-		var cols: int = int(t.get_width() / 16)
-		var rows: int = int(t.get_height() / 16)
+		src.texture_region_size = Vector2i(tile_px, tile_px)
+		var cols: int = int(t.get_width() / tile_px)
+		var rows: int = int(t.get_height() / tile_px)
 		for y in rows:
 			for x in cols:
 				src.create_tile(Vector2i(x, y))

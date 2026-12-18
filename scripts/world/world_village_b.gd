@@ -105,8 +105,8 @@ func _place_props() -> void:
 
 
 func _spawn_ambient() -> void:
-	# Sable appears at Rain Garden on rainy days (10 section 2)
-	if WorldState.weather == "rainy" and StoryManager.is_flag_set("met_wren"):
+	# Sable appears at Rain Garden on rainy days, every 3rd day, or while SQ18 is active (10 section 2)
+	if (WorldState.weather == "rainy" or WorldState.day % 3 == 0 or QuestManager.is_active("SQ18")) and StoryManager.is_flag_set("met_wren"):
 		var s: TVAmbientNPC = TVAmbientNPC.new()
 		s.setup("sable", zone_id, Vector2(170, 276))
 		track_entity(s)

@@ -28,18 +28,26 @@ Updated 2026-12-18. Project: `~/Downloads/TinyValley`. Godot 4.8, GDScript, GL C
   - Added `TVJournalPanel` (5 tabs: Story, Quests, Letters, Nooks, Cast + Keepsakes + Cozy Log), `TVAmbientNPC` + `TVAmbientDialog` (Dill, Hobb, Pim, Quill, Sable), `ChatOverlay` gift/quest/news/plain chips (preserving scroll/keyboard fix), and `ZoneManager.portal_between` / `arrive_in`.
   - Verified prologue (`s00_intro` -> `s01_tin` -> `s02_first_help` -> `s03_tobi_intro`), `SQ06`, `NPCOfflineSim`, `JournalPanel` layout, and 50 zone round trips.
 
+- **Checkpoint C (Full world & main story, Zones 4-5 + Finale):**
+  - Updated `TVArt.tileset(paths, tile_px)` to build true 32x32 tile sets for Highgate Market alongside 16x16 valley zones.
+  - Built `TVWorldWoods` (Zone 4: The Hushwood, 16x16, zoom 4) with daily seeded forage (`forage_01..10`, persisted per-day in `StoryManager.foraged_today`), Hollow Stump (`nook` 2), Three Stones + Fourth Stone (`nook` 4 / Riddle 2), Moss Shrine (`SQ09` dusk Sit Still, `SQ16` crop offerings, `nook` 5), Fairy Ring (`nook` 10), Lost Letter spot (`SQ07`), Woods Overlook postcard (`SQ20`), Lantern Well (`nook` 6 / `s10_well_found`), trailhead neighbor-invite helper, and hush-sprites (`E12`/`SQ09`).
+  - Built `TVWorldMarket` (Zone 5: Highgate Market, strictly 32x32, zoom 2, zero 16px mixing) using verified Summer Plains & 32rogues tiles/water/stalls/NPCs (`Brindle`, `Juniper`, `Marn`, `Ferris`, `Lark`), Gatekeeper's Niche (`nook` 7 -> Letter 5 independent of Ledger Shard), Gatehouse Roof (`nook` 8), Highgate Stall (rare `seed_golden_pumpkin`), canal ripple spots (`SQ11`), and rainy-night paper lanterns (`SQ19`).
+  - Wired companion travel, solo Well non-blocking hint, non-duplicate Wren guard, 1-sleep Highgate gate check after `mq01_cart_deliver`, `item` effect handling (`SQ11`/`nook_02`), `post_game` annual Lantern Night repeat toast, and `t_full_story_and_world` progression checks.
+
 ## What remains, in build order
 
-1. **Checkpoint C — Full world & main story:** Build `TVWorldWoods` (the Hushwood, 16x16, zoom 4) and `TVWorldMarket` (Highgate Market, 32x32, zoom 2), wire all 30 scenes through Lantern Night + epilogue + post-game, Well + companion non-duplicate Wren check, MQ01 + Letter 5 + Ledger Shard coda, all 20 side quests, 12 nooks, 8 letters, 12 daily events, Sit Hold UI, and full progression tests.
-2. **Checkpoint D — Offline polish & Android handback:** Review `llama_adapter.gd` against verified `godot_llama` APIs (keep optional), dynamic `CreditsPanel` from `LICENSES.md`, full headless checks, and local debug APK export attempt.
+1. **Checkpoint D — Offline polish & Android handback:** Review `llama_adapter.gd` against verified `godot_llama` APIs (keep optional, Backend C standalone), update `CreditsPanel` from `LICENSES.md`, verify offline no-model flow, run full `--import` + `self_test.tscn` in isolated XDG temp dir, and attempt local debug APK export.
 
 ### Checkpoint log
 
 - **2026-12-18, Gemini 4 Hydrogen (High), `5fe17f4` (Checkpoint A):**
   - Completed: Asset & license audit (`LICENSES.md`, `assets/ASSET_USAGE.md`, `tools/prepare_assets.py`), story/quest/zone autoloads, `TVCutscenePanel`, full story/quest/letter/nook/event JSON data, Save v2 migration, spoiler filter.
   - Checks actually run: `godot --headless --import` and `godot --headless res://tests/self_test.tscn` in isolated XDG temp dir -> **320 passed, 0 failed**.
-- **2026-12-18, Gemini 4 Hydrogen (High), Checkpoint B (pending commit):**
+- **2026-12-18, Gemini 4 Hydrogen (High), `c3573f2` (Checkpoint B):**
   - Completed: Zones 1-3 (`farm`, `village_a`, `village_b`, `interior`), one-zone-loaded switching, `TVNPCOfflineSim`, `TVJournalPanel`, `TVAmbientNPC`/`TVAmbientDialog`, Gift/Quest/News chips, prologue & early story triggers.
   - Checks actually run: `godot --headless --import` and `godot --headless res://tests/self_test.tscn` in isolated XDG temp dir -> **348 passed, 0 failed**.
-  - Unverified or blocked: Zones 4-5 (`woods`, `market`), late main story (`s10`..`s17`), real Android phone & on-device `godot_llama` untested.
-  - Next: Commit Checkpoint B, then implement Checkpoint C (Hushwood, Highgate Market, full main story & side content).
+- **2026-12-18, Gemini 4 Hydrogen (High), Checkpoint C (pending commit):**
+  - Completed: Zones 4-5 (`woods`, `market` 32x32 zoom 2), Well companion & non-duplicate Wren, MQ01 -> Highgate -> Letter 5 -> Ledger Shard coda, Crop Show -> Lantern Night -> Epilogue + Post-Game, `t_full_story_and_world`.
+  - Checks actually run: `godot --headless --import` and `godot --headless res://tests/self_test.tscn` in isolated XDG temp dir -> **384 passed, 0 failed**.
+  - Unverified or blocked: Real Android phone, fresh APK build, `llama_adapter.gd` optional integration audit, and `CreditsPanel` update.
+  - Next: Commit Checkpoint C, then execute Checkpoint D (offline polish, `CreditsPanel`, `llama_adapter.gd` audit, final test pass, local debug APK export).

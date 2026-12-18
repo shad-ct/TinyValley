@@ -24,11 +24,13 @@ var epilogue_focus: String = ""
 var prev_weather: String = "sunny"
 var tomorrow_weather: String = ""
 var pending_reactions: Dictionary = {}
+var foraged_today: Array[String] = []
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
 func _ready() -> void:
 	_rng.randomize()
+	EventBus.day_started.connect(_on_day_started)
 	reset()
 
 
@@ -55,6 +57,22 @@ func reset() -> void:
 	prev_weather = "sunny"
 	tomorrow_weather = "sunny"
 	pending_reactions = {}
+	foraged_today = []
+
+
+func _on_day_started(day_num: int) -> void:
+	foraged_today.clear()
+	if is_flag_set("post_game") and day_num >= 29 and day_num % 28 == 0:
+		EventBus.toast.emit("Tonight the Wayfinder Lantern shines for another annual Lantern Night!")
+
+
+func is_foraged_today(forage_id: String) -> bool:
+	return foraged_today.has(forage_id)
+
+
+func mark_foraged_today(forage_id: String) -> void:
+	if forage_id != "" and not foraged_today.has(forage_id):
+		foraged_today.append(forage_id)
 
 
 func set_player_name(raw_name: String) -> void:
@@ -272,6 +290,8 @@ func can_trigger_scene(scene_id: String, current_zone: String, companion_id: Str
 			return false
 	if scene_id == "s10_well_found" and companion_id == "":
 		return false
+	if scene_id == "s11_clear_road" and days_since_flag("cart_repair_started") < 1:
+		return false
 	if scene_id == "mq01_cart_deliver" and WorldState.count("wood") < 6:
 		return false
 	return true
@@ -344,7 +364,7 @@ func apply_effects(effects: Array, unique_key: String = "") -> void:
 				set_flag(str(ed.get("id", "")))
 			"clear_flag":
 				clear_flag(str(ed.get("id", "")))
-			"give_item":
+			"give_item", "item":
 				WorldState.add_item(str(ed.get("id", "")), int(ed.get("n", 1)))
 			"take_item":
 				WorldState.remove_item(str(ed.get("id", "")), int(ed.get("n", 1)))
@@ -500,6 +520,7 @@ func to_dict() -> Dictionary:
 		"prev_weather": prev_weather,
 		"tomorrow_weather": tomorrow_weather,
 		"pending_reactions": pending_reactions.duplicate(),
+		"foraged_today": foraged_today.duplicate(),
 	}
 
 
@@ -557,5 +578,9 @@ func from_dict(d: Dictionary) -> void:
 	var pr: Dictionary = d.get("pending_reactions", {})
 	for pk in pr.keys():
 		pending_reactions[str(pk)] = str(pr[pk])
+	for f in d.get("foraged_today", []):
+		var fs: String = str(f)
+		if not foraged_today.has(fs):
+			foraged_today.append(fs)
 	recheck_shards()
 

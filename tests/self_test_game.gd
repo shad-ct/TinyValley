@@ -1183,6 +1183,52 @@ func t_qa_regressions() -> void:
 	await wait(1)
 	ok(main.player.test_move(main.player.global_transform, Vector2(-16, 0)),
 		"QA-02 east bank open stream south of bridge blocks entry")
+	# Draw order check: bridge deck sits in world floor layer above water/path tiles & below Y-sorted Entities (player + follower)
+	ok(vb.bridge_deck != null and vb.floor_layer != null and vb.bridge_deck.get_parent() == vb.floor_layer,
+		"QA-02 bridge deck lives in Layer_Floor instead of Entities")
+	ok(not vb.bridge_deck.is_ancestor_of(main.entities) and vb.get_parent() == main.entities.get_parent(),
+		"QA-02 bridge deck and Entities share World root cleanly")
+	ok(vb.ground.get_index() < vb.floor_layer.get_index() and vb.path_layer.get_index() < vb.floor_layer.get_index(),
+		"QA-02 Layer_Floor renders after water & path TileMapLayers")
+	ok(vb.get_index() < main.entities.get_index(),
+		"QA-02 world (including bridge deck) renders strictly before Entities")
+	ok(main.entities.y_sort_enabled and main.player.z_index == 0 and main.player.get_parent() == main.entities,
+		"QA-02 Entities Y-sort stays enabled and player keeps default z_index=0")
+	var deck_rect: Rect2 = Rect2(vb.bridge_deck.global_position + vb.bridge_deck.offset, vb.bridge_deck.texture.get_size())
+	ok(deck_rect == vb.BRIDGE_RECT, "QA-02 bridge deck sprite pixels match exact BRIDGE_RECT")
+	# Verify visibility order with a following companion & player at west bank, west edge, mid-deck, east edge, east bank
+	var companion: TVNPC = main.npcs.get("mira")
+	var prev_zone: String = companion.zone
+	var prev_cpos: Vector2 = companion.global_position
+	companion.start_task("FOLLOW_PLAYER")
+	companion.zone = "village_b"
+	for cx in [236.0, 240.0, 264.0, 288.0, 294.0]:
+		main.player.global_position = Vector2(cx, 256.0)
+		companion.global_position = Vector2(cx - 12.0, 258.0)
+		await wait(1)
+		ok(vb.get_index() < main.entities.get_index()
+			and main.player.get_parent() == main.entities and companion.get_parent() == main.entities
+			and main.player.visible and companion.visible
+			and vb.bridge_deck.z_index <= main.player.z_index and vb.bridge_deck.z_index <= companion.z_index,
+			"QA-02 player and follower draw on top of bridge deck at x=%d" % int(cx))
+	companion.start_task("NONE")
+	companion.has_task = false
+	companion.state = "IDLE"
+	companion.zone = prev_zone
+	companion.global_position = prev_cpos
+	companion.sync_from_world_state()
+	# Verify Listener / Nook 3 at Whistling Bridge still works and Y-sorted props/trees remain inside Entities
+	var has_oak_in_entities: bool = false
+	for ec in main.entities.get_children():
+		if ec is AnimatedSprite2D:
+			has_oak_in_entities = true
+			break
+	ok(has_oak_in_entities, "QA-02 oaks/props stay in Y-sorted Entities layer")
+	main.player.global_position = Vector2(264, 256)
+	await wait(1)
+	var nearest_wb: Node2D = main._nearest_interactable()
+	ok(nearest_wb is TVInteractable and (nearest_wb as TVInteractable).prop_id == "whistling_bridge",
+		"QA-02 Whistling Bridge Listen interaction remains reachable mid-deck")
 
 	# QA-04: Single-room interior mounting, dark surround, doors, save/reload & legacy save fallback
 	for rm_case in [

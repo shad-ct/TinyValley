@@ -11,6 +11,8 @@ const BRIDGE_RECT: Rect2 = Rect2(STREAM_X0 * TILE, BRIDGE_Y0 * TILE, (STREAM_X1 
 
 var ground: TileMapLayer
 var path_layer: TileMapLayer
+var floor_layer: Node2D
+var bridge_deck: Sprite2D
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -29,6 +31,9 @@ func build() -> void:
 	path_layer.tile_set = TVArt.tileset(["res://assets/farm/soil.png"])
 	path_layer.self_modulate = Color(1, 0.96, 0.88, 0.82)
 	add_child(path_layer)
+	floor_layer = Node2D.new()
+	floor_layer.name = "Layer_Floor"
+	add_child(floor_layer)
 	_paint_ground()
 	_place_props()
 	_spawn_ambient()
@@ -66,9 +71,17 @@ func _paint_ground() -> void:
 
 func _place_props() -> void:
 	# Whistling Bridge deck (48x32) aligned to exact BRIDGE_RECT (240..288 x 240..272)
+	# Mounted in Layer_Floor (below Entities/player/followers, above water/path tiles) so Y-sort never hides crossings.
 	var bridge_cx: float = BRIDGE_RECT.position.x + BRIDGE_RECT.size.x * 0.5
 	var bridge_cy: float = BRIDGE_RECT.position.y + BRIDGE_RECT.size.y * 0.5
-	prop(TVArt.tex("res://assets/original/whistling_bridge.png"), Vector2(bridge_cx, BRIDGE_RECT.end.y))
+	var bridge_tex: Texture2D = TVArt.tex("res://assets/original/whistling_bridge.png")
+	bridge_deck = Sprite2D.new()
+	bridge_deck.name = "WhistlingBridgeDeck"
+	bridge_deck.texture = bridge_tex
+	bridge_deck.centered = false
+	bridge_deck.offset = Vector2(-floorf(bridge_tex.get_width() / 2.0), -bridge_tex.get_height())
+	bridge_deck.position = position + Vector2(bridge_cx, BRIDGE_RECT.end.y)
+	floor_layer.add_child(bridge_deck)
 	interactable("nook", "Whistling Bridge", Vector2(bridge_cx, bridge_cy), 28, "", "", "whistling_bridge", 3)
 	marker("whistling_bridge", Vector2(bridge_cx, bridge_cy))
 

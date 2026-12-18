@@ -1004,14 +1004,17 @@ func _process(delta: float) -> void:
 		var fog_on: bool = _in_game and StoryManager.active_event == "E01" and TimeManager.time_minutes < 540.0 and player.zone != "interior"
 		fog_rect.color.a = 0.16 if fog_on else 0.0
 	if not _in_game:
+		hud.clear_interact()
 		highlight.visible = false
 		return
-	_hint_t -= delta
-	if _hint_t <= 0.0:
-		_hint_t = 0.1
-		if not InputRouter.enabled or chat.visible or cutscene.visible or ambient_dialog.visible or help_board.visible or goods_panel.visible or shop.visible or bag.visible or journal.visible or goals_panel.visible or settings_panel.visible or menu.visible or message.visible:
-			hud.clear_interact()
-		else:
+	var ui_busy: bool = not InputRouter.enabled or chat.visible or cutscene.visible or ambient_dialog.visible or help_board.visible or goods_panel.visible or shop.visible or bag.visible or journal.visible or goals_panel.visible or settings_panel.visible or menu.visible or message.visible
+	if ui_busy:
+		hud.clear_interact()
+		_hint_t = 0.0
+	else:
+		_hint_t -= delta
+		if _hint_t <= 0.0:
+			_hint_t = 0.1
 			var n: Node2D = _nearest_interactable()
 			var pr: Dictionary = _interact_prompt(n)
 			hud.set_interact(str(pr["verb"]), str(pr["kind"]), str(pr["dest"]))

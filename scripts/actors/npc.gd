@@ -11,7 +11,7 @@ static var reserved: Dictionary = {}
 
 var id: String = ""
 var def: Dictionary = {}
-var zone: String = "village"
+var zone: String = "village_a"
 var radius: float = 28.0
 var speed: float = 55.0
 var player: TVPlayer
@@ -135,7 +135,7 @@ func restore(d: Dictionary) -> void:
 	var pos: Array = d.get("pos", [])
 	if pos.size() >= 2:
 		global_position = Vector2(float(pos[0]), float(pos[1]))
-		zone = str(d.get("zone", zone))
+		zone = ZoneManager.normalize_zone(str(d.get("zone", zone)))
 	else:
 		reset_for_new_day()
 	var task: String = str(d.get("task", "NONE"))
@@ -325,6 +325,7 @@ func _task_done(success: bool) -> void:
 		WorldState.change_affinity(id, int(GameData.price("affinity_task_done", 1)))
 		WorldState.add_memory(id, "Finished %s for the player (day %d)" % [finished.to_lower().replace("_", " "), WorldState.day])
 		EventBus.npc_said.emit(id, GameData.line(id, "done"), "happy")
+		EventBus.npc_task_done.emit(id, finished)
 
 
 func _task_fail() -> void:

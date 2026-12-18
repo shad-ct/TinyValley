@@ -20,17 +20,60 @@ func _ready() -> void:
 
 
 func greeting() -> String:
+	var reaction: String = StoryManager.pop_reaction(npc.id)
+	if reaction != "":
+		return StoryManager.format_text(reaction)
+	var cc: int = int((WorldState.stats.get("chat_count_today", {}) as Dictionary).get(npc.id, 0))
+	if cc > 6:
+		var spam: Dictionary = GameData.dialogue_extra.get("repetition", {}).get("chat_spam_6", {})
+		if spam.has(npc.id):
+			return str(spam[npc.id])
+	if npc.id == "tobi" and StoryManager.has_perk("tobi_poem_of_day") and TimeManager.time_minutes < 720.0 and randf() < 0.35:
+		var poems: Array = GameData.dialogue_extra.get("tobi_poems", [])
+		if not poems.is_empty():
+			return GameData.pick_no_repeat("tobi_poem", poems)
+	if StoryManager.is_flag_set("post_game") and randf() < 0.45:
+		var pg: Array = (GameData.dialogue_extra.get("post_game", {}) as Dictionary).get(npc.id, [])
+		if not pg.is_empty():
+			return StoryManager.format_text(GameData.pick_no_repeat("post_game:" + npc.id, pg))
 	var t: float = TimeManager.time_minutes
-	var fam: String = "greeting_morning" if t < 720.0 else ("greeting_afternoon" if t < 1020.0 else "greeting_evening")
-	var g: String = GameData.line(npc.id, fam)
-	if randf() < 0.4:
+	var tb: String = "morning" if t < 720.0 else ("day" if t < 1020.0 else ("evening" if t < 1260.0 else "night"))
+	var aff: int = int(WorldState.npc(npc.id).get("affinity", 0))
+	var tier: String = WorldState.affinity_tier(aff)
+	var pool: Array = ((GameData.dialogue_extra.get("greetings", {}) as Dictionary).get(npc.id, {}) as Dictionary).get(tier, {}).get(tb, [])
+	var g: String = ""
+	if not pool.is_empty():
+		g = StoryManager.format_text(GameData.pick_no_repeat("greet:%s:%s:%s" % [npc.id, tier, tb], pool))
+	else:
+		var fam: String = "greeting_morning" if t < 720.0 else ("greeting_afternoon" if t < 1020.0 else "greeting_evening")
+		g = StoryManager.format_text(GameData.line(npc.id, fam))
+	if randf() < 0.35:
 		g += " " + GameData.line(npc.id, "weather_rainy" if WorldState.weather == "rainy" else "weather_sunny")
 	return g
 
 
 func handle_chip(action: String) -> void:
 	_cancel_pending()
-	_apply(IntentValidator.check(IntentValidator.parse_chip(action), npc.id))
+	if npc.has_task and npc.state == action and action != "CANCEL":
+		var aoi: Dictionary = GameData.dialogue_extra.get("repetition", {}).get("already_on_it", {})
+		var it_same: TVIntent = TVIntent.make("NONE", "chip")
+		it_same.reply = str(aoi.get(npc.id, "Already on it."))
+		it_same.emote = "none"
+		EventBus.npc_said.emit(npc.id, it_same.reply, it_same.emote)
+		replied.emit(it_same)
+		return
+	var checked: TVIntent = IntentValidator.check(IntentValidator.parse_chip(action), npc.id)
+	if checked.action != "NONE":
+		var streaks: Dictionary = WorldState.stats.get("task_streak", {})
+		var prev: Dictionary = streaks.get(npc.id, {"act": "", "n": 0})
+		var cnt: int = int(prev.get("n", 0)) + 1 if str(prev.get("act", "")) == checked.action else 1
+		streaks[npc.id] = {"act": checked.action, "n": cnt}
+		WorldState.stats["task_streak"] = streaks
+		if cnt == 3:
+			var st3: Dictionary = GameData.dialogue_extra.get("repetition", {}).get("same_task_3", {})
+			if st3.has(npc.id):
+				checked.reply = str(st3[npc.id])
+	_apply(checked)
 
 
 func handle_text(text: String) -> void:

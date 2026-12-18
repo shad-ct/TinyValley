@@ -1,0 +1,218 @@
+[
+  {
+    "id": 1,
+    "flag": "nook_01",
+    "name": "Attic Hatch",
+    "zone": "interior",
+    "marker": "attic_hatch",
+    "linked_npc": "mira",
+    "day_min": 8,
+    "window": "any",
+    "caption": "Dust, string lights, and a box of unposted letters. The stairs are older than her knees.",
+    "beat": "The cord lowers a narrow stair. A pillow sits beside a box of unposted letters. The attic smells of dust and cinnamon.",
+    "rumor_source": "mira",
+    "rumor_text": "There is a cord in the house ceiling. Gran said not to pull it with a full basket.",
+    "rumor_repeat": "The cord will still be there after the work.",
+    "rewards": [
+      {"type": "letter", "id": 7},
+      {"type": "keepsake", "id": "old_pillow"}
+    ]
+  },
+  {
+    "id": 2,
+    "flag": "nook_02",
+    "name": "Hollow Stump",
+    "zone": "woods",
+    "marker": "hollow_stump",
+    "linked_npc": "wren",
+    "req_flags": ["woods_open"],
+    "window": "any",
+    "caption": "A tiny door and a tiny hook. Someone wanted a place to leave things for the woods.",
+    "beat": "A tiny door swings inward; a berry rests on the sill. The woods had a mailbox before the village did.",
+    "rumor_source": "pim",
+    "rumor_text": "Mari used to wave at one stump in the Hushwood. I waved too. It was polite.",
+    "rumor_repeat": "The stump is in the woods. The waving is optional.",
+    "rewards": [
+      {"type": "letter", "id": 3},
+      {"type": "item", "id": "berry", "n": 3}
+    ]
+  },
+  {
+    "id": 3,
+    "flag": "nook_03",
+    "name": "Whistling Bridge",
+    "zone": "village_b",
+    "marker": "whistling_bridge",
+    "linked_npc": "wren",
+    "req_flags": ["woods_open"],
+    "window": "dusk",
+    "caption": "At dusk the planks hum a minor chord. It sounds happy, which is odd.",
+    "beat": "At dusk, a low chord moves through the bridge planks. The bridge keeps the sound for whoever stops.",
+    "rumor_source": "wren",
+    "rumor_text": "At dusk, the water gives the bridge a voice.",
+    "rumor_repeat": "Listen where the planks cross the stream.",
+    "rewards": [
+      {"type": "letter", "id": 4},
+      {"type": "flag", "id": "riddle_1_done"}
+    ]
+  },
+  {
+    "id": 4,
+    "flag": "nook_04",
+    "name": "The Fourth Stone",
+    "zone": "woods",
+    "marker": "three_stones",
+    "linked_npc": "wren",
+    "req_flags": ["woods_open"],
+    "window": "dusk",
+    "caption": "They were never three. They were always four. Gran enjoyed that.",
+    "beat": "The hidden stone has a seam shaped like a smile. Four. Mari was right. Wren is allowed to be right too.",
+    "rumor_source": "wren",
+    "rumor_text": "Count what you can see at the Three Stones. Then ask what is hiding.",
+    "rumor_repeat": "There is no prize for answering quickly.",
+    "rewards": [
+      {"type": "letter", "id": 6},
+      {"type": "flag", "id": "riddle_2_done"}
+    ]
+  },
+  {
+    "id": 5,
+    "flag": "nook_05",
+    "name": "Moss Shrine",
+    "zone": "woods",
+    "marker": "moss_shrine",
+    "linked_npc": "wren",
+    "req_flags": ["sq09_done", "sq16_done"],
+    "window": "any",
+    "caption": "A circle of stones, a bowl, and a very polite silence.",
+    "beat": "The offering lights settle over the bowl. A small place can hold a great deal of quiet.",
+    "rumor_source": "wren",
+    "rumor_text": "A moss shrine rests in the northwest woods. Sit quietly there when dusk comes.",
+    "rumor_repeat": "One minute is a very small forest.",
+    "rewards": [
+      {"type": "keepsake", "id": "moss_lantern"}
+    ]
+  },
+  {
+    "id": 6,
+    "flag": "nook_06",
+    "name": "Lantern Well",
+    "zone": "woods",
+    "marker": "lantern_well",
+    "linked_npc": "wren",
+    "req_flags": ["well_found"],
+    "window": "any",
+    "caption": "A dry well and an empty hook. Somewhere in this valley is a light waiting for company.",
+    "beat": "With a companion present, a warm light appears beneath the hook. The Well was waiting for people, not water.",
+    "rumor_source": "wren",
+    "rumor_text": "A dark place can hold light. Bring someone who knows your name.",
+    "rumor_repeat": "The glade will wait until a neighbor can walk with you.",
+    "rewards": []
+  },
+  {
+    "id": 7,
+    "flag": "nook_07",
+    "name": "Gatekeeper's Niche",
+    "zone": "market",
+    "marker": "gatekeepers_niche",
+    "linked_npc": "tobi",
+    "req_flags": ["market_open"],
+    "window": "any",
+    "caption": "A hollow in the old gate. Children leave pebbles here. Gran left a receipt.",
+    "beat": "A receipt is folded behind a loose gate stone. Paid in full. The ink has faded, not the decision.",
+    "rumor_source": "brindle",
+    "rumor_text": "The old gate has a hollow. Pebbles, mostly. One paper.",
+    "rumor_repeat": "The paper has been there longer than my post.",
+    "rewards": [
+      {"type": "letter", "id": 5}
+    ]
+  },
+  {
+    "id": 8,
+    "flag": "nook_08",
+    "name": "Gatehouse Roof",
+    "zone": "market",
+    "marker": "gatehouse_roof",
+    "linked_npc": "tobi",
+    "req_flags": ["sq12_done"],
+    "window": "any",
+    "caption": "The whole valley, small as a postcard, with one patch of dark that is almost a glade.",
+    "beat": "From here, the valley fits in one quiet breath.",
+    "rumor_source": "brindle",
+    "rumor_text": "The roof is safe. The view is better when shared.",
+    "rumor_repeat": "Bring the watch tea. I will open the door.",
+    "rewards": []
+  },
+  {
+    "id": 9,
+    "flag": "nook_09",
+    "name": "Rain Garden",
+    "zone": "village_b",
+    "marker": "rain_garden",
+    "linked_npc": "mira",
+    "window": "rain",
+    "caption": "Blossoms that only open for rain, as if they're shy of the sun.",
+    "beat": "Flowers open one by one along the path. The blossoms keep a little water in their cups.",
+    "rumor_source": "sable",
+    "rumor_text": "Some flowers only open when the sky is speaking softly.",
+    "rumor_repeat": "If it is sunny, come back when it rains.",
+    "rewards": [
+      {"type": "keepsake", "id": "rain_blossom"},
+      {"type": "all_mood", "n": 1}
+    ]
+  },
+  {
+    "id": 10,
+    "flag": "nook_10",
+    "name": "Fairy Ring",
+    "zone": "woods",
+    "marker": "fairy_ring",
+    "linked_npc": "wren",
+    "req_flags": ["woods_open"],
+    "window": "night",
+    "caption": "Mushrooms in a perfect ring. The hush-sprites hold their lanterns here.",
+    "beat": "Nobody says hello. Three tiny lights blink instead.",
+    "rumor_source": "marn",
+    "rumor_text": "A perfect ring of mushrooms in the north woods at night. I saw it. The cheese saw it too.",
+    "rumor_repeat": "The cheese is not a reliable witness.",
+    "rewards": [
+      {"type": "perk", "id": "fairy_ring_mushrooms"}
+    ]
+  },
+  {
+    "id": 11,
+    "flag": "nook_11",
+    "name": "Under the Seed Stall",
+    "zone": "village_a",
+    "marker": "seed_stall_under",
+    "linked_npc": "tobi",
+    "window": "any",
+    "caption": "A purse, an old marble, and thirty years of other people's forgotten things.",
+    "beat": "A loose plank reveals an old marble and a purse with 60 gold.",
+    "rumor_source": "pim",
+    "rumor_text": "There is a loose plank beneath Tobi's counter. Old things settle there.",
+    "rumor_repeat": "Ask Tobi before you move his boxes.",
+    "rewards": [
+      {"type": "gold", "n": 60},
+      {"type": "keepsake", "id": "old_marble"}
+    ]
+  },
+  {
+    "id": 12,
+    "flag": "nook_12",
+    "name": "The Old Pump",
+    "zone": "farm",
+    "marker": "old_pump",
+    "linked_npc": "mira",
+    "req_flags": ["sq15_done"],
+    "window": "any",
+    "caption": "Back from the dead. Water arcs, Mira whoops, and the carrots look pleased.",
+    "beat": "The handle turns without a squeak. The water reaches the row that waited longest.",
+    "rumor_source": "mira",
+    "rumor_text": "The farm has a stone ring under the grass. I think it is a pump.",
+    "rumor_repeat": "The handle is buried, not gone.",
+    "rewards": [
+      {"type": "perk", "id": "old_pump"}
+    ]
+  }
+]

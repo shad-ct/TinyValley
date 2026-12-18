@@ -1,0 +1,40 @@
+{
+  "id": "s03_tobi_intro",
+  "title": "Pebblebrook Seeds",
+  "zone": "village_a",
+  "priority": 90,
+  "when": {"day_min": 3, "flags": ["met_mira"], "not_flags": ["met_tobi"]},
+  "skippable": true,
+  "default_choice": 0,
+  "recap": "Met Tobi at Pebblebrook Seeds. The seed stall and early village quests opened.",
+  "steps": [
+    {"type": "say", "speaker": "tobi", "emote": "happy", "key": "story.s03_tobi_intro.1", "text": "A customer! A sight rarer than a dry spring. Welcome to Pebblebrook Seeds."},
+    {"type": "say", "speaker": "tobi", "emote": "none", "key": "story.s03_tobi_intro.2", "text": "I'm Tobi. Seeds, scraps, solutions. Between you and me and the ledger, mostly seeds."},
+    {"type": "say", "speaker": "tobi", "emote": "question", "key": "story.s03_tobi_intro.3", "text": "You're Mari's. I'd know the chin anywhere."},
+    {"type": "choice", "options": [
+      {
+        "tag": "Warm", "tone": "warm", "text": "She talked about you.",
+        "reply": {"speaker": "tobi", "emote": "none", "key": "story.s03_tobi_intro.4w", "text": "Did she? ...Did she. Well. I'd have liked to ask what she said."},
+        "effects": [{"type": "affinity", "npc": "tobi", "n": 1}]
+      },
+      {
+        "tag": "Playful", "tone": "playful", "text": "Do all your signs shout?",
+        "reply": {"speaker": "tobi", "emote": "happy", "key": "story.s03_tobi_intro.4p", "text": "Only the true ones. Marketing is a kind of honesty, dressed up."},
+        "effects": [{"type": "affinity", "npc": "tobi", "n": 1}, {"type": "mood", "npc": "tobi", "n": 1}]
+      },
+      {
+        "tag": "Honest", "tone": "honest", "text": "Just keeping her farm going.",
+        "reply": {"speaker": "tobi", "emote": "happy", "key": "story.s03_tobi_intro.4h", "text": "Ah. Then you're the right kind of stubborn. Seeds?"},
+        "effects": [{"type": "affinity", "npc": "tobi", "n": 1}]
+      }
+    ]},
+    {"type": "say", "speaker": "tobi", "emote": "none", "key": "story.s03_tobi_intro.5", "text": "I'd call at the farm, but my schedule is... road repairs. Of my schedule."},
+    {"type": "beat", "sec": 0.6},
+    {"type": "say", "speaker": "tobi", "emote": "sweat", "key": "story.s03_tobi_intro.6", "text": "Anyway! Buy. Browse. Believe."}
+  ],
+  "on_complete": [
+    {"type": "flag", "id": "met_tobi"},
+    {"type": "unlock", "id": "seed_stall"},
+    {"type": "journal_story", "text": "Met Tobi at Pebblebrook Square. His seed stall is open."}
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "id": "s04_wren_intro",
+  "title": "The Meadow Bench",
+  "zone": "village_b",
+  "priority": 90,
+  "when": {"day_min": 4, "flags": ["met_tobi"], "not_flags": ["met_wren"], "time_min": 1050},
+  "skippable": true,
+  "default_choice": 0,
+  "recap": "Met Old Wren on the Meadow Outskirts bench and heard her first riddle.",
+  "steps": [
+    {"type": "say", "speaker": "wren", "emote": "none", "key": "story.s04_wren_intro.1", "text": "The sun leans. The stones lean back. ...Sit."},
+    {"type": "say", "speaker": "wren", "emote": "none", "key": "story.s04_wren_intro.2", "text": "I am Wren. You are the wheat-planter."},
+    {"type": "say", "speaker": "wren", "emote": "question", "key": "story.s04_wren_intro.3", "text": "I have a riddle. It has been waiting for someone."},
+    {"type": "say", "speaker": "wren", "emote": "none", "key": "story.s04_wren_intro.4", "text": "What grows bigger every time you give it away?"},
+    {"type": "choice", "options": [
+      {
+        "tag": "Warm", "tone": "warm", "text": "Kindness?",
+        "reply": {"speaker": "wren", "emote": "happy", "key": "story.s04_wren_intro.5w", "text": "Close. Light would say it was kind. ...mm."},
+        "effects": [{"type": "affinity", "npc": "wren", "n": 1}, {"type": "memory", "npc": "wren", "text": "You said kindness"}]
+      },
+      {
+        "tag": "Playful", "tone": "playful", "text": "Gossip.",
+        "reply": {"speaker": "wren", "emote": "happy", "key": "story.s04_wren_intro.5p", "text": "Gossip! Granny Pim would adopt you."},
+        "effects": [{"type": "affinity", "npc": "wren", "n": 1}, {"type": "mood", "npc": "wren", "n": 1}, {"type": "memory", "npc": "wren", "text": "You said gossip"}]
+      },
+      {
+        "tag": "Honest", "tone": "honest", "text": "I give up.",
+        "reply": {"speaker": "wren", "emote": "none", "key": "story.s04_wren_intro.5h", "text": "A good answer. Giving up is how most riddles begin."},
+        "effects": [{"type": "affinity", "npc": "wren", "n": 1}, {"type": "memory", "npc": "wren", "text": "You were honest about giving up"}]
+      }
+    ]},
+    {"type": "say", "speaker": "wren", "emote": "none", "key": "story.s04_wren_intro.6", "text": "Mari asked me that the day we met. I forgot my answer. Isn't that funny."},
+    {"type": "beat", "sec": 0.6},
+    {"type": "say", "speaker": "wren", "emote": "none", "key": "story.s04_wren_intro.7", "text": "Come back when the road breathes out. I will have another."}
+  ],
+  "on_complete": [
+    {"type": "flag", "id": "met_wren"},
+    {"type": "journal_story", "text": "Wren speaks in riddles. She and Gran were close."}
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "id": "s02_first_help",
+  "title": "A Friendly Hand",
+  "zone": "farm",
+  "priority": 90,
+  "when": {"day_min": 2, "flags": ["tin_opened"], "not_flags": ["met_mira"]},
+  "skippable": true,
+  "default_choice": 2,
+  "recap": "Met Mira at Marigold Acre. She helps tend the farm; Pebblebrook lies east.",
+  "steps": [
+    {"type": "say", "speaker": "mira", "emote": "happy", "key": "story.s02_first_help.1", "text": "Morning! You're alive. Good. Mari said you would be."},
+    {"type": "say", "speaker": "mira", "emote": "none", "key": "story.s02_first_help.2", "text": "I'm Mira. I've kept an eye on the place. Mostly the wheat. Mostly the weeds."},
+    {"type": "choice", "options": [
+      {
+        "tag": "Warm", "tone": "warm", "text": "Thank you for looking after it.",
+        "reply": {"speaker": "mira", "emote": "happy", "key": "story.s02_first_help.3w", "text": "Oh. Well. Anytime. ...Right. To work."},
+        "effects": [{"type": "affinity", "npc": "mira", "n": 1}, {"type": "memory", "npc": "mira", "text": "You thanked me first thing"}]
+      },
+      {
+        "tag": "Playful", "tone": "playful", "text": "The weed-whisperer!",
+        "reply": {"speaker": "mira", "emote": "happy", "key": "story.s02_first_help.3p", "text": "Whisperer, shouter. Whatever works. They do not listen."},
+        "effects": [{"type": "affinity", "npc": "mira", "n": 1}, {"type": "mood", "npc": "mira", "n": 1}, {"type": "memory", "npc": "mira", "text": "You joked on day two"}]
+      },
+      {
+        "tag": "Honest", "tone": "honest", "text": "I have no idea what I'm doing.",
+        "reply": {"speaker": "mira", "emote": "none", "key": "story.s02_first_help.3h", "text": "Good. Nobody does. I'll show you the trick."},
+        "effects": [{"type": "affinity", "npc": "mira", "n": 1}, {"type": "memory", "npc": "mira", "text": "You were honest on day two"}]
+      }
+    ]},
+    {"type": "say", "speaker": "mira", "emote": "happy", "key": "story.s02_first_help.4", "text": "Don't do everything yourself. Ask. I'm good at asking-shaped jobs."},
+    {"type": "say", "speaker": "mira", "emote": "none", "key": "story.s02_first_help.5", "text": "East gate's past the pond. Tobi sells seeds. Try not to buy his patter."}
+  ],
+  "on_complete": [
+    {"type": "flag", "id": "met_mira"},
+    {"type": "unlock", "id": "village_a"},
+    {"type": "journal_story", "text": "Mira keeps the farm running. Pebblebrook Square is east."}
+  ]
+}

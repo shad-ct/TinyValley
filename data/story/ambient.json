@@ -1,0 +1,437 @@
+{
+  "dill": {
+    "name": "Dill",
+    "role": "Postmaster",
+    "zone": "village_a",
+    "marker": "post_office",
+    "sheet": "res://assets/original/chars/dill.png",
+    "greetings": {
+      "morning": [
+        "Late! Always late! Morning!",
+        "Mailbag's heavy today—good morning!",
+        "Top of the morning! Sorry, nearly tripped on a parcel.",
+        "Letters up, boots laced! Morning!"
+      ],
+      "day": [
+        "Hello! Checking the route twice today.",
+        "Every envelope has a home. Mostly!",
+        "Sorry! Running between boxes. Good day!",
+        "Post office is open! Just don't look behind the counter."
+      ],
+      "evening": [
+        "Last round of the day! Almost caught up!",
+        "Evening! My bag is lighter than it was at noon.",
+        "Dusk already? Where did Tuesday go?",
+        "Evening! Only dropped one parcel today. New record!"
+      ],
+      "rain": [
+        "Oilskin over the mailbag! Rain won't smudge Mari's ink.",
+        "Wet boots, dry letters! That's the motto.",
+        "Rainy post is cozy post. Mostly.",
+        "Watch the puddles! I already found the deep ones."
+      ]
+    },
+    "idle": [
+      "I swear I had a letter for someone.",
+      "Left pocket: stamps. Right pocket: snacks.",
+      "Now where did I put that route slip?"
+    ],
+    "farewell": [
+      "Back to the bag. Bye!",
+      "Off to the next mailbox!",
+      "See you on the morning round!"
+    ]
+  },
+  "hobb": {
+    "name": "Hobb",
+    "role": "Baker",
+    "zone": "village_a",
+    "marker": "bakery",
+    "sheet": "res://assets/original/chars/hobb.png",
+    "greetings": {
+      "morning": [
+        "Pies! The only honest food!",
+        "Ovens are warm and the flour's in my eyebrows! Morning!",
+        "First loaves are out! Smell that!",
+        "Morning! A crust should speak softly and crumble kindly."
+      ],
+      "day": [
+        "Good day! Everything smells of cinnamon and stubbornness.",
+        "No shortcuts in pastry! Well, maybe one.",
+        "Welcome! Mind the cooling rack.",
+        "A good pie forgives a clumsy thumb."
+      ],
+      "evening": [
+        "Oven's cooling down, spirits are up!",
+        "Evening! One last tart in the tray.",
+        "Flour on my apron, peace in my soul.",
+        "Evening! Nothing beats warm bread at dusk."
+      ],
+      "rain": [
+        "Rain outside, warm oven inside. Best pairing!",
+        "Pie weather! Official baker's verdict.",
+        "Steam on the window, pastry on the shelf.",
+        "Rain makes everybody hungry. Good for business!"
+      ]
+    },
+    "idle": [
+      "If it isn't golden, it isn't done.",
+      "My pies are not 'rustic.' They are 'honest.'",
+      "A pinch more cinnamon... or two."
+    ],
+    "farewell": [
+      "Take a roll. Take two. Don't tell me.",
+      "Eat warm, walk slow!",
+      "Back to the dough!"
+    ]
+  },
+  "pim": {
+    "name": "Granny Pim",
+    "role": "Village Elder",
+    "zone": "village_a",
+    "marker": "bench",
+    "sheet": "res://assets/original/chars/pim.png",
+    "greetings": {
+      "morning": [
+        "I'm only saying what everyone's thinking, dear.",
+        "Up early? Good. The birds talk less before seven.",
+        "Morning, dear! You've got Mari's chin.",
+        "Fresh morning, fresh news. Pull up a corner."
+      ],
+      "day": [
+        "This bench sees everything worth seeing.",
+        "Hello, dear. Don't mind me, I'm just noticing things.",
+        "Tobi raised his eyebrow twice today. Something's up.",
+        "Walking past again? Good posture, at least."
+      ],
+      "evening": [
+        "Best hour for quiet porch talk, dear.",
+        "Evening! Everyone slows down when the lamps come on.",
+        "I've heard three rumors and corrected two of them.",
+        "Sit a spell. My knees say tomorrow's fair."
+      ],
+      "rain": [
+        "Rain keeps the noisy people indoors. Lovely.",
+        "Mind the mud, dear. My carpet remembers.",
+        "Even the rain has its own gossip.",
+        "A good day for tea and watching umbrellas wobble."
+      ]
+    },
+    "idle": [
+      "That one? Eight years in the same coat.",
+      "I'm not gossiping. I'm distributing context.",
+      "Nothing gets past this bench."
+    ],
+    "farewell": [
+      "Come back with news. Or bring your own.",
+      "Mind your boots, dear!",
+      "Off you trot."
+    ]
+  },
+  "quill": {
+    "name": "Quill",
+    "role": "Land Agent",
+    "zone": "village_a",
+    "marker": "square_center",
+    "sheet": "res://assets/original/chars/quill.png",
+    "greetings": {
+      "morning": [
+        "Good morning. I'm not selling. Truly.",
+        "Morning. The drainage here remains... unexpectedly charming.",
+        "A pleasant morning for walking without a clipboard.",
+        "Good morning. I left the measuring tape at home."
+      ],
+      "day": [
+        "Good day. I am practicing noticing things that aren't numbers.",
+        "The square has a remarkable warmth to it.",
+        "Hello again. Strictly unofficial visit.",
+        "Good day. Hobb's pies defy spreadsheet logic."
+      ],
+      "evening": [
+        "Evening. The lanterns look well against the stone.",
+        "Dusk suits Pebblebrook.",
+        "Good evening. Do mind the cobbles.",
+        "Quiet hours are underrated in the city."
+      ],
+      "rain": [
+        "Good day. Do mind the mud.",
+        "Rain tests a roof's character. Yours held nicely.",
+        "Damp coat, clear air. Not a bad trade.",
+        "Even in rain, this valley looks stubbornly alive."
+      ]
+    },
+    "idle": [
+      "The valley has a pleasant slope.",
+      "No forms today. Just fresh air.",
+      "Hm. A remarkably calm afternoon."
+    ],
+    "farewell": [
+      "Good day. Do mind the mud.",
+      "Until next time, neighbor.",
+      "Walk well."
+    ]
+  },
+  "sable": {
+    "name": "Sable",
+    "role": "Weather Reader",
+    "zone": "village_b",
+    "marker": "rain_garden",
+    "sheet": "res://assets/original/chars/sable.png",
+    "greetings": {
+      "morning": [
+        "The sky has opinions.",
+        "Morning mist holds yesterday's warmth.",
+        "Look east before noon; the clouds tell the truth early.",
+        "Morning. The wind smells like clover."
+      ],
+      "day": [
+        "Clouds keep their own schedule.",
+        "Quiet afternoon. Good for watching leaves turn.",
+        "The air is steady today.",
+        "Ask the wind, not the clock."
+      ],
+      "evening": [
+        "Red sky, dry boots tomorrow. Usually.",
+        "Dusk settles slowly here.",
+        "Evening. The frogs know before I do.",
+        "Night air carries far."
+      ],
+      "rain": [
+        "Rain. Bring a coat. Or not. I can't make you.",
+        "The sky is speaking softly today.",
+        "Listen to the puddles. They're cheerful.",
+        "Good rain. Gentle on seedlings."
+      ]
+    },
+    "idle": [
+      "Rain. Or not. I rarely say 'or not.'",
+      "The clouds are polite today.",
+      "A breeze from the west."
+    ],
+    "farewell": [
+      "Bring a coat.",
+      "Walk gently under the sky.",
+      "See you when the wind turns."
+    ]
+  },
+  "brindle": {
+    "name": "Brindle",
+    "role": "Gate Warden",
+    "zone": "market",
+    "marker": "gate",
+    "sheet": "res://assets/market_32/rogues.png",
+    "tile32": [0, 0],
+    "greetings": {
+      "morning": [
+        "State your name and mood. ...and so it is.",
+        "Morning watch. The gate stands wide. And so it is.",
+        "Welcome from the valley. Fresh air travels up the road.",
+        "Morning, neighbor. The stone is dry today."
+      ],
+      "day": [
+        "Highgate welcomes honest boots. ...and so it is.",
+        "Carts roll through again. Good sound.",
+        "The canal runs clear today.",
+        "All quiet at the gate. And so it is."
+      ],
+      "evening": [
+        "Evening watch. Lanterns lit at the arch.",
+        "Dusk makes the old stone look gold.",
+        "Slow steps at evening. ...and so it is.",
+        "Good evening, valley friend."
+      ],
+      "rain": [
+        "Rain on the slate. Watch your footing. And so it is.",
+        "The umbrella holds. The watch holds.",
+        "Wet stone shines nicely, I think.",
+        "Rain from the hills. Tea weather."
+      ]
+    },
+    "idle": [
+      "The gate stands. So do I.",
+      "Quiet post, good view. ...and so it is.",
+      "Every stone has its place."
+    ],
+    "farewell": [
+      "Walk well. And so it is.",
+      "Safe road home.",
+      "Until the next crossing."
+    ]
+  },
+  "juniper": {
+    "name": "Juniper",
+    "role": "Tinker",
+    "zone": "market",
+    "marker": "stalls_row",
+    "sheet": "res://assets/market_32/rogues.png",
+    "tile32": [1, 0],
+    "greetings": {
+      "morning": [
+        "Cogs! Gears! Sprockets! Hello!",
+        "Morning! I oiled three hinges before breakfast!",
+        "Fresh brass day! Have you seen any stray springs?",
+        "Morning! Everything ticks nicer in cool air."
+      ],
+      "day": [
+        "Hello! Just calibrating a lantern clasp.",
+        "If it clicks twice, it's happy. If it clunks, call me.",
+        "Stall's humming today!",
+        "Every mechanism just wants a little patience."
+      ],
+      "evening": [
+        "Evening! Packing up the tiny pliers.",
+        "Lanterns work better when nobody drops them.",
+        "Dusk is prime tinkering light. Wait, no, it's dark.",
+        "Evening, friend! Need a spring?"
+      ],
+      "rain": [
+        "Rain! Keep the brass dry, let the boots splash!",
+        "Damp air slows clockwork, speeds up tea.",
+        "Watch the canal edge—slippery cobbles!",
+        "Rainy market has the best echoes."
+      ]
+    },
+    "idle": [
+      "Humming is thinking in tune.",
+      "Where did that tiny washer roll?",
+      "Tick, tock, click..."
+    ],
+    "farewell": [
+      "If you see a brass thing, it's mine.",
+      "Keep ticking!",
+      "See you around the stalls!"
+    ]
+  },
+  "lark": {
+    "name": "Lark",
+    "role": "Traveling Bard",
+    "zone": "market",
+    "marker": "canal_bank_2",
+    "sheet": "res://assets/market_32/rogues.png",
+    "tile32": [2, 0],
+    "greetings": {
+      "morning": [
+        "A song for the morning? Or a pun?",
+        "Morning! The canal sings in C major today.",
+        "Fresh strings, fresh verse! Hello!",
+        "Morning! Even the pigeons have rhythm."
+      ],
+      "day": [
+        "Every good market needs a wandering chorus.",
+        "Hello! Collecting true sentences and half-rhymes.",
+        "Music travels lighter than grain.",
+        "A melody is just a road you whistle."
+      ],
+      "evening": [
+        "Golden hour is the best key to sing in.",
+        "Evening! The water catches every note.",
+        "Lanterns and lutes belong together.",
+        "Evening, friend! Stay for a bar or two."
+      ],
+      "rain": [
+        "Rain gives every song a drumbeat!",
+        "Soft rain, soft strings.",
+        "Puddles make fine mirrors for lanterns.",
+        "Even damp ballads stay warm."
+      ]
+    },
+    "idle": [
+      "Rhymes are cheaper than bread.",
+      "Hmm... what rhymes with 'turnip'?",
+      "La-da-dum... almost there."
+    ],
+    "farewell": [
+      "Remember: every ending is a tune.",
+      "Keep a verse in your pocket!",
+      "Until the next chorus!"
+    ]
+  },
+  "marn": {
+    "name": "Marn",
+    "role": "Cheese Seller",
+    "zone": "market",
+    "marker": "stalls_row",
+    "sheet": "res://assets/market_32/sp_merchant.png",
+    "merchant_strip": true,
+    "greetings": {
+      "morning": [
+        "Sample? It's mostly cheese.",
+        "Morning! Aged to perfection—or Tuesday, at least!",
+        "Hah! Good morning, valley neighbor!",
+        "Fresh wheels, sharp flavor! Morning!"
+      ],
+      "day": [
+        "Cheese waits for no one, except me.",
+        "Good day! Try the herb wheel!",
+        "A market without cheese is just a sidewalk.",
+        "Hello! Best cheddar this side of the canal."
+      ],
+      "evening": [
+        "Evening! Still got half a wheel left!",
+        "Cheese tastes wiser after sunset. Hah!",
+        "Wrapping up the wax paper for tonight.",
+        "Evening! Take a nibble for the road."
+      ],
+      "rain": [
+        "Rain keeps the cellar cool! Grand for cheese.",
+        "Damp weather, rich flavor!",
+        "Rainy days call for melted cheese on toast.",
+        "Hah! Even the rain smells savory near my stall."
+      ]
+    },
+    "idle": [
+      "My cheese has seen things.",
+      "Hah! Nothing beats a good rind.",
+      "Sharp, mild, or mysterious?"
+    ],
+    "farewell": [
+      "Come again! It'll be riper.",
+      "Mind the samples!",
+      "Safe trip down the hill!"
+    ]
+  },
+  "ferris": {
+    "name": "Ferris",
+    "role": "Canal Sailor",
+    "zone": "market",
+    "marker": "canal_bank_1",
+    "sheet": "res://assets/market_32/rogues.png",
+    "tile32": [3, 0],
+    "greetings": {
+      "morning": [
+        "Ahoy, landlubber. Yes, I know.",
+        "Morning! Calm tide in the canal today. Four inches deep!",
+        "Sea legs work fine on cobblestones.",
+        "Ahoy! The wind's northerly—mostly from the bakery."
+      ],
+      "day": [
+        "A fine vessel, this stone bridge. Never leaks.",
+        "Good day! Ever seen a six-foot trout? Neither have I, yet.",
+        "Every puddle's an ocean if you squint.",
+        "Ahoy, farmer! Soil's just dry sea."
+      ],
+      "evening": [
+        "Evening! Watching the lantern reflections bob.",
+        "Harbor lights—well, canal lights—looking bright.",
+        "Dusk on the water, peaceful as a calm.",
+        "Evening, matey."
+      ],
+      "rain": [
+        "Weather fit for a proper voyage! Or a puddle.",
+        "Ahoy! The canal gained a quarter-inch!",
+        "Rain on my hat, salt in my... well, cheese from Marn.",
+        "Good drizzle!"
+      ]
+    },
+    "idle": [
+      "I once sailed this very canal. Don't check.",
+      "Steady as she goes.",
+      "Not a reef in sight. Mostly ducks."
+    ],
+    "farewell": [
+      "Fair winds. Fair canals.",
+      "Watch the wake!",
+      "Smooth walking, friend."
+    ]
+  }
+}

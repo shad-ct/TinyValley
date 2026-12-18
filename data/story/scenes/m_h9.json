@@ -1,0 +1,33 @@
+{
+  "id": "m_h9",
+  "title": "Contest Day",
+  "zone": "farm",
+  "priority": 95,
+  "is_heart": true,
+  "when": {"day_min": 24, "time_max": 720, "flags": ["mira_h6", "festival_announced"], "not_flags": ["mira_h9"], "min_affinity": {"mira": 9}},
+  "skippable": true,
+  "default_choice": 0,
+  "recap": "Mira signed the Crop Show entry form in her own name: Mira, of Marigold Acre.",
+  "steps": [
+    {"type": "say", "speaker": "mira", "emote": "none", "key": "story.m_h9.1", "text": "I've been growing this pumpkin since the rain. Thirty-one days."},
+    {"type": "say", "speaker": "mira", "emote": "sweat", "key": "story.m_h9.2", "text": "The Crop Show form says 'Hired hands may not enter.' I put my name on it anyway."},
+    {"type": "choice", "options": [
+      {"tag": "Warm", "tone": "warm", "text": "You're Mira of Marigold Acre.", "reply": {"speaker": "mira", "emote": "none", "key": "story.m_h9.3w", "text": "Okay. Okay. I'm not nervous."}, "effects": [{"type": "affinity", "npc": "mira", "n": 1}]},
+      {"tag": "Playful", "tone": "playful", "text": "I'll fight the form.", "reply": {"speaker": "mira", "emote": "none", "key": "story.m_h9.3p", "text": "Okay. Okay. I'm not nervous."}, "effects": [{"type": "mood", "npc": "mira", "n": 1}]},
+      {"tag": "Honest", "tone": "honest", "text": "Enter it. I'll stand by you.", "reply": {"speaker": "mira", "emote": "none", "key": "story.m_h9.3h", "text": "Okay. Okay. I'm not nervous."}, "effects": [{"type": "affinity", "npc": "mira", "n": 1}]}
+    ]},
+    {"type": "say", "speaker": "mira", "emote": "sweat", "key": "story.m_h9.4", "text": "Thirty-one. Thirty-two. I'm counting. That means I'm nervous."},
+    {"type": "choice", "options": [
+      {"tag": "Warm", "tone": "warm", "text": "Count out loud. I'm here.", "reply": {"speaker": "mira", "emote": "happy", "key": "story.m_h9.5w", "text": "Right. Signed. Mira, of Marigold Acre."}, "effects": []},
+      {"tag": "Playful", "tone": "playful", "text": "Let the pumpkin be nervous.", "reply": {"speaker": "mira", "emote": "happy", "key": "story.m_h9.5p", "text": "Right. Signed. Mira, of Marigold Acre."}, "effects": []},
+      {"tag": "Honest", "tone": "honest", "text": "Be scared and still go.", "reply": {"speaker": "mira", "emote": "happy", "key": "story.m_h9.5h", "text": "Right. Signed. Mira, of Marigold Acre."}, "effects": []}
+    ]},
+    {"type": "say", "speaker": "none", "emote": "happy", "key": "story.m_h9.6", "text": "Together you ring the tin bell three times."}
+  ],
+  "on_complete": [
+    {"type": "flag", "id": "mira_h9"},
+    {"type": "flag", "id": "crop_show_entry_mira"},
+    {"type": "give_keepsake", "id": "keepsake_form"},
+    {"type": "journal_story", "text": "Mira Heart 9: Mira entered her heirloom pumpkin in the Crop Show."}
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "id": "t_h9",
+  "title": "Road Open",
+  "zone": "market",
+  "priority": 95,
+  "is_heart": true,
+  "when": {"day_min": 24, "time_max": 720, "flags": ["tobi_h6", "festival_announced"], "not_flags": ["tobi_h9"], "min_affinity": {"tobi": 9}},
+  "skippable": true,
+  "default_choice": 0,
+  "recap": "Cut the ribbon with Tobi at Highgate Gate and heard him read a terrible poem to applause.",
+  "steps": [
+    {"type": "say", "speaker": "tobi", "emote": "none", "key": "story.t_h9.1", "text": "Today the road works. Today the cart works. Today I... work."},
+    {"type": "choice", "options": [
+      {"tag": "Warm", "tone": "warm", "text": "Cut the ribbon, Tobi.", "reply": {"speaker": "none", "emote": "happy", "key": "story.t_h9.2w", "text": "Tobi hands you half the scissors; together you cut the ribbon. The market cheers!"}, "effects": []},
+      {"tag": "Playful", "tone": "playful", "text": "Do I get giant scissors?", "reply": {"speaker": "none", "emote": "happy", "key": "story.t_h9.2p", "text": "Tobi produces giant scissors; together you cut the ribbon. The market cheers!"}, "effects": []},
+      {"tag": "Honest", "tone": "honest", "text": "I'm proud of you.", "reply": {"speaker": "none", "emote": "happy", "key": "story.t_h9.2h", "text": "Together you cut the ribbon while Brindle, Juniper, Lark, and Marn cheer."}, "effects": []}
+    ]},
+    {"type": "say", "speaker": "tobi", "emote": "none", "key": "story.t_h9.3", "text": "I wrote something. It isn't good. I'm reading it anyway."},
+    {"type": "say", "speaker": "none", "emote": "happy", "key": "story.t_h9.4", "text": "Tobi reads a truly awful poem. Silence follows—then Brindle sobs openly."},
+    {"type": "say", "speaker": "tobi", "emote": "heart", "key": "story.t_h9.5", "text": "I have never been so happy to owe someone nothing."}
+  ],
+  "on_complete": [
+    {"type": "give_item", "id": "seed_golden_pumpkin", "n": 3},
+    {"type": "flag", "id": "tobi_h9"},
+    {"type": "perk", "id": "market_discount"},
+    {"type": "journal_story", "text": "Tobi Heart 9: Reopened Highgate's trade with 'Tobi & Heir' and gifted Golden Pumpkin seeds."}
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "berry": {
+    "name": "Wild Berry",
+    "sell": 12,
+    "icon": "res://assets/verified/icon_berry.png",
+    "sprite": "res://assets/original/forage_berry.png"
+  },
+  "mushroom": {
+    "name": "Mushroom",
+    "sell": 18,
+    "icon": "res://assets/original/forage_mushroom.png",
+    "sprite": "res://assets/original/forage_mushroom.png"
+  },
+  "herb": {
+    "name": "Forest Herb",
+    "sell": 15,
+    "icon": "res://assets/original/forage_herb.png",
+    "sprite": "res://assets/original/forage_herb.png"
+  },
+  "wood": {
+    "name": "Wood",
+    "sell": 8,
+    "icon": "res://assets/verified/icon_wood.png",
+    "sprite": "res://assets/original/forage_wood.png"
+  }
+}

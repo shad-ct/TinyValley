@@ -1,0 +1,21 @@
+{
+  "id": "s13_festival_announce",
+  "title": "Lantern Night Announced",
+  "zone": "village_a",
+  "priority": 85,
+  "when": {"day_min": 22, "flags": ["well_found"], "not_flags": ["festival_announced"]},
+  "skippable": true,
+  "recap": "Wren announced Lantern Night and the upcoming Pebblebrook Crop Show.",
+  "steps": [
+    {"type": "say", "speaker": "wren", "emote": "none", "key": "story.s13_festival_announce.1", "text": "Neighbors. Lantern Night is coming."},
+    {"type": "say", "speaker": "wren", "emote": "none", "key": "story.s13_festival_announce.2", "text": "Come. Bring a dish. Bring a story. Bring someone who hasn't been in a while."},
+    {"type": "say", "speaker": "pim", "emote": "happy", "key": "story.s13_festival_announce.3", "text": "I'm bringing gossip."},
+    {"type": "say", "speaker": "tobi", "emote": "sweat", "key": "story.s13_festival_announce.4", "text": "I am bringing... a plan. Eventually."},
+    {"type": "say", "speaker": "mira", "emote": "happy", "key": "story.s13_festival_announce.5", "text": "I'm bringing the heirloom pumpkin. And a spade, just in case."},
+    {"type": "say", "speaker": "wren", "emote": "none", "key": "story.s13_festival_announce.6", "text": "The Lantern needs three pieces. You know who you are."}
+  ],
+  "on_complete": [
+    {"type": "flag", "id": "festival_announced"},
+    {"type": "journal_story", "text": "Lantern Night is announced! The Crop Show (Day 27+) and three Shards lead up to it."}
+  ]
+}

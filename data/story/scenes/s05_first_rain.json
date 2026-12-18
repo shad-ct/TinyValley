@@ -1,0 +1,23 @@
+{
+  "id": "s05_first_rain",
+  "title": "First Rain",
+  "zone": "farm",
+  "priority": 88,
+  "when": {"day_min": 5, "weather": "rainy", "flags": ["tin_opened"], "not_flags": ["first_rain_seen"]},
+  "skippable": true,
+  "recap": "Shared tea with Mira on a rainy morning; the lucky kettle warmed on its own.",
+  "steps": [
+    {"type": "say", "speaker": "mira", "emote": "happy", "key": "story.s05_first_rain.1", "text": "Rain! Free watering! Best day of the week!"},
+    {"type": "say", "speaker": "mira", "emote": "none", "key": "story.s05_first_rain.2", "text": "Roof leaks over the pantry. You didn't know. I didn't tell you. We're even."},
+    {"type": "say", "speaker": "mira", "emote": "sweat", "key": "story.s05_first_rain.3", "text": "Sorry. Mud. I'll mop."},
+    {"type": "say", "speaker": "mira", "emote": "question", "key": "story.s05_first_rain.4", "text": "...Did the kettle just warm up on its own?"},
+    {"type": "say", "speaker": "mira", "emote": "happy", "key": "story.s05_first_rain.5", "text": "Mari said it was lucky. I thought she meant for finding it."},
+    {"type": "beat", "sec": 0.6},
+    {"type": "say", "speaker": "mira", "emote": "none", "key": "story.s05_first_rain.6", "text": "She'd be pleased you stayed."}
+  ],
+  "on_complete": [
+    {"type": "flag", "id": "first_rain_seen"},
+    {"type": "affinity", "npc": "mira", "n": 1},
+    {"type": "journal_story", "text": "Rainy tea with Mira. Gran's bookshelf inside the house looks worth checking."}
+  ]
+}

@@ -1,7 +1,7 @@
 extends Node
 ## Atomic JSON save with backup and version migration (02 section 5).
 
-const VERSION: int = 1
+const VERSION: int = 2
 const SAVE_PATH: String = "user://save_slot_1.json"
 const TMP_PATH: String = "user://save_slot_1.tmp"
 const BAK_PATH: String = "user://save_slot_1.bak"
@@ -68,7 +68,7 @@ func _read(path: String) -> Dictionary:
 	return {}
 
 
-## Upgrades older save versions in place. Version 0 = pre-release saves without a version tag.
+## Upgrades older save versions in place. Version 0 = pre-release saves without a version tag. Version 1 = pre-story saves.
 func migrate(d: Dictionary) -> Dictionary:
 	var v: int = int(d.get("version", 0))
 	if v < 1:
@@ -77,6 +77,34 @@ func migrate(d: Dictionary) -> Dictionary:
 		if not d.has("bin"):
 			d["bin"] = {}
 		d["version"] = 1
+	if v < 2:
+		var p: Dictionary = d.get("player", {})
+		if str(p.get("zone", "farm")) == "village":
+			p["zone"] = "village_a"
+			d["player"] = p
+		if not d.has("story"):
+			# Pre-story saves already completed tutorial/farming, so mark intro_done and tin_opened to avoid blocking old saves
+			d["story"] = {
+				"player_name": "Sprout",
+				"flags": ["intro_done", "tin_opened", "unlock_village_a"],
+				"seen_scenes": ["s00_intro", "s01_tin"],
+				"pending_scenes": [],
+				"letters": [1],
+				"nooks": [],
+				"rumors": [],
+				"keepsakes": [],
+				"perks": [],
+				"granted_rewards": ["scene:s00_intro", "scene:s01_tin"],
+				"tone_counts": {"warm": 0, "playful": 0, "honest": 0},
+				"journal_story": ["Continued from an earlier Marigold Acre save."],
+				"event_counts": {},
+				"epilogue_focus": "",
+			}
+		if not d.has("quests"):
+			d["quests"] = {"quests": {}, "whisper_stage": "", "postcards": []}
+		if not d.has("zones"):
+			d["zones"] = {"visited": ["farm"]}
+		d["version"] = 2
 	return d
 
 

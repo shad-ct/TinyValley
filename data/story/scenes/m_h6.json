@@ -1,0 +1,38 @@
+{
+  "id": "m_h6",
+  "title": "The Overwork",
+  "zone": "interior",
+  "priority": 95,
+  "is_heart": true,
+  "when": {"day_min": 15, "time_min": 1080, "flags": ["mira_h3", "offer_refused"], "not_flags": ["mira_h6"], "min_affinity": {"mira": 6}},
+  "skippable": true,
+  "default_choice": 0,
+  "recap": "Found Mira asleep over the accounts; Gran's kettle gifted the Hearth Shard.",
+  "steps": [
+    {"type": "say", "speaker": "none", "emote": "none", "key": "story.m_h6.1", "text": "Mira is asleep on the accounts. The kettle is quietly warm."},
+    {"type": "say", "speaker": "mira", "emote": "sweat", "key": "story.m_h6.2", "text": "I wasn't asleep. I was resting my eyes. For six hours."},
+    {"type": "beat", "sec": 0.6},
+    {"type": "say", "speaker": "mira", "emote": "none", "key": "story.m_h6.3", "text": "When you said no to Quill, I... I've been holding my breath since winter."},
+    {"type": "choice", "options": [
+      {"tag": "Warm", "tone": "warm", "text": "You can breathe out now.", "reply": {"speaker": "mira", "emote": "none", "key": "story.m_h6.4w", "text": "Mari left you the farm. Not me. And that's right."}, "effects": [{"type": "affinity", "npc": "mira", "n": 1}]},
+      {"tag": "Playful", "tone": "playful", "text": "You've turned blue.", "reply": {"speaker": "mira", "emote": "none", "key": "story.m_h6.4p", "text": "Mari left you the farm. Not me. And that's right."}, "effects": [{"type": "mood", "npc": "mira", "n": 1}]},
+      {"tag": "Honest", "tone": "honest", "text": "Couldn't keep it without you.", "reply": {"speaker": "mira", "emote": "none", "key": "story.m_h6.4h", "text": "Mari left you the farm. Not me. And that's right."}, "effects": [{"type": "affinity", "npc": "mira", "n": 1}]}
+    ]},
+    {"type": "say", "speaker": "mira", "emote": "sweat", "key": "story.m_h6.5", "text": "I just didn't know where I fit."},
+    {"type": "choice", "options": [
+      {"tag": "Warm", "tone": "warm", "text": "You fit here. Always did.", "reply": {"speaker": "mira", "emote": "heart", "key": "story.m_h6.6w", "text": "...Oh."}, "effects": [{"type": "affinity", "npc": "mira", "n": 2}]},
+      {"tag": "Playful", "tone": "playful", "text": "Between carrots and stubborn.", "reply": {"speaker": "mira", "emote": "heart", "key": "story.m_h6.6p", "text": "...Oh."}, "effects": [{"type": "mood", "npc": "mira", "n": 1}]},
+      {"tag": "Honest", "tone": "honest", "text": "I want a partner, not a hand.", "reply": {"speaker": "mira", "emote": "heart", "key": "story.m_h6.6h", "text": "...Oh."}, "effects": [{"type": "affinity", "npc": "mira", "n": 2}]}
+    ]},
+    {"type": "say", "speaker": "none", "emote": "happy", "key": "story.m_h6.7", "text": "The kettle whistles on its own; steam curls into a warm amber Hearth Shard."},
+    {"type": "say", "speaker": "mira", "emote": "happy", "key": "story.m_h6.8", "text": "She said it was lucky. Keep it warm. I think it's for something."}
+  ],
+  "on_complete": [
+    {"type": "give_item", "id": "shard_hearth", "n": 1},
+    {"type": "flag", "id": "shard_hearth"},
+    {"type": "flag", "id": "mira_h6"},
+    {"type": "perk", "id": "mira_row"},
+    {"type": "memory", "npc": "mira", "text": "The kettle gave us the Hearth Shard"},
+    {"type": "journal_story", "text": "Mira Heart 6: Earned the Hearth Shard and Mira's Row at the farm."}
+  ]
+}

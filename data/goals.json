@@ -24,5 +24,14 @@
    "gold": 500,
    "shipped": 20
   }
+ },
+ {
+  "id": "wanderer",
+  "title": "Valley Wanderer",
+  "desc": "Visit all 5 zones and forage 10 items in the Hushwood.",
+  "req": {
+   "zones": 5,
+   "foraged": 10
+  }
  }
 ]

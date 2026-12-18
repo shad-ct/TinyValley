@@ -1,0 +1,45 @@
+{
+  "id": "s09_quill_offer",
+  "title": "The Offer",
+  "zone": "farm",
+  "priority": 90,
+  "when": {"day_min": 14, "time_min": 1080, "flags": ["met_quill"], "not_flags": ["offer_made"]},
+  "skippable": true,
+  "default_choice": 0,
+  "recap": "Quill offered 5,000 gold for Marigold Acre. You turned him down; Mira breathed out.",
+  "steps": [
+    {"type": "say", "speaker": "quill", "emote": "none", "key": "story.s09_quill_offer.1", "text": "{player}, I'll be brief. Highgate Holdings wishes to buy Marigold Acre."},
+    {"type": "say", "speaker": "quill", "emote": "none", "key": "story.s09_quill_offer.2", "text": "Five thousand gold. A number that looks like a typo."},
+    {"type": "say", "speaker": "quill", "emote": "none", "key": "story.s09_quill_offer.3", "text": "You would retire comfortably. The valley would be, ah, efficient."},
+    {"type": "choice", "options": [
+      {
+        "tag": "Warm", "tone": "warm", "text": "Thank you, this is home.",
+        "reply": {"speaker": "mira", "emote": "heart", "key": "story.s09_quill_offer.4w", "text": "...Home."},
+        "effects": [{"type": "set_branch", "value": "warm"}]
+      },
+      {
+        "tag": "Playful", "tone": "playful", "text": "I'll pay YOU 5,000 to stop.",
+        "reply": {"speaker": "mira", "emote": "happy", "key": "story.s09_quill_offer.4p", "text": "'Pay YOU!' Ha! Oh, I'm going to remember that for a month."},
+        "effects": [{"type": "set_branch", "value": "playful"}]
+      },
+      {
+        "tag": "Honest", "tone": "honest", "text": "No. I'm staying.",
+        "reply": {"speaker": "mira", "emote": "none", "key": "story.s09_quill_offer.4h", "text": "That sounded true. Thank you."},
+        "effects": [{"type": "set_branch", "value": "honest"}]
+      }
+    ]},
+    {"type": "say", "speaker": "quill", "emote": "sweat", "key": "story.s09_quill_offer.5", "text": "I... see. That is a firm no."},
+    {"type": "say", "speaker": "quill", "emote": "none", "key": "story.s09_quill_offer.6", "text": "Fair enough. I'll leave the card. In case you ever need a very polite stranger."},
+    {"type": "beat", "sec": 0.6},
+    {"type": "say", "speaker": "mira", "emote": "sweat", "key": "story.s09_quill_offer.7", "text": "I wasn't worried. Okay, I was."},
+    {"type": "say", "speaker": "mira", "emote": "happy", "key": "story.s09_quill_offer.8", "text": "Tea? I'm buying. In wheat."}
+  ],
+  "on_complete": [
+    {"type": "flag", "id": "offer_made"},
+    {"type": "flag", "id": "offer_refused"},
+    {"type": "affinity", "npc": "mira", "n": 1},
+    {"type": "mood", "npc": "mira", "n": 2},
+    {"type": "memory", "npc": "mira", "text": "You said no to Quill"},
+    {"type": "journal_story", "text": "Quill offered 5,000 gold for the farm. You chose to keep Marigold Acre."}
+  ]
+}

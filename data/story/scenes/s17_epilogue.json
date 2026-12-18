@@ -1,0 +1,23 @@
+{
+  "id": "s17_epilogue",
+  "title": "Quiet Days",
+  "zone": "farm",
+  "priority": 99,
+  "when": {"flags": ["festival_done"], "not_flags": ["epilogue_done"]},
+  "skippable": true,
+  "recap": "Read Letter 8 on the porch bench, rang the tin bell with Mira, and began Quiet Days.",
+  "steps": [
+    {"type": "say", "speaker": "none", "emote": "happy", "key": "story.s17_epilogue.1", "text": "The farm looks the same. It feels different."},
+    {"type": "letter", "id": 8},
+    {"type": "say", "speaker": "mira", "emote": "happy", "key": "story.s17_epilogue.2", "text": "Work's done. Everything. For today."},
+    {"type": "say", "speaker": "mira", "emote": "none", "key": "story.s17_epilogue.3", "text": "Mari used to say that. I never could, before."},
+    {"type": "epilogue_vignette"},
+    {"type": "completionist_beat"}
+  ],
+  "on_complete": [
+    {"type": "flag", "id": "epilogue_done"},
+    {"type": "flag", "id": "post_game"},
+    {"type": "letter", "id": 8},
+    {"type": "journal_story", "text": "To everyone who keeps a lantern lit. Quiet Days continue at Marigold Acre."}
+  ]
+}

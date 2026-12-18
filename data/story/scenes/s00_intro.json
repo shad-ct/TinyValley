@@ -1,0 +1,19 @@
+{
+  "id": "s00_intro",
+  "title": "Welcome Home",
+  "zone": "interior",
+  "priority": 100,
+  "when": {"not_flags": ["intro_done"]},
+  "skippable": true,
+  "recap": "You arrived at Marigold Acre with Gran Mari's letter and seed tin.",
+  "steps": [
+    {"type": "card", "key": "story.s00_intro.1", "text": "Gran Mari left you three things."},
+    {"type": "card", "key": "story.s00_intro.2", "text": "A farm. A seed tin. And a letter that begins: 'Plant first. Unpack later.'"},
+    {"type": "name_entry", "key": "story.s00_intro.3", "prompt": "What do they call you in Pebblebrook?", "default": "Sprout"},
+    {"type": "card", "key": "story.s00_intro.4", "text": "Welcome home, {player}."}
+  ],
+  "on_complete": [
+    {"type": "flag", "id": "intro_done"},
+    {"type": "journal_story", "text": "Arrived at Marigold Acre. Gran left a seed tin on the kitchen table."}
+  ]
+}

@@ -6,12 +6,18 @@
  "seed_cost": {
   "seed_wheat": 10,
   "seed_carrot": 15,
-  "seed_pumpkin": 40
+  "seed_pumpkin": 40,
+  "seed_golden_pumpkin": 100
  },
  "sell": {
   "wheat": 25,
   "carrot": 40,
-  "pumpkin": 120
+  "pumpkin": 120,
+  "golden_pumpkin": 250,
+  "berry": 12,
+  "mushroom": 18,
+  "herb": 15,
+  "wood": 8
  },
  "tobi_bonus_affinity": 5,
  "tobi_bonus_mult": 1.1,

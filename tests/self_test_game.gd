@@ -10,7 +10,7 @@ var vr: Rect2 = Rect2()
 func steps() -> Array:
 	return [["t_data", 8000], ["t_boot", 10000], ["t_menu_layout", 8000], ["t_hud_layout", 10000],
 		["t_farming", 15000], ["t_panels_layout", 15000], ["t_economy", 10000], ["t_save", 10000],
-		["t_validator", 10000], ["t_npcs", 45000], ["t_portal", 8000]]
+		["t_validator", 10000], ["t_story_foundation", 12000], ["t_npcs", 45000], ["t_portal", 8000]]
 
 
 func ok(cond: bool, what: String, detail: String = "") -> void:
@@ -52,9 +52,14 @@ func _sleep() -> void:
 
 # ---------------------------------------------------------------- steps
 func t_data() -> void:
-	ok(GameData.crops.size() == 3, "3 crops in data/crops.json", str(GameData.crops.keys()))
+	ok(GameData.crops.size() == 4, "4 crops in data/crops.json", str(GameData.crops.keys()))
 	ok(GameData.villagers.size() == 3, "3 villagers in data/villagers.json", str(GameData.villagers.keys()))
-	ok(GameData.goals.size() == 3, "3 goals in data/goals.json")
+	ok(GameData.goals.size() == 4, "4 goals in data/goals.json")
+	ok(GameData.quests.size() == 21, "21 quests (MQ01 + SQ01..20) in data/story/quests.json", str(GameData.quests.size()))
+	ok(GameData.letters.size() == 8, "8 letters in data/story/letters.json")
+	ok(GameData.hidden_places.size() == 12, "12 nooks in data/story/hidden_places.json")
+	ok(GameData.events.size() == 12, "12 daily events in data/story/events.json")
+	ok(GameData.scenes.size() == 30, "30 main/heart/mq scenes loaded", str(GameData.scenes.size()))
 	ok(str(GameData.model_cfg.get("sha256", "")).length() == 64, "model SHA-256 pinned in data/model.json")
 	for id in GameData.crop_ids():
 		var cd: Dictionary = GameData.crop(id)
@@ -285,6 +290,53 @@ func t_validator() -> void:
 	ok(IntentValidator.clean_reply("word ".repeat(60)).length() <= 93, "replies are cut to 90 characters")
 	main.debug_panel._validator_tests()
 	ok(main.debug_panel._out.text.begins_with("Fast-path"), "debug screen validator test runs")
+	step_finished = true
+
+
+func t_story_foundation() -> void:
+	WorldState.new_game()
+	var runner: TVCutscenePanel = TVCutscenePanel.new()
+	main.ui_root.add_child(runner)
+	await wait(2)
+	# Test s00_intro skip applies default name Sprout and intro_done
+	ok(runner.play("s00_intro"), "s00_intro loads in SceneRunner")
+	runner.skip_scene()
+	await wait(1)
+	ok(StoryManager.is_flag_set("intro_done") and StoryManager.player_name == "Sprout", "skipping s00_intro sets intro_done and default name")
+	# Test s01_tin skip grants 5 seeds and Letter 1 idempotently
+	var seeds_before: int = WorldState.count("seed_wheat")
+	runner.play("s01_tin")
+	runner.skip_scene()
+	await wait(1)
+	ok(StoryManager.is_flag_set("tin_opened") and StoryManager.letters.has(1), "skipping s01_tin sets tin_opened and Letter 1")
+	ok(WorldState.count("seed_wheat") == seeds_before + 5, "s01_tin skip grants 5 wheat seeds once")
+	# Attempt duplicate finish_scene: must not double-grant
+	StoryManager.finish_scene("s01_tin", true)
+	ok(WorldState.count("seed_wheat") == seeds_before + 5, "re-finishing s01_tin never duplicates seed reward")
+	# Test partial quest progress + save/reload + v1 migration
+	QuestManager.start_quest("SQ01")
+	EventBus.foraged.emit("wood", 3)
+	ok(int((QuestManager.quests.get("SQ01", {}) as Dictionary).get("count", 0)) == 3, "partial forage quest progress recorded")
+	SaveManager.game_active = true
+	ok(SaveManager.save_game(), "saves story + quest state")
+	WorldState.new_game()
+	ok(SaveManager.load_game(), "reloads story + quest state")
+	ok(StoryManager.is_flag_set("tin_opened") and StoryManager.letters.has(1), "story flags and letters persist across reload")
+	ok(int((QuestManager.quests.get("SQ01", {}) as Dictionary).get("count", 0)) == 3, "partial quest progress persists across reload")
+	StoryManager.finish_scene("s01_tin", true)
+	ok(WorldState.count("seed_wheat") == seeds_before + 5, "post-reload skip never duplicates rewards")
+	# Test spoiler filter & banned words
+	var spoiler: TVIntent = IntentValidator.sanitize({"reply": "Find the ledger page about my debt!", "action": "NONE"}, "tobi", TVIntent.make("NONE", "keyword"))
+	ok(not spoiler.reply.to_lower().contains("debt"), "spoiler word blocked before tobi_h6")
+	var banned: TVIntent = IntentValidator.sanitize({"reply": "I am an AI model in this game.", "action": "NONE"}, "mira", TVIntent.make("NONE", "keyword"))
+	ok(not banned.reply.to_lower().contains("model"), "banned fourth-wall word blocked")
+	# Test v1 save migration
+	var v1: Dictionary = {"version": 1, "day": 4, "player": {"zone": "village", "pos": [100, 100]}}
+	var v2: Dictionary = SaveManager.migrate(v1)
+	ok(int(v2.get("version", 0)) == 2 and str((v2["player"] as Dictionary)["zone"]) == "village_a", "v1 save migrates to v2 cleanly")
+	runner.queue_free()
+	WorldState.new_game()
+	main.farm.refresh_all()
 	step_finished = true
 
 

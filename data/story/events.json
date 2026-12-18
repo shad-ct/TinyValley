@@ -1,0 +1,143 @@
+[
+  {
+    "id": "E01",
+    "title": "Fog Morning",
+    "odds": 0.08,
+    "max_triggers": 3,
+    "req_flags": ["met_mira"],
+    "weather": "any",
+    "lines": {
+      "mira": "Like walking through milk.",
+      "tobi": "I have misplaced the horizon.",
+      "wren": "The hill is keeping a secret."
+    }
+  },
+  {
+    "id": "E02",
+    "title": "Rainbow After Rain",
+    "odds": 0.40,
+    "max_triggers": 3,
+    "after_rain": true,
+    "weather": "sunny",
+    "effect": "all_mood_1",
+    "lines": {
+      "mira": "We watered the sky back.",
+      "tobi": "A bridge with no toll. Excellent.",
+      "wren": "Color stays for a little while."
+    }
+  },
+  {
+    "id": "E03",
+    "title": "Bard Day",
+    "odds": 0.60,
+    "max_triggers": 3,
+    "market_day": true,
+    "req_flags": ["met_tobi"],
+    "lines": {
+      "lark": "This tune is nearly ready. It only needs one honest line."
+    }
+  },
+  {
+    "id": "E04",
+    "title": "Mira's Baking Day",
+    "odds": 0.50,
+    "max_triggers": 3,
+    "weather": "rainy",
+    "min_affinity": {"mira": 5},
+    "effect": "mailbox_cake",
+    "lines": {
+      "mira": "I made too much. This is a lie. I made exactly this much."
+    }
+  },
+  {
+    "id": "E05",
+    "title": "Tobi's Flash Sale",
+    "odds": 0.12,
+    "max_triggers": 3,
+    "day_min": 7,
+    "non_festival": true,
+    "effect": "flash_sale",
+    "lines": {
+      "tobi": "Today only: seeds at a friendlier price. Tomorrow they will be ordinary friends."
+    }
+  },
+  {
+    "id": "E06",
+    "title": "Dill's Mail Mix-up",
+    "odds": 0.10,
+    "max_triggers": 3,
+    "day_min": 8,
+    "effect": "mail_mixup",
+    "lines": {
+      "dill": "This one is yours. I checked twice. I am learning."
+    }
+  },
+  {
+    "id": "E07",
+    "title": "Firefly Night",
+    "odds": 0.15,
+    "max_triggers": 3,
+    "req_flags": ["woods_open"],
+    "weather": "sunny",
+    "effect": "extra_forage_woods",
+    "lines": {
+      "wren": "The lights have come out. They do not need a reason."
+    }
+  },
+  {
+    "id": "E08",
+    "title": "Pim's Hot Gossip",
+    "odds": 0.20,
+    "max_triggers": 3,
+    "req_flags": ["met_tobi"],
+    "effect": "pim_rumor",
+    "lines": {
+      "pim": "I am not gossiping. I am distributing context."
+    }
+  },
+  {
+    "id": "E09",
+    "title": "Hobb's Burnt Batch",
+    "odds": 0.08,
+    "max_triggers": 3,
+    "day_min": 5,
+    "effect": "smoky_pie",
+    "lines": {
+      "hobb": "Smoky is a flavor. I have decided."
+    }
+  },
+  {
+    "id": "E10",
+    "title": "Wren's Quiet Morning",
+    "odds": 0.10,
+    "max_triggers": 3,
+    "req_flags": ["met_wren"],
+    "effect": "wren_quiet_morning",
+    "lines": {
+      "wren": "The day has not asked anything yet. Sit with me."
+    }
+  },
+  {
+    "id": "E11",
+    "title": "Moonlit Market",
+    "odds": 0.25,
+    "max_triggers": 3,
+    "req_flags": ["market_open"],
+    "weather": "rainy",
+    "effect": "moonlit_market",
+    "lines": {
+      "brindle": "The canal is carrying the lights. I am carrying the umbrella."
+    }
+  },
+  {
+    "id": "E12",
+    "title": "Hush-sprite Visit",
+    "odds": 0.10,
+    "max_triggers": 3,
+    "req_keepsake": "sprite_feather",
+    "effect": "sprite_visit",
+    "lines": {
+      "wren": "It has chosen your pace."
+    }
+  }
+]

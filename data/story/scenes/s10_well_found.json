@@ -1,0 +1,48 @@
+{
+  "id": "s10_well_found",
+  "title": "The Lantern Well",
+  "zone": "woods",
+  "priority": 95,
+  "when": {"day_min": 16, "flags": ["woods_open", "riddle_1_done", "riddle_2_done"], "not_flags": ["well_found"]},
+  "skippable": true,
+  "default_choice": 0,
+  "recap": "Found the Lantern Well in the Hushwood with a companion. The Wayfinder Lantern needs three Shards of company.",
+  "steps": [
+    {"type": "say", "speaker": "none", "emote": "none", "key": "story.s10_well_found.1", "text": "A stone well with no water. And a hook where something used to hang."},
+    {"type": "companion_line", "lines": {
+      "mira": {"speaker": "mira", "emote": "question", "key": "story.s10_well_found.2m", "text": "Mari brought me here once. She said, 'Don't touch.' I touched. Nothing happened. ...Yet."},
+      "tobi": {"speaker": "tobi", "emote": "sweat", "key": "story.s10_well_found.2t", "text": "I've heard of this place. In a story. Told, I admit, by me, to sell lantern oil."},
+      "wren": {"speaker": "wren", "emote": "none", "key": "story.s10_well_found.2w", "text": "I haven't come in a year. My knees said the road was long. My heart said it was longer."}
+    }},
+    {"type": "say", "speaker": "none", "emote": "none", "key": "story.s10_well_found.3", "text": "A soft light flickers inside the Well; three faint shapes rise: a flame, a page, a quill-feather."},
+    {"type": "say", "speaker": "wren", "emote": "none", "key": "story.s10_well_found.4", "text": "The Lantern wakes when someone brings company. ...Hello, you three."},
+    {"type": "say", "speaker": "wren", "emote": "none", "key": "story.s10_well_found.5", "text": "It needs three kinds. Warmth that stays. Honesty that costs. Memory that lasts."},
+    {"type": "say", "speaker": "wren", "emote": "none", "key": "story.s10_well_found.6", "text": "The hands who hold them are not mine to name."},
+    {"type": "say", "speaker": "none", "emote": "none", "key": "story.s10_well_found.7", "text": "Mira, Tobi, Wren. The shards are people."},
+    {"type": "choice", "options": [
+      {
+        "tag": "Warm", "tone": "warm", "text": "Then we'll ask them. Gently.",
+        "reply": {"speaker": "wren", "emote": "happy", "key": "story.s10_well_found.8w", "text": "Not asking. Showing up. It is the same, only quieter."},
+        "effects": [{"type": "affinity", "npc": "wren", "n": 1}]
+      },
+      {
+        "tag": "Playful", "tone": "playful", "text": "Easy. Three whole feelings.",
+        "reply": {"speaker": "wren", "emote": "happy", "key": "story.s10_well_found.8p", "text": "Not asking. Showing up. It is the same, only quieter."},
+        "effects": [{"type": "mood", "npc": "wren", "n": 1}]
+      },
+      {
+        "tag": "Honest", "tone": "honest", "text": "That sounds like a lot to ask.",
+        "reply": {"speaker": "wren", "emote": "happy", "key": "story.s10_well_found.8h", "text": "Not asking. Showing up. It is the same, only quieter."},
+        "effects": [{"type": "affinity", "npc": "wren", "n": 1}]
+      }
+    ]}
+  ],
+  "on_complete": [
+    {"type": "flag", "id": "well_found"},
+    {"type": "flag", "id": "well_company_ok"},
+    {"type": "flag", "id": "riddle_3_done"},
+    {"type": "nook", "id": 6},
+    {"type": "complete_quest", "id": "SQ04"},
+    {"type": "journal_story", "text": "Found the Lantern Well. The Wayfinder Lantern needs Mira's, Tobi's, and Wren's three Shards."}
+  ]
+}

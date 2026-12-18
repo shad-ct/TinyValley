@@ -1,0 +1,29 @@
+{
+  "id": "s15_crop_show",
+  "title": "Pebblebrook Crop Show",
+  "zone": "village_a",
+  "priority": 92,
+  "when": {"day_min": 27, "flags": ["festival_announced"], "not_flags": ["crop_show_done"]},
+  "skippable": true,
+  "recap": "Celebrated the Pebblebrook Crop Show. Every grower received a ribbon.",
+  "steps": [
+    {"type": "say", "speaker": "hobb", "emote": "happy", "key": "story.s15_crop_show.1", "text": "Welcome to the Pebblebrook Crop Show! Judging will be loud and gentle!"},
+    {"type": "say", "speaker": "pim", "emote": "none", "key": "story.s15_crop_show.2", "text": "I've judged forty years. I've never given a bad ribbon. It's a policy."},
+    {"type": "say", "speaker": "dill", "emote": "sweat", "key": "story.s15_crop_show.3", "text": "Sorry, I'm the clerk. Also the delivery boy. Also the ribbon cutter."},
+    {"type": "branch_if_flag", "flag": "mira_h9",
+      "then": [
+        {"type": "say", "speaker": "hobb", "emote": "happy", "key": "story.s15_crop_show.4a", "text": "Best Pumpkin goes to... Mira's Row! A round of applause for the farm!"},
+        {"type": "say", "speaker": "mira", "emote": "heart", "key": "story.s15_crop_show.5a", "text": "...That's mine. That's... mine."}
+      ],
+      "else": [
+        {"type": "say", "speaker": "hobb", "emote": "happy", "key": "story.s15_crop_show.4b", "text": "Best Wheat goes to... {player}! Wheat of the Season!"}
+      ]
+    },
+    {"type": "say", "speaker": "none", "emote": "happy", "key": "story.s15_crop_show.6", "text": "The whole square applauds. Wren smiles quietly from the edge."}
+  ],
+  "on_complete": [
+    {"type": "flag", "id": "crop_show_done"},
+    {"type": "give_keepsake", "id": "ribbon_best_crop"},
+    {"type": "journal_story", "text": "Won a ribbon at the Pebblebrook Crop Show."}
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "mq01_cart_deliver",
+  "title": "Bracing the Axle",
+  "zone": "interior",
+  "priority": 90,
+  "when": {"flags": ["mq01_started"], "not_flags": ["cart_repair_started"]},
+  "skippable": true,
+  "recap": "Delivered six wood to Tobi; he braced the cart axle. Meet him tomorrow by the market road.",
+  "steps": [
+    {"type": "say", "speaker": "tobi", "emote": "question", "key": "story.mq01_cart_deliver.1", "text": "Six pieces. Precisely six. Did you count them or did they?"},
+    {"type": "say", "speaker": "tobi", "emote": "none", "key": "story.mq01_cart_deliver.2", "text": "Hold there. I will try the honest version of a hammer."},
+    {"type": "say", "speaker": "tobi", "emote": "happy", "key": "story.mq01_cart_deliver.3", "text": "It rolls! It rolls in a direction I chose!"},
+    {"type": "say", "speaker": "tobi", "emote": "none", "key": "story.mq01_cart_deliver.4", "text": "Tomorrow we can clear the road. Today I want to admire this wheel."}
+  ],
+  "on_complete": [
+    {"type": "flag", "id": "cart_repair_started"},
+    {"type": "journal_story", "text": "Tobi repaired the cart. Sleep once, then meet him by the Highgate road."}
+  ]
+}

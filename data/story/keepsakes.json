@@ -1,0 +1,97 @@
+{
+  "old_pillow": {
+    "name": "Old Pillow",
+    "tooltip": "Mari's reading pillow. Smells of cinnamon.",
+    "icon": "res://assets/verified/icon_bread.png"
+  },
+  "recipe_carrot_cake": {
+    "name": "Carrot Cake Recipe",
+    "tooltip": "Mira's cake. It forgives burnt edges.",
+    "icon": "res://assets/verified/icon_cake.png"
+  },
+  "recipe_stew": {
+    "name": "Tobi's Stew Recipe",
+    "tooltip": "Tobi's stew. Surprisingly good.",
+    "icon": "res://assets/original/forage_mushroom.png"
+  },
+  "pie_token": {
+    "name": "Patient Pie Token",
+    "tooltip": "Hobb's pie. Argues with other pies.",
+    "icon": "res://assets/icons/pumpkin.png"
+  },
+  "cocoa_card": {
+    "name": "Cocoa Margin Card",
+    "tooltip": "A rainy day and a borrowed armchair.",
+    "icon": "res://assets/verified/icon_cocoa.png"
+  },
+  "sprite_feather": {
+    "name": "Hush-Sprite Glow",
+    "tooltip": "Light as a hush-sprite's opinion.",
+    "icon": "res://assets/original/hush_sprite.png"
+  },
+  "moss_lantern": {
+    "name": "Moss Lantern",
+    "tooltip": "A moss glow that only shows in the dark.",
+    "icon": "res://assets/original/paper_lantern.png"
+  },
+  "lucky_cog": {
+    "name": "Lucky Brass Cog",
+    "tooltip": "Brass, brave, back.",
+    "icon": "res://assets/verified/icon_key_gold.png"
+  },
+  "paper_lantern": {
+    "name": "Night Market Lantern",
+    "tooltip": "A lantern that outlasted the rain.",
+    "icon": "res://assets/original/paper_lantern.png"
+  },
+  "postcard_album": {
+    "name": "Valley Postcard Album",
+    "tooltip": "Six views of home.",
+    "icon": "res://assets/verified/icon_letter.png"
+  },
+  "deed_frame": {
+    "name": "Unfiled Deed Frame",
+    "tooltip": "A deed Quill never filed.",
+    "icon": "res://assets/verified/icon_letter.png"
+  },
+  "rain_blossom": {
+    "name": "Rain Blossom",
+    "tooltip": "Opens for rain only.",
+    "icon": "res://assets/verified/icon_flower_pink.png"
+  },
+  "ribbon_best_crop": {
+    "name": "Crop Show Ribbon",
+    "tooltip": "A ribbon, a promise.",
+    "icon": "res://assets/icons/star.png"
+  },
+  "keepsake_form": {
+    "name": "Mira's Entry Form",
+    "tooltip": "Mira's form. In her own handwriting.",
+    "icon": "res://assets/verified/icon_letter.png"
+  },
+  "two_cups": {
+    "name": "Two Steaming Cups",
+    "tooltip": "Two cups. One steaming. One waiting.",
+    "icon": "res://assets/verified/icon_cocoa.png"
+  },
+  "recipe_box_cloth": {
+    "name": "Lantern Napkin",
+    "tooltip": "Embroidered linen from Gran's recipe box.",
+    "icon": "res://assets/verified/icon_sunflower.png"
+  },
+  "old_marble": {
+    "name": "Old Glass Marble",
+    "tooltip": "Found beneath the seed stall counter.",
+    "icon": "res://assets/verified/icon_gem_ruby.png"
+  },
+  "nosy_neighbor_badge": {
+    "name": "Nosy Neighbor Badge",
+    "tooltip": "Granny Pim's highest compliment.",
+    "icon": "res://assets/icons/star.png"
+  },
+  "tin_bell_charm": {
+    "name": "Tin Bell Charm",
+    "tooltip": "The valley kept showing up.",
+    "icon": "res://assets/original/tin_bell.png"
+  }
+}

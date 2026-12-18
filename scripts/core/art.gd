@@ -7,6 +7,7 @@ const SHEETS: Dictionary = {
 	"cv_crops": "res://assets/farm/cv_crops.png",
 	"icon_carrot": "res://assets/icons/carrot.png",
 	"icon_pumpkin": "res://assets/icons/pumpkin.png",
+	"icon_golden_pumpkin": "res://assets/original/golden_pumpkin.png",
 }
 
 static var _cache: Dictionary = {}

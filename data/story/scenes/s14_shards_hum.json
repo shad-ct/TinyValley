@@ -1,0 +1,17 @@
+{
+  "id": "s14_shards_hum",
+  "title": "The Singing Kettle",
+  "zone": "interior",
+  "priority": 75,
+  "when": {"flags": ["shards_all"], "not_flags": ["shards_all_seen"]},
+  "skippable": true,
+  "recap": "All three Shards hummed together in Gran's kitchen as the kettle whistled on its own.",
+  "steps": [
+    {"type": "say", "speaker": "none", "emote": "happy", "key": "story.s14_shards_hum.1", "text": "All three shards glow softly; Gran's kettle begins to whistle with no flame."},
+    {"type": "say", "speaker": "none", "emote": "happy", "key": "story.s14_shards_hum.2", "text": "The kettle sings. It sounds almost like laughter."}
+  ],
+  "on_complete": [
+    {"type": "flag", "id": "shards_all_seen"},
+    {"type": "journal_story", "text": "All three Shards are gathered and humming. Ready for Lantern Night!"}
+  ]
+}

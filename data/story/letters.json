@@ -1,0 +1,98 @@
+{
+  "1": {
+    "id": 1,
+    "title": "Letter 1 — Seed Tin",
+    "zone": "interior",
+    "linked_npc": "mira",
+    "flag": "letter_1",
+    "pages": [
+      "Dear you,\nIf you're reading this, the tin made it past the mice. Good tin.",
+      "There are five wheat seeds inside. Don't unpack. Don't sulk. Plant them behind the house, water them, and then, only then, sit on the porch and be overwhelmed.",
+      "The soil forgives almost everything. So do I.\n— Gran Mari\nP.S. The kettle is lucky. Don't let anyone move it."
+    ]
+  },
+  "2": {
+    "id": 2,
+    "title": "Letter 2 — Bookshelf",
+    "zone": "interior",
+    "linked_npc": "mira",
+    "flag": "letter_2",
+    "pages": [
+      "Dear you,\nMira will tell you she's fine. She's counting. When Mira counts out loud she's holding her breath, and she hasn't exhaled since winter.",
+      "Feed her. Make her sit. Let her win an argument now and then; she's too good at losing them politely.",
+      "She thinks the farm is a debt she owes me. It's a gift I gave her. Please explain this slowly, with biscuits.\n— Gran Mari\nP.S. The third drawer sticks. Lift, then pull."
+    ]
+  },
+  "3": {
+    "id": 3,
+    "title": "Letter 3 — Hollow Stump",
+    "zone": "woods",
+    "linked_npc": "wren",
+    "flag": "letter_3",
+    "pages": [
+      "Dear you,\nThe Hushwood is shy. Don't talk at it. Sit, and let it decide it likes you.",
+      "If you see a light the size of a thumbnail, that's a hush-sprite. Don't chase it. They find chasing rude.",
+      "Leave a berry sometimes. I've never known why. It just works.\n— M.\nP.S. If you found this before Wren told you where, you cheated. Lovingly."
+    ]
+  },
+  "4": {
+    "id": 4,
+    "title": "Letter 4 — Whistling Bridge",
+    "zone": "village_b",
+    "linked_npc": "wren",
+    "flag": "letter_4",
+    "pages": [
+      "Dear you,\nThere's a Lantern. Wren has pretended otherwise for a year, for reasons I'll let her tell.",
+      "It hangs at the Well in the glade. It needs no oil. It needs people, and it's picky.",
+      "Three kinds. I'll let the right people tell you which. Bring someone with you when you go. It doesn't light for the lonely, only for the accompanied.\n— M.\nP.S. Listen to the bridge at dusk. It hums in a minor key when it's happy. I've never understood that either."
+    ]
+  },
+  "5": {
+    "id": 5,
+    "title": "Letter 5 — Gatekeeper's Niche",
+    "zone": "market",
+    "linked_npc": "tobi",
+    "flag": "letter_5",
+    "pages": [
+      "Dear you,\nTobi will tell you about the cart. Let him. He's carried that cart's price on his shoulders longer than the cart ever carried him.",
+      "I wrote the loan off the day he bought it. I didn't tell him, because he'd have argued, and I wanted to win just once.",
+      "The receipt is here, in the old gate, where he walks past every market day and has never once looked up.\n— M.\nP.S. Tell him I said his poems have enthusiasm. It's true. It's the only true kind of praise I could manage."
+    ]
+  },
+  "6": {
+    "id": 6,
+    "title": "Letter 6 — Fourth Stone",
+    "zone": "woods",
+    "linked_npc": "wren",
+    "flag": "letter_6",
+    "pages": [
+      "Dear you,\nWren speaks in riddles when she means plain things. Answer plainly anyway.",
+      "When she goes quiet in the middle of a sentence, don't finish it for her. Wait. She finds the word. She always does.",
+      "If she ever asks you to write in her book, do it neatly. It matters more than the riddle.\n— M.\nP.S. There are four stones. We always argued about the number. I'm very pleased with myself."
+    ]
+  },
+  "7": {
+    "id": 7,
+    "title": "Letter 7 — Attic Hatch",
+    "zone": "interior",
+    "linked_npc": "mira",
+    "flag": "letter_7",
+    "pages": [
+      "Dear you,\nIf you're reading this, you've stayed more than a week, which is longer than I bet Wren you would. (Don't tell her I bet.)",
+      "A farm isn't land. It's a promise you keep every morning to people who aren't there yet: the crops, the neighbors, you in October.",
+      "You don't have to keep it forever. You only have to keep it today. Today's usually enough.\n— M.\nP.S. The attic stairs are older than my knees. Mind your head."
+    ]
+  },
+  "8": {
+    "id": 8,
+    "title": "Letter 8 — Porch Bench",
+    "zone": "farm",
+    "linked_npc": "mira",
+    "flag": "letter_8",
+    "pages": [
+      "Dear you,\nYou lit it. Of course you did.",
+      "I wasn't sure, you know, about leaving it to you. I just knew somebody should have to show up. And you did. Now look at all of them.",
+      "Go inside. The kettle's on its own again. It does that when it's happy.\nLove always,\nGran Mari\nP.S. Lantern Night is every year. Bring pie."
+    ]
+  }
+}

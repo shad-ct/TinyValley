@@ -1,0 +1,59 @@
+{
+  "id": "s16_lantern_night",
+  "title": "Lantern Night",
+  "zone": "village_a",
+  "priority": 99,
+  "when": {"day_min": 28, "flags": ["shards_all", "crop_show_done"], "not_flags": ["festival_done"]},
+  "skippable": true,
+  "default_choice": 0,
+  "recap": "The Wayfinder Lantern was lit at the Well, sending light back down the valley.",
+  "steps": [
+    {"type": "say", "speaker": "hobb", "emote": "happy", "key": "story.s16_lantern_night.1", "text": "Pie! Pie! Pie for the brave!"},
+    {"type": "say", "speaker": "pim", "emote": "none", "key": "story.s16_lantern_night.2", "text": "Eat. Talk. I'm only saying what everyone's thinking: this is lovely."},
+    {"type": "branch_if_flag", "flag": "quill_attends", "then": [
+      {"type": "say", "speaker": "quill", "emote": "sweat", "key": "story.s16_lantern_night.3q", "text": "I came. In an official capacity, you understand. Entirely unofficial."}
+    ], "else": []},
+    {"type": "say", "speaker": "wren", "emote": "none", "key": "story.s16_lantern_night.4", "text": "Come. The wood is waiting. It will not wait long."},
+    {"type": "beat", "sec": 0.6},
+    {"type": "say", "speaker": "none", "emote": "none", "key": "story.s16_lantern_night.5", "text": "Everyone walks softly up the Hushwood path with little lamps. Hush-sprites flicker between trees."},
+    {"type": "say", "speaker": "wren", "emote": "none", "key": "story.s16_lantern_night.6", "text": "Warmth that stays. Honesty that costs. Memory that lasts. ...Let us begin."},
+    {"type": "branch_if_flag", "flag": "mira_h9", "then": [
+      {"type": "say", "speaker": "mira", "emote": "heart", "key": "story.s16_lantern_night.7a", "text": "She said the kettle was lucky. I never said thanks. I'm saying it now."}
+    ], "else": [
+      {"type": "say", "speaker": "mira", "emote": "happy", "key": "story.s16_lantern_night.7b", "text": "For Mari's kitchen, and the kettle that kept us warm."}
+    ]},
+    {"type": "branch_if_flag", "flag": "tobi_h9", "then": [
+      {"type": "say", "speaker": "tobi", "emote": "heart", "key": "story.s16_lantern_night.8a", "text": "For years I hid behind patter. Here's the plain version: I owed, I was ashamed, I was forgiven."}
+    ], "else": [
+      {"type": "say", "speaker": "tobi", "emote": "none", "key": "story.s16_lantern_night.8b", "text": "No patter tonight. Just a clean page and good neighbors."}
+    ]},
+    {"type": "branch_if_flag", "flag": "wren_h9", "then": [
+      {"type": "say", "speaker": "wren", "emote": "heart", "key": "story.s16_lantern_night.9a", "text": "I will forget this. I will remember it today. That is enough."}
+    ], "else": [
+      {"type": "say", "speaker": "wren", "emote": "none", "key": "story.s16_lantern_night.9b", "text": "Today we remember together. That is enough."}
+    ]},
+    {"type": "say", "speaker": "none", "emote": "none", "key": "story.s16_lantern_night.10", "text": "Three lights, and a hook, and everyone you know."},
+    {"type": "choice", "options": [
+      {"tag": "Warm", "tone": "warm", "text": "Never mine alone. Thank you.", "reply": {"speaker": "none", "emote": "happy", "key": "story.s16_lantern_night.11w", "text": "The three lights rise, merge, and settle on the hook as one warm lantern."}, "effects": []},
+      {"tag": "Playful", "tone": "playful", "text": "I only planted wheat!", "reply": {"speaker": "none", "emote": "happy", "key": "story.s16_lantern_night.11p", "text": "Laughter ripples softly as the three lights merge into one warm lantern."}, "effects": []},
+      {"tag": "Honest", "tone": "honest", "text": "I missed this before I found it.", "reply": {"speaker": "none", "emote": "happy", "key": "story.s16_lantern_night.11h", "text": "The three lights rise, merge, and settle on the hook as one warm lantern."}, "effects": []}
+    ]},
+    {"type": "say", "speaker": "brindle", "emote": "none", "key": "story.s16_lantern_night.12", "text": "From Highgate gate, far down the road: '...The lamps are lit. And so it is.'"},
+    {"type": "branch_if_flag", "flag": "larks_ballad", "then": [
+      {"type": "say", "speaker": "lark", "emote": "happy", "key": "story.s16_lantern_night.13a", "text": "Work is lighter, ledgers kinder, and light is just company that stayed."}
+    ], "else": [
+      {"type": "say", "speaker": "lark", "emote": "happy", "key": "story.s16_lantern_night.13b", "text": "Lark hums a gentle melody as hush-sprites spiral round the lantern."}
+    ]},
+    {"type": "say", "speaker": "none", "emote": "none", "key": "story.s16_lantern_night.14", "text": "People settle on the moss in little groups. The Lantern hums."},
+    {"type": "choice", "options": [
+      {"tag": "Warm", "tone": "warm", "text": "Sit with Mira.", "reply": {"speaker": "mira", "emote": "sleep", "key": "story.s16_lantern_night.15m", "text": "I rested. Properly. Think it counts if you're there."}, "effects": [{"type": "epilogue_focus", "value": "mira"}]},
+      {"tag": "Playful", "tone": "playful", "text": "Sit with Tobi.", "reply": {"speaker": "tobi", "emote": "heart", "key": "story.s16_lantern_night.15t", "text": "I'd write a poem. I won't. ...Tell me you want me to."}, "effects": [{"type": "epilogue_focus", "value": "tobi"}]},
+      {"tag": "Honest", "tone": "honest", "text": "Sit with Wren.", "reply": {"speaker": "wren", "emote": "heart", "key": "story.s16_lantern_night.15w", "text": "Mari. Mira. Tobi. {player}. See? I remembered them all."}, "effects": [{"type": "epilogue_focus", "value": "wren"}]}
+    ]}
+  ],
+  "on_complete": [
+    {"type": "flag", "id": "lantern_lit"},
+    {"type": "flag", "id": "festival_done"},
+    {"type": "journal_story", "text": "Lantern Night returned to Marigold Acre and Pebblebrook."}
+  ]
+}

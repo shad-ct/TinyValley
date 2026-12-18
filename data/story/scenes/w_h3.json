@@ -1,0 +1,34 @@
+{
+  "id": "w_h3",
+  "title": "Three Stones",
+  "zone": "woods",
+  "priority": 95,
+  "is_heart": true,
+  "when": {"day_min": 9, "time_min": 1020, "flags": ["woods_open"], "not_flags": ["wren_h3"], "min_affinity": {"wren": 3}},
+  "skippable": true,
+  "default_choice": 0,
+  "recap": "Counted four stones instead of three in the Hushwood, uncovering Letter 6 and Riddle 3.",
+  "steps": [
+    {"type": "say", "speaker": "wren", "emote": "none", "key": "story.w_h3.1", "text": "Three old sisters in a ring, gossiping in moss. Count them."},
+    {"type": "say", "speaker": "wren", "emote": "happy", "key": "story.w_h3.2", "text": "Count again."},
+    {"type": "say", "speaker": "none", "emote": "happy", "key": "story.w_h3.3", "text": "A fourth stone, half hidden in the brush. It has a little door."},
+    {"type": "say", "speaker": "wren", "emote": "happy", "key": "story.w_h3.4", "text": "Mari! She hid a stone from me. For thirty years."},
+    {"type": "choice", "options": [
+      {"tag": "Warm", "tone": "warm", "text": "She wanted you to find it.", "reply": {"speaker": "wren", "emote": "none", "key": "story.w_h3.5w", "text": "...You open. My hands know the stones too well. Yours are new."}, "effects": [{"type": "affinity", "npc": "wren", "n": 1}]},
+      {"tag": "Playful", "tone": "playful", "text": "Four. I win. Pay me.", "reply": {"speaker": "wren", "emote": "none", "key": "story.w_h3.5p", "text": "...You open. My hands know the stones too well. Yours are new."}, "effects": [{"type": "mood", "npc": "wren", "n": 1}]},
+      {"tag": "Honest", "tone": "honest", "text": "Do you want to open it?", "reply": {"speaker": "wren", "emote": "none", "key": "story.w_h3.5h", "text": "...You open. My hands know the stones too well. Yours are new."}, "effects": [{"type": "affinity", "npc": "wren", "n": 1}]}
+    ]},
+    {"type": "letter", "id": 6},
+    {"type": "say", "speaker": "wren", "emote": "none", "key": "story.w_h3.6", "text": "She wrote you something. Of course she did. I have never counted four."},
+    {"type": "say", "speaker": "wren", "emote": "none", "key": "story.w_h3.7", "text": "Here is your next riddle: I hold the dark so light has somewhere to go."},
+    {"type": "say", "speaker": "wren", "emote": "none", "key": "story.w_h3.8", "text": "Come empty. Bring company."}
+  ],
+  "on_complete": [
+    {"type": "flag", "id": "wren_h3"},
+    {"type": "flag", "id": "riddle_2_done"},
+    {"type": "flag", "id": "riddle_3_active"},
+    {"type": "nook", "id": 4},
+    {"type": "letter", "id": 6},
+    {"type": "journal_story", "text": "Wren Heart 3: Found the Fourth Stone and Letter 6. Riddle 3 calls for company at the Well."}
+  ]
+}

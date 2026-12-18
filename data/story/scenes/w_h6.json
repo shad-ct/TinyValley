@@ -1,0 +1,37 @@
+{
+  "id": "w_h6",
+  "title": "The Forgetting Game",
+  "zone": "interior",
+  "priority": 95,
+  "is_heart": true,
+  "when": {"day_min": 16, "flags": ["wren_h3", "well_found"], "not_flags": ["wren_h6"], "min_affinity": {"wren": 6}},
+  "skippable": true,
+  "default_choice": 0,
+  "recap": "Wrote the four names in Wren's Remember Book and received the Riddle Shard.",
+  "steps": [
+    {"type": "say", "speaker": "wren", "emote": "none", "key": "story.w_h6.1", "text": "I wanted to show you the... the... thing with the water."},
+    {"type": "beat", "sec": 0.6},
+    {"type": "choice", "options": [
+      {"tag": "Warm", "tone": "warm", "text": "[Wait quietly]", "reply": {"speaker": "wren", "emote": "none", "key": "story.w_h6.2w", "text": "...Pump. The pump by the Well. Mari always waited too."}, "effects": [{"type": "affinity", "npc": "wren", "n": 1}]},
+      {"tag": "Playful", "tone": "playful", "text": "Kettle? Bucket? Duck?", "reply": {"speaker": "wren", "emote": "happy", "key": "story.w_h6.2p", "text": "...Pump. The pump by the Well. Not a duck. ...mm."}, "effects": [{"type": "mood", "npc": "wren", "n": 1}]},
+      {"tag": "Honest", "tone": "honest", "text": "Take your time.", "reply": {"speaker": "wren", "emote": "none", "key": "story.w_h6.2h", "text": "...Pump. The pump by the Well. Thank you."}, "effects": [{"type": "affinity", "npc": "wren", "n": 1}]}
+    ]},
+    {"type": "say", "speaker": "wren", "emote": "none", "key": "story.w_h6.3", "text": "The riddles are my stones. I skip them across the water to hear if they still land."},
+    {"type": "say", "speaker": "wren", "emote": "sweat", "key": "story.w_h6.4", "text": "I'm losing words, {player}. Small ones first. Then names."},
+    {"type": "choice", "options": [
+      {"tag": "Warm", "tone": "warm", "text": "I'll remember for both of us.", "reply": {"speaker": "wren", "emote": "none", "key": "story.w_h6.5w", "text": "The Remember Book. Names. Dates. Small things."}, "effects": [{"type": "affinity", "npc": "wren", "n": 2}]},
+      {"tag": "Playful", "tone": "playful", "text": "Good thing I'm unforgettable.", "reply": {"speaker": "wren", "emote": "happy", "key": "story.w_h6.5p", "text": "You are, at that. Help me with the Remember Book."}, "effects": [{"type": "mood", "npc": "wren", "n": 1}]},
+      {"tag": "Honest", "tone": "honest", "text": "I'm scared too. Let's write.", "reply": {"speaker": "wren", "emote": "none", "key": "story.w_h6.5h", "text": "The Remember Book. Names. Dates. Small things."}, "effects": [{"type": "affinity", "npc": "wren", "n": 2}]}
+    ]},
+    {"type": "say", "speaker": "none", "emote": "happy", "key": "story.w_h6.6", "text": "You write four names in neat ink: Mari, Mira, Tobi, {player}. Each glows faintly."},
+    {"type": "say", "speaker": "wren", "emote": "heart", "key": "story.w_h6.7", "text": "...Thank you. I will forget this too. Write it anyway."},
+    {"type": "say", "speaker": "none", "emote": "happy", "key": "story.w_h6.8", "text": "A silver Riddle Shard lifts from the page like a leaf from still water."}
+  ],
+  "on_complete": [
+    {"type": "give_item", "id": "shard_riddle", "n": 1},
+    {"type": "flag", "id": "shard_riddle"},
+    {"type": "flag", "id": "wren_h6"},
+    {"type": "memory", "npc": "wren", "text": "You wrote the names in my book"},
+    {"type": "journal_story", "text": "Wren Heart 6: Wrote the valley's names in the Remember Book; received the Riddle Shard."}
+  ]
+}

@@ -1,0 +1,188 @@
+{
+  "greetings": {
+    "mira": {
+      "stranger": {
+        "morning": ["Morning. Wheat's up.", "Up early. Good.", "Dew's light today. Easy digging.", "Morning. Tools are by the fence."],
+        "day": ["Busy. Talk while I work?", "Rows are straight today.", "Need a hand with the plot?", "Sun's right for weeding."],
+        "evening": ["Almost done here.", "One more row before supper.", "Tools are clean. Mostly.", "Sun's dropping. Good day's work."],
+        "night": ["Should be asleep.", "Late for watering.", "Lanterns are out. Head inside.", "Even the wheat's turning in."]
+      },
+      "friendly": {
+        "morning": ["Morning, {player}! Dew's perfect.", "Hey! Kettle's still warm.", "Morning, {player}. Four dry, two growing.", "Good morning. Ready when you are."],
+        "day": ["Hi! Four dry, two ripe.", "Look at those rows, {player}.", "We're making real headway today.", "Take a breather if you need one."],
+        "evening": ["Good evening. Row three looks great.", "Nicely done today, {player}.", "Evening! Almost time for tea.", "My boots are muddy again. Standard."],
+        "night": ["Late, huh? Same.", "Don't forget to rest, {player}.", "Night air's cool tonight.", "Go get some sleep soon."]
+      },
+      "close": {
+        "morning": ["Hey you. I saved you the good bucket.", "Morning, {player}. Slept okay?", "Dawn's the best hour out here.", "I counted three robins on the fence."],
+        "day": ["Come to check up on me? I'm fine.", "Between us, the carrots like you better.", "Halfway done and not even tired.", "Right! What's next on our list?"],
+        "evening": ["Sit with me a minute?", "Porch looks nicer at dusk.", "Good day, wasn't it?", "I actually remembered to eat lunch!"],
+        "night": ["Go to bed. I mean it.", "Even I stopped counting at nine.", "See you at dawn, partner.", "Night, {player}. Rest well."]
+      },
+      "best": {
+        "morning": ["Morning, partner. Tea's on, work can wait.", "I saved a biscuit on the porch.", "Marigold Acre looks alive again.", "Morning! No rush today."],
+        "day": ["I rested twice today. Proud?", "Our rows look better than last year.", "Need me to water? Just say the word.", "Good soil, good company."],
+        "evening": ["Best part of the day, this.", "Listen to the crickets by the pond.", "Proud of what we built here.", "Let's ring the bell soon."],
+        "night": ["Stay up with me. Just a bit.", "The stars look bright over the barn.", "Goodnight, partner.", "See you tomorrow morning."]
+      }
+    },
+    "tobi": {
+      "stranger": {
+        "morning": ["A fine morning for commerce!", "Early bird gets the seed discount. Not really.", "Morning! Shelves are dusted.", "A crisp morning for bargains!"],
+        "day": ["Browse! Touch nothing. Buy everything.", "Seeds, scraps, solutions! Step right up.", "Good day! Fresh packets in stock.", "Look around! Everything is priced to stay."],
+        "evening": ["Closing soon, but for you...", "Evening! Counting the till.", "Dusk brings out the thoughtful shoppers.", "Still open a crack!"],
+        "night": ["The shop is closed. Dreams, however...", "Ledgers sleep too. Eventually.", "Night! Mind the steps.", "Closed until sunrise, friend."]
+      },
+      "friendly": {
+        "morning": ["{player}! Prices are up, spirits higher.", "Morning! Got a fresh batch of seeds.", "Ah, my favorite customer!", "Top of the morning, {player}!"],
+        "day": ["Seeds? Gossip? Both?", "You're making the valley busier, {player}.", "Between you and me, business is looking up.", "Need supplies for the plot?"],
+        "evening": ["Evening! The light makes everything look worth more.", "Long day? Tell the counter all about it.", "Evening, {player}. Quiet hour.", "Nearly suppertime!"],
+        "night": ["Night, {player}.", "Closing the shutters now.", "Rest up for tomorrow's harvest!", "Goodnight!"]
+      },
+      "close": {
+        "morning": ["Between you and me and the ledger: I slept well.", "Morning, {player}! Tea's steeping in the back.", "You bring good weather with you.", "Good morning! No sales pitch today. Maybe one."],
+        "day": ["You look like a person with questions.", "Pull up a crate. Let's talk.", "Always glad when you stop by.", "How's Marigold Acre treating you?"],
+        "evening": ["I wrote something today. Never mind.", "Stay for a chat while I sweep?", "Evening, friend. Good to see you.", "The square feels warmer lately."],
+        "night": ["Lantern's on, if you need me.", "Walk safe home, {player}.", "Goodnight, friend.", "See you at morning open."]
+      },
+      "best": {
+        "morning": ["Morning. Come in, I made too much tea.", "Partner! Wait—no, I just like saying it.", "Best morning in years, {player}.", "Morning! Take the good chair."],
+        "day": ["Counter's yours if I'm out.", "You and me, keeping Pebblebrook rolling.", "No patter needed today. Just hello.", "Tell me what you're growing next!"],
+        "evening": ["Stay for supper. I insist. Gently.", "The ledger looks kinder these days.", "Evening, partner.", "I owe you a terrible poem soon."],
+        "night": ["Night, friend. Truly.", "Rest well, {player}.", "Keep a light on.", "See you in the morning."]
+      }
+    },
+    "wren": {
+      "stranger": {
+        "morning": ["The dew keeps secrets. ...mm.", "Morning walks softly across the grass.", "The stones are cool at dawn.", "Listen before speaking. ...mm."],
+        "day": ["The sun counts, the shadow answers.", "A small bird knows the whole hedge.", "Walk at your own pace.", "The wind remembers older names."],
+        "evening": ["Light leaves. Light returns.", "Dusk sits kindly on old roofs.", "The shadows grow polite.", "Evening comes whether we hurry or not."],
+        "night": ["Even owls sleep, sometimes.", "Night hides nothing that matters.", "Stars keep quiet company.", "Rest when the dark asks."]
+      },
+      "friendly": {
+        "morning": ["Morning, {player}. The stones are warm.", "Good morning. The air is clear.", "A fresh page, a quiet hour. ...mm.", "Morning, wheat-planter."],
+        "day": ["A busy road, a quiet heart.", "Come sit on the bench awhile.", "How are the seedlings today?", "Small things grow when watched kindly."],
+        "evening": ["Dusk is a door. Open it gently.", "Evening, {player}.", "The water slows at this hour.", "Gold light suits this valley."],
+        "night": ["Dream well, {player}.", "The night is gentle here.", "Go home to a warm kettle.", "Goodnight."]
+      },
+      "close": {
+        "morning": ["Good morning. I remembered your name first thing.", "Morning, {player}. I saved a smooth stone.", "The tea smells like thyme today.", "You walk quieter now. Good."],
+        "day": ["Mari would've liked this hour.", "Tell me if a riddle ever grows sharp. I'll soften it.", "You have good patience, {player}.", "The birds don't scatter when you pass."],
+        "evening": ["The hush-sprites like you.", "Evening, dear friend.", "Let's watch the light change.", "Quiet company is the rarest kind."],
+        "night": ["I will keep a candle.", "Sleep deeply tonight.", "Tomorrow will wait for us.", "Goodnight, {player}."]
+      },
+      "best": {
+        "morning": ["Come. Sit. I will say it plainly today.", "Morning, {player}. Thank you for writing my names.", "You are good company for an old stone.", "Good morning, dear one."],
+        "day": ["Tell me about your day. All of it.", "No riddles needed between us now.", "The Remember Book feels lighter.", "I'm glad you stayed at Marigold Acre."],
+        "evening": ["Evenings are for people. Stay.", "Look how bright the valley feels.", "Sit beside me awhile.", "You kept the promise, {player}."],
+        "night": ["Goodnight, dear one.", "Sleep safe and warm.", "Until morning.", "The light remembers you."]
+      }
+    }
+  },
+  "post_game": {
+    "mira": [
+      "Did you see how bright the Lantern was? Still smiling about it.",
+      "Mira's Row is blooming nicely today!",
+      "I took a real break this morning. Didn't even count!",
+      "Gran's kettle whistled twice at breakfast.",
+      "Want to plant golden pumpkins together?",
+      "Every morning feels lighter since Lantern Night.",
+      "The fence gate looks proper now, doesn't it?",
+      "Best autumn Marigold Acre has had in years."
+    ],
+    "tobi": [
+      "The Highgate road's humming with carts! Honest commerce!",
+      "I retired the old ledger. Bought a fresh green one.",
+      "Between you and me, I'm working on a sonnet. Duck.",
+      "Dill dropped three parcels today. Progress!",
+      "My shelves have never looked prouder.",
+      "Marn asked if we sell cheese. I said 'for ten percent.'",
+      "Thank you again for finding Mari's receipt.",
+      "Best partner a valley trader could ask for!"
+    ],
+    "wren": [
+      "I read all four names in the Remember Book this morning.",
+      "The Lantern stays lit in people's minds, even by day.",
+      "Ask me anything plainly, anytime you like.",
+      "The hush-sprites still visit the glade at dusk.",
+      "Mari would have laughed at Tobi's poem. Kindly.",
+      "We keep the valley alive simply by showing up.",
+      "The stones by my window feel lighter now.",
+      "Good day, dear friend. No riddle today."
+    ]
+  },
+  "gifts": {
+    "tastes": {
+      "mira": {"love": ["carrot", "golden_pumpkin"], "like": ["wheat", "pumpkin", "herb"], "dislike": ["mushroom"]},
+      "tobi": {"love": ["mushroom", "golden_pumpkin"], "like": ["pumpkin", "berry", "herb", "wood"], "dislike": ["wheat"]},
+      "wren": {"love": ["pumpkin", "golden_pumpkin"], "like": ["berry", "mushroom", "herb"], "dislike": ["wood"]}
+    },
+    "lines": {
+      "mira": {
+        "love": ["Carrots! You remembered.", "Oh, that's a perfect one. Look at it.", "Keep going and I'll cry in the soil."],
+        "like": ["Oh, nice! Thank you, {player}.", "Fresh from the plot? Good work.", "That'll go straight to good use."],
+        "neutral": ["Oh, thanks! Very thoughtful.", "For me? Appreciate it.", "I'll tuck this away safely."],
+        "dislike": ["That's... a lot of fungus.", "Thanks? I'll think about it.", "Is it supposed to look at me?"]
+      },
+      "tobi": {
+        "love": ["A mushroom of distinction!", "Between you and me, I could kiss it. I won't.", "My stew ambitions rise."],
+        "like": ["A gift with excellent taste!", "Well now, look at this quality.", "You know how to brighten a ledger!"],
+        "neutral": ["Why thank you, {player}!", "A thoughtful gesture!", "Much obliged, truly."],
+        "dislike": ["Grain. As a gift. Bold.", "I will accept it with a straight face.", "My shelves weep with joy. Quietly."]
+      },
+      "wren": {
+        "love": ["A round sun. ...Thank you.", "The seed remembered how to be generous.", "Mari grew these. Hands know hands."],
+        "like": ["Kind hands bring quiet gifts. ...mm.", "Smells like the wood after rain.", "Thank you, dear one."],
+        "neutral": ["A small kindness. Thank you.", "...mm. Kept gently.", "I will set it by the window."],
+        "dislike": ["The forest hears it, you know.", "Set it down gently. ...mm.", "Not unkind. Just loud."]
+      }
+    }
+  },
+  "repetition": {
+    "same_task_3": {
+      "mira": "That's three! You trust me more than I do.",
+      "tobi": "A repeat customer! Rare.",
+      "wren": "The wheel turns. Again. ...mm."
+    },
+    "already_on_it": {
+      "mira": "Already on it, boss.",
+      "tobi": "Already in motion!",
+      "wren": "Already walking that road. ...mm."
+    },
+    "chat_spam_6": {
+      "mira": "Let me work a minute! Talk soon.",
+      "tobi": "Give a merchant a breather to count!",
+      "wren": "Let silence catch up with us. ...mm."
+    }
+  },
+  "tobi_poems": [
+    "O barrel, O bin, O ledger of tin, where does the gold go when the day wears thin?",
+    "A carrot is orange, a pumpkin is round, the best little turnips grow underground.",
+    "I priced the wheat at twenty-five, and felt my merchant soul alive.",
+    "Between the counter and the door, I swept a thought across the floor.",
+    "Oh rainy sky, oh muddy boot, today I sold three jars of fruit.",
+    "The wheel fell off, the axle groaned, I wrote a poem and softly moaned.",
+    "A mushroom sits beneath a pine, and whispers: 'Stew me, I am thine.'",
+    "My ink is blue, my pen is bent, I wonder where my margin went.",
+    "To Highgate road the wagons roll, with cabbages and gentle soul.",
+    "One coin, two coins, three coins more—that's arithmetic, not metaphor.",
+    "A sheep says baa, a duck says quack, I really need a bigger sack.",
+    "The sun sets gold behind the mill, and Dill forgets a parcel still.",
+    "O Hobb, thy pies are round and warm, they shelter us from every storm.",
+    "I tried to rhyme 'pumpkin' with 'something', and gave up gracefully.",
+    "Green seeds in rows, neat as a pin—except the bit where weeds crept in.",
+    "Dear ledger page, forgive my ink, I write much faster than I think.",
+    "Three stones in moss, a quiet glade, and half a sandwich someone made.",
+    "A lantern glows when friends draw near, and also helps you see out here.",
+    "The wind blows east, the wind blows west, a paid-off cart is truly best.",
+    "Good morning friend! Good morning sun! My rhyme is short, my poem's done."
+  ],
+  "spoiler_rules": [
+    {"flag": "well_found", "words": ["shard", "lantern well", "lantern oil"]},
+    {"flag": "tobi_h6", "words": ["debt", "loan", "owe", "owed", "ledger page"]},
+    {"flag": "wren_h6", "words": ["forget", "forgetting", "forgot", "memory loss"]},
+    {"flag": "offer_made", "words": ["sell the farm", "buyer", "five thousand"]},
+    {"flag": "met_quill", "words": ["quill"]}
+  ],
+  "banned_words": ["ai", "model", "game", "player", "quest", "level", "npc", "prompt"]
+}

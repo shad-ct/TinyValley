@@ -1,0 +1,428 @@
+[
+  {
+    "id": "MQ01",
+    "title": "Tobi's Cart",
+    "is_main": true,
+    "giver": "tobi",
+    "unlock": {"flags": ["woods_open", "tobi_h3"], "not_flags": ["cart_repaired"]},
+    "auto": false,
+    "start_line": "Six pieces of wood would brace the axle. No hurry.",
+    "nudge_line": "The wheel and I are still negotiating. Whenever you find six wood.",
+    "finish_line": "There. After all that. The road to Highgate is open!",
+    "afterward_line": "The cart rolls in a direction I choose!",
+    "steps": [
+      {"id": 1, "type": "forage", "item": "wood", "n": 6, "journal": "Gather six pieces of wood in the Hushwood. It will wait."},
+      {"id": 2, "type": "deliver", "item": "wood", "n": 6, "npc": "tobi", "scene": "mq01_cart_deliver", "journal": "Bring the six wood to Tobi's shop."},
+      {"id": 3, "type": "wait", "days": 1, "journal": "Let the repaired axle settle. Tobi will meet you by the market road tomorrow."},
+      {"id": 4, "type": "interact", "prop_id": "market_road", "scene": "s11_clear_road", "journal": "Meet Tobi by the Highgate road in Meadow Outskirts to clear the brambles."}
+    ],
+    "rewards": [
+      {"type": "flag", "id": "cart_repaired"},
+      {"type": "flag", "id": "market_open"},
+      {"type": "flag", "id": "mq01_done"}
+    ],
+    "done_flag": "mq01_done"
+  },
+  {
+    "id": "SQ01",
+    "title": "The Gap in the Fence",
+    "giver": "mira",
+    "unlock": {"day_min": 9, "flags": ["woods_open"]},
+    "start_line": "Fence has a gap. Mari's hens never got out. They don't exist. Habit.",
+    "nudge_line": "No rush. The imaginary hens have excellent manners.",
+    "finish_line": "Look at that. Four posts, one dignity. Row's yours, partner.",
+    "afterward_line": "The gap is a gate now. Much less philosophical.",
+    "steps": [
+      {"id": 1, "type": "forage", "item": "wood", "n": 5, "journal": "Gather five pieces of wood in the Hushwood."},
+      {"id": 2, "type": "deliver", "item": "wood", "n": 5, "npc": "mira", "journal": "Bring the five pieces to Mira at the fence gap."}
+    ],
+    "rewards": [
+      {"type": "perk", "id": "mira_row"},
+      {"type": "affinity", "npc": "mira", "n": 2}
+    ],
+    "done_flag": "sq01_done"
+  },
+  {
+    "id": "SQ02",
+    "title": "Carrots for the Cook",
+    "giver": "mira",
+    "unlock": {"day_min": 10, "flags": ["met_mira"]},
+    "start_line": "I make a carrot cake. Mari's recipe. It needs more carrots than I have patience for.",
+    "nudge_line": "The recipe card is still here. It is patient. I am practicing.",
+    "finish_line": "Cake's in the oven. It smells like a good decision.",
+    "afterward_line": "The burnt edge is the best bit. Don't tell Hobb.",
+    "steps": [
+      {"id": 1, "type": "deliver", "item": "carrot", "n": 3, "npc": "mira", "journal": "Bring Mira three carrots for a test cake."},
+      {"id": 2, "type": "ship", "item": "carrot", "n": 10, "journal": "Ship ten carrots on any days you like; Hobb will save the best one."}
+    ],
+    "rewards": [
+      {"type": "gold", "n": 120},
+      {"type": "keepsake", "id": "recipe_carrot_cake"},
+      {"type": "affinity", "npc": "mira", "n": 2}
+    ],
+    "done_flag": "sq02_done"
+  },
+  {
+    "id": "SQ03",
+    "title": "Tobi's Lost Price List",
+    "giver": "tobi",
+    "unlock": {"day_min": 3, "flags": ["met_tobi"]},
+    "start_line": "I've lost my price list. Between you and me and the ledger: I never wrote it down.",
+    "nudge_line": "The clipboard remains blank. It has grown comfortable with the arrangement.",
+    "finish_line": "You're a natural. I will now overcharge you slightly less.",
+    "afterward_line": "The list is on the wall. I checked twice. It stayed.",
+    "steps": [
+      {"id": 1, "type": "ship", "item": "wheat", "n": 1, "distinct_days": true, "journal": "Ship wheat at the shipping bin on one day."},
+      {"id": 2, "type": "ship", "item": "carrot", "n": 1, "distinct_days": true, "journal": "Ship a carrot on another day."},
+      {"id": 3, "type": "ship", "item": "pumpkin", "n": 1, "distinct_days": true, "journal": "Ship a pumpkin on a third day."}
+    ],
+    "rewards": [
+      {"type": "gold", "n": 150},
+      {"type": "perk", "id": "tobi_discount"},
+      {"type": "affinity", "npc": "tobi", "n": 1}
+    ],
+    "done_flag": "sq03_done"
+  },
+  {
+    "id": "SQ04",
+    "title": "Wren's Three Riddles",
+    "giver": "wren",
+    "unlock": {"day_min": 8, "flags": ["woods_open"]},
+    "auto": true,
+    "start_line": "Three places. The wood will tell you where. It is not a loud teacher.",
+    "nudge_line": "There is no prize for answering quickly. The valley waits.",
+    "finish_line": "Three circles. Three answers. One road home.",
+    "afterward_line": "Evenings are for people. The stones know that now.",
+    "steps": [
+      {"id": 1, "type": "visit", "marker": "whistling_bridge", "window": "dusk", "journal": "Riddle 1: A road that sings when the sun goes low. Find the Whistling Bridge at dusk in Meadow Outskirts."},
+      {"id": 2, "type": "flag", "flag": "riddle_2_done", "journal": "Riddle 2: Three old sisters in a ring, gossiping in moss. Count again at the Three Stones in the Hushwood (Wren Heart 3)."},
+      {"id": 3, "type": "follow", "marker": "lantern_well", "journal": "Riddle 3: I hold the dark so light has somewhere to go. Bring a neighbor following you to the Lantern Well."}
+    ],
+    "rewards": [
+      {"type": "flag", "id": "sq04_done"}
+    ],
+    "done_flag": "sq04_done"
+  },
+  {
+    "id": "SQ05",
+    "title": "Hobb's Pumpkin Pies",
+    "giver": "hobb",
+    "unlock": {"day_min": 3, "flags": ["met_tobi"]},
+    "start_line": "Festival pies need pumpkins! Mine rotted. Don't ask.",
+    "nudge_line": "It is still an empty pie tin. It is not judging you.",
+    "finish_line": "Behold! A pie that argues with other pies!",
+    "afterward_line": "I have named it the Patient Pie. It has earned the title.",
+    "steps": [
+      {"id": 1, "type": "deliver", "item": "pumpkin", "n": 3, "npc": "hobb", "journal": "Deliver three pumpkins to Hobb at the bakery. He will wait as long as needed."}
+    ],
+    "rewards": [
+      {"type": "keepsake", "id": "pie_token"}
+    ],
+    "done_flag": "sq05_done"
+  },
+  {
+    "id": "SQ06",
+    "title": "Pim's Whisper Chain",
+    "giver": "pim",
+    "unlock": {"day_min": 3, "flags": ["met_tobi"]},
+    "start_line": "I heard a thing. The thing has a hat. Find out what kind.",
+    "nudge_line": "A rumor cannot walk itself, dear. Talk to Tobi, Mira, and Wren.",
+    "finish_line": "I'm only saying what everyone's thinking, dear. A dragon. Obviously.",
+    "afterward_line": "Any word from the dragon?",
+    "steps": [
+      {"id": 1, "type": "talk", "npc": "tobi", "node": "sq06_tobi", "journal": "Mention Granny Pim's rumor about a new hat to Tobi."},
+      {"id": 2, "type": "talk", "npc": "mira", "node": "sq06_mira", "journal": "Carry the rumor (now a bird on a hat) to Mira."},
+      {"id": 3, "type": "talk", "npc": "wren", "node": "sq06_wren", "journal": "Tell Old Wren the latest version of the rumor."},
+      {"id": 4, "type": "talk", "npc": "pim", "node": "sq06_finish", "journal": "Bring the finished rumor back to Granny Pim."}
+    ],
+    "rewards": [
+      {"type": "gold", "n": 80},
+      {"type": "rumor", "nook": 11}
+    ],
+    "done_flag": "sq06_done"
+  },
+  {
+    "id": "SQ07",
+    "title": "Dill's Lost Letter",
+    "giver": "dill",
+    "unlock": {"day_min": 8, "flags": ["woods_open"]},
+    "start_line": "A letter fell out of my bag in the Hushwood. Years ago. The sender was Mari. I'm so sorry.",
+    "nudge_line": "The bag is checked. The letter in the Hushwood is the important part.",
+    "finish_line": "You brought it back! Thank you, truly.",
+    "afterward_line": "Mari wrote on both sides. She always did.",
+    "steps": [
+      {"id": 1, "type": "visit", "marker": "lost_letter_spot", "journal": "Search near the flat stone at the Lost Letter Spot in the Hushwood."},
+      {"id": 2, "type": "talk", "npc": "wren", "node": "sq07_deliver", "journal": "Bring Mari's sealed letter to Old Wren."}
+    ],
+    "rewards": [
+      {"type": "perk", "id": "mailbox"},
+      {"type": "affinity", "npc": "wren", "n": 2}
+    ],
+    "done_flag": "sq07_done"
+  },
+  {
+    "id": "SQ08",
+    "title": "Tobi's Famous Stew",
+    "giver": "tobi",
+    "unlock": {"day_min": 8, "flags": ["woods_open"]},
+    "start_line": "My famous stew! It has never been tasted. By anyone. By design.",
+    "nudge_line": "The pot is ready. It is waiting with professional patience.",
+    "finish_line": "It's... edible. It's actually good. I don't know how I feel.",
+    "afterward_line": "Between you and me, I kept a bowl for myself.",
+    "steps": [
+      {"id": 1, "type": "forage", "item": "mushroom", "n": 3, "journal": "Gather three mushrooms in the Hushwood."},
+      {"id": 2, "type": "forage", "item": "herb", "n": 1, "journal": "Gather one herb in the Hushwood."},
+      {"id": 3, "type": "deliver", "item": "mushroom", "n": 3, "npc": "tobi", "journal": "Bring three mushrooms to Tobi."},
+      {"id": 4, "type": "deliver", "item": "herb", "n": 1, "npc": "tobi", "journal": "Bring one herb to Tobi."},
+      {"id": 5, "type": "deliver", "item": "carrot", "n": 1, "npc": "tobi", "journal": "Bring one carrot to Tobi for the pot."},
+      {"id": 6, "type": "wait", "days": 1, "journal": "Sleep once while Tobi simmers the stew, then check back."}
+    ],
+    "rewards": [
+      {"type": "gold", "n": 100},
+      {"type": "keepsake", "id": "recipe_stew"},
+      {"type": "affinity", "npc": "tobi", "n": 2}
+    ],
+    "done_flag": "sq08_done"
+  },
+  {
+    "id": "SQ09",
+    "title": "The Quiet Hour",
+    "giver": "wren",
+    "unlock": {"day_min": 8, "flags": ["woods_open"], "min_affinity": {"wren": 3}},
+    "start_line": "Be still where the moss is soft. ...Not with your feet. With all of you.",
+    "nudge_line": "One minute is a very small forest.",
+    "finish_line": "They like you. Do not tell them I said so.",
+    "afterward_line": "They come when they like. That is how you know they are guests.",
+    "steps": [
+      {"id": 1, "type": "sit", "marker": "moss_shrine", "seconds": 60, "window": "dusk", "journal": "Use Sit Still at the Moss Shrine in the Hushwood for 60 seconds at dusk."}
+    ],
+    "rewards": [
+      {"type": "keepsake", "id": "sprite_feather"}
+    ],
+    "done_flag": "sq09_done"
+  },
+  {
+    "id": "SQ10",
+    "title": "Rainy Day Reading",
+    "giver": "mira",
+    "unlock": {"day_min": 6, "flags": ["first_rain_seen"]},
+    "start_line": "Don't tell the carrots I'm reading. They'll want a story.",
+    "nudge_line": "The book has one chapter left. Come by Gran's House on a rainy day.",
+    "finish_line": "I think I'll finish the chapter. Thank you for sitting with me.",
+    "afterward_line": "The book has one chapter left. It is a very long chapter.",
+    "steps": [
+      {"id": 1, "type": "visit", "marker": "home_kitchen", "window": "rain", "journal": "Visit Gran's House while it is raining."},
+      {"id": 2, "type": "talk", "npc": "mira", "node": "sq10_read", "journal": "Talk with Mira in Gran's House while it rains."}
+    ],
+    "rewards": [
+      {"type": "keepsake", "id": "cocoa_card"},
+      {"type": "affinity", "npc": "mira", "n": 2},
+      {"type": "mood", "npc": "mira", "n": 1}
+    ],
+    "done_flag": "sq10_done"
+  },
+  {
+    "id": "SQ11",
+    "title": "The Cog in the Canal",
+    "giver": "juniper",
+    "unlock": {"flags": ["market_open"]},
+    "start_line": "My cog fell in the canal. It's brass. It's brave. It's gone.",
+    "nudge_line": "The canal is not deep. My confidence is.",
+    "finish_line": "You found it! Gears are people too. Small, spiky people.",
+    "afterward_line": "It is a gear. It is a friend. It is currently employed.",
+    "steps": [
+      {"id": 1, "type": "interact", "prop_id": "canal_bank_1", "journal": "Check the first canal ripple spot in Highgate Market."},
+      {"id": 2, "type": "interact", "prop_id": "canal_bank_2", "journal": "Check the second canal ripple spot in Highgate Market."},
+      {"id": 3, "type": "interact", "prop_id": "canal_bank_3", "journal": "Check the third canal ripple spot in Highgate Market."}
+    ],
+    "rewards": [
+      {"type": "item", "id": "seed_golden_pumpkin", "n": 1},
+      {"type": "keepsake", "id": "lucky_cog"}
+    ],
+    "done_flag": "sq11_done"
+  },
+  {
+    "id": "SQ12",
+    "title": "Brindle's Watch Tea",
+    "giver": "brindle",
+    "unlock": {"flags": ["market_open"]},
+    "start_line": "The watch drinks tea. The tea has gone missing. ...and so it is.",
+    "nudge_line": "The tea leaves remain patient. I have followed their example.",
+    "finish_line": "Come. The roof. I show it to no one. I will show it to you.",
+    "afterward_line": "The gatehouse roof remains open to you. ...and so it is.",
+    "steps": [
+      {"id": 1, "type": "forage", "item": "herb", "n": 1, "journal": "Forage one herb in the Hushwood."},
+      {"id": 2, "type": "forage", "item": "berry", "n": 1, "journal": "Forage one berry in the Hushwood."},
+      {"id": 3, "type": "forage", "item": "mushroom", "n": 1, "journal": "Forage one mushroom in the Hushwood."},
+      {"id": 4, "type": "talk", "npc": "brindle", "node": "sq12_deliver", "journal": "Bring one herb, one berry, and one mushroom to Brindle at Highgate Gatehouse."}
+    ],
+    "rewards": [
+      {"type": "nook", "id": 8}
+    ],
+    "done_flag": "sq12_done"
+  },
+  {
+    "id": "SQ13",
+    "title": "Lark's Missing Verse",
+    "giver": "lark",
+    "unlock": {"flags": ["market_open"]},
+    "start_line": "I have a ballad with a hole in it. A true line from each of your neighbors would fill it.",
+    "nudge_line": "Three true sentences from Pebblebrook, whenever you hear them.",
+    "finish_line": "That's it. That's the bridge. I'll sing it when it matters.",
+    "afterward_line": "Every ending is a tune, friend.",
+    "steps": [
+      {"id": 1, "type": "talk", "npc": "mira", "node": "sq13_mira", "journal": "Ask Mira for one true sentence."},
+      {"id": 2, "type": "talk", "npc": "tobi", "node": "sq13_tobi", "journal": "Ask Tobi for one true sentence."},
+      {"id": 3, "type": "talk", "npc": "wren", "node": "sq13_wren", "journal": "Ask Old Wren for one true sentence."},
+      {"id": 4, "type": "talk", "npc": "lark", "node": "sq13_finish", "journal": "Bring all three lines back to Lark at Highgate Market."}
+    ],
+    "rewards": [
+      {"type": "gold", "n": 100},
+      {"type": "flag", "id": "larks_ballad"}
+    ],
+    "done_flag": "sq13_done"
+  },
+  {
+    "id": "SQ14",
+    "title": "The Recipe Box",
+    "giver": "mira",
+    "unlock": {"day_min": 6, "flags": ["met_mira"]},
+    "start_line": "Gran's recipe box has three empty slots: sweet, warm, and for sharing.",
+    "nudge_line": "Mira's cake, Tobi's stew, and Hobb's pie recipes will fill the box.",
+    "finish_line": "The box is full. There is still room on the table.",
+    "afterward_line": "Those dishes will look grand on Lantern Night.",
+    "steps": [
+      {"id": 1, "type": "keepsake", "id": "recipe_carrot_cake", "journal": "Earn Mira's Carrot Cake Recipe (SQ02)."},
+      {"id": 2, "type": "keepsake", "id": "recipe_stew", "journal": "Earn Tobi's Stew Recipe (SQ08)."},
+      {"id": 3, "type": "keepsake", "id": "pie_token", "journal": "Earn Hobb's Patient Pie Token (SQ05)."}
+    ],
+    "rewards": [
+      {"type": "gold", "n": 200},
+      {"type": "keepsake", "id": "recipe_box_cloth"}
+    ],
+    "done_flag": "sq14_done"
+  },
+  {
+    "id": "SQ15",
+    "title": "The Old Pump",
+    "giver": "mira",
+    "unlock": {"flags": ["sq01_done"]},
+    "start_line": "There was a pump behind the house. Mari filled it in. I think she meant too much work for one person.",
+    "nudge_line": "The pump can wait until tomorrow. I checked.",
+    "finish_line": "Water's running! Look at that arc!",
+    "afterward_line": "The water reaches the row that waited longest.",
+    "steps": [
+      {"id": 1, "type": "forage", "item": "wood", "n": 6, "journal": "Gather six wood in the Hushwood to brace the pump."},
+      {"id": 2, "type": "deliver", "item": "wood", "n": 6, "npc": "mira", "journal": "Bring six wood to Mira at the farm."},
+      {"id": 3, "type": "wait", "days": 1, "journal": "Sleep once while Mira braces the pump handle."},
+      {"id": 4, "type": "interact", "prop_id": "old_pump", "journal": "Interact with the Old Pump behind the house."}
+    ],
+    "rewards": [
+      {"type": "perk", "id": "old_pump"},
+      {"type": "nook", "id": 12},
+      {"type": "affinity", "npc": "mira", "n": 1}
+    ],
+    "done_flag": "sq15_done"
+  },
+  {
+    "id": "SQ16",
+    "title": "Moss Shrine Offerings",
+    "giver": "wren",
+    "unlock": {"flags": ["sq09_done"]},
+    "start_line": "A shrine likes variety. A little of each of what your hands have made.",
+    "nudge_line": "The empty bowl is not impatient.",
+    "finish_line": "Three small lights bloom above the moss.",
+    "afterward_line": "The moss glow stays in the glade at dusk.",
+    "steps": [
+      {"id": 1, "type": "interact", "prop_id": "moss_shrine_wheat", "item": "wheat", "journal": "Offer one wheat at the Moss Shrine."},
+      {"id": 2, "type": "interact", "prop_id": "moss_shrine_carrot", "item": "carrot", "journal": "Offer one carrot at the Moss Shrine."},
+      {"id": 3, "type": "interact", "prop_id": "moss_shrine_pumpkin", "item": "pumpkin", "journal": "Offer one pumpkin at the Moss Shrine."}
+    ],
+    "rewards": [
+      {"type": "gold", "n": 40},
+      {"type": "nook", "id": 5}
+    ],
+    "done_flag": "sq16_done"
+  },
+  {
+    "id": "SQ17",
+    "title": "Quill's Paperwork",
+    "giver": "quill",
+    "unlock": {"flags": ["offer_refused"]},
+    "wait_after_flag": {"flag": "offer_refused", "days": 2},
+    "start_line": "I... don't actually enjoy it. The buying. I'd rather like to see a lantern.",
+    "nudge_line": "The form can wait. I have learned that from the farm.",
+    "finish_line": "I'll be there. Entirely unofficially.",
+    "afterward_line": "The valley has a pleasant slope. And very good pumpkins.",
+    "steps": [
+      {"id": 1, "type": "deliver", "item": "pumpkin", "n": 2, "npc": "quill", "journal": "Bring two pumpkins to Quill so he has an excuse to attend Lantern Night."}
+    ],
+    "rewards": [
+      {"type": "keepsake", "id": "deed_frame"},
+      {"type": "flag", "id": "quill_attends"}
+    ],
+    "done_flag": "sq17_done"
+  },
+  {
+    "id": "SQ18",
+    "title": "Sable's Forecast",
+    "giver": "sable",
+    "unlock": {"day_min": 11, "flags": ["met_wren"]},
+    "start_line": "Rain. Bring a coat. Or not. I can't make you.",
+    "nudge_line": "The weather will arrive whether we guess or not.",
+    "finish_line": "The clock will show tomorrow's sky now. Don't tell the sky I told you.",
+    "afterward_line": "Likely sun, or likely rain. The sky reserves the right to change its mind.",
+    "steps": [
+      {"id": 1, "type": "deliver", "item": "herb", "n": 2, "npc": "sable", "journal": "Bring two forest herbs to Sable in Meadow Outskirts (rain) or Highgate Market."}
+    ],
+    "rewards": [
+      {"type": "perk", "id": "forecast"}
+    ],
+    "done_flag": "sq18_done"
+  },
+  {
+    "id": "SQ19",
+    "title": "The Night Market Lanterns",
+    "giver": "juniper",
+    "unlock": {"flags": ["market_open"]},
+    "start_line": "Five lanterns escaped! They are paper. They cannot be held responsible.",
+    "nudge_line": "Look for glowing paper lanterns along the Highgate canal on a rainy night.",
+    "finish_line": "Five! I have negotiated with the weather.",
+    "afterward_line": "The canal lights hang steady now.",
+    "steps": [
+      {"id": 1, "type": "interact", "prop_id": "lantern_paper_1", "window": "rain_night", "journal": "Rescue blown paper lantern #1 along the Highgate canal (rainy night)."},
+      {"id": 2, "type": "interact", "prop_id": "lantern_paper_2", "window": "rain_night", "journal": "Rescue blown paper lantern #2 along the Highgate canal (rainy night)."},
+      {"id": 3, "type": "interact", "prop_id": "lantern_paper_3", "window": "rain_night", "journal": "Rescue blown paper lantern #3 along the Highgate canal (rainy night)."},
+      {"id": 4, "type": "interact", "prop_id": "lantern_paper_4", "window": "rain_night", "journal": "Rescue blown paper lantern #4 along the Highgate canal (rainy night)."},
+      {"id": 5, "type": "interact", "prop_id": "lantern_paper_5", "window": "rain_night", "journal": "Rescue blown paper lantern #5 along the Highgate canal (rainy night)."}
+    ],
+    "rewards": [
+      {"type": "gold", "n": 80},
+      {"type": "keepsake", "id": "paper_lantern"}
+    ],
+    "done_flag": "sq19_done"
+  },
+  {
+    "id": "SQ20",
+    "title": "The Postcard Set",
+    "giver": "dill",
+    "unlock": {"day_min": 11, "flags": ["met_tobi"]},
+    "start_line": "Six places. Six cards. One stamp. I have misplaced the stamp, but that is not relevant.",
+    "nudge_line": "The album is not in a hurry. It is an album.",
+    "finish_line": "Six views. One album. Tourism is a gentle business.",
+    "afterward_line": "Every corner of the valley fits in six small cards.",
+    "steps": [
+      {"id": 1, "type": "interact", "prop_id": "postcard_farm_bench", "journal": "Take a postcard at Marigold Acre's porch bench."},
+      {"id": 2, "type": "interact", "prop_id": "postcard_square", "journal": "Take a postcard in Pebblebrook Square."},
+      {"id": 3, "type": "interact", "prop_id": "postcard_meadow", "journal": "Take a postcard at the Meadow Outskirts bench."},
+      {"id": 4, "type": "interact", "prop_id": "postcard_woods", "journal": "Take a postcard at the Hushwood overlook."},
+      {"id": 5, "type": "interact", "prop_id": "postcard_market", "journal": "Take a postcard by the Highgate canal."},
+      {"id": 6, "type": "interact", "prop_id": "postcard_window", "journal": "Take a postcard at Gran's House window."}
+    ],
+    "rewards": [
+      {"type": "gold", "n": 120},
+      {"type": "keepsake", "id": "postcard_album"}
+    ],
+    "done_flag": "sq20_done"
+  }
+]

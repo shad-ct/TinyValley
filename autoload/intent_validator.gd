@@ -1,5 +1,6 @@
 extends Node
 ## Keyword fast-path, LLM sanitize, feasibility/capability/mood checks and the content filter (04 section 6).
+## Story flags and quest states are NEVER modified here (08 section 1.9).
 
 const ACTIONS: Array = ["WATER_CROPS", "HARVEST_CROPS", "PLANT_SEEDS", "FOLLOW_PLAYER", "GO_TO", "WANDER", "SLEEP", "NONE"]
 const EMOTES: Array = ["happy", "sweat", "anger", "heart", "sleep", "question", "none"]
@@ -118,7 +119,7 @@ func resolve_target(it: TVIntent, npc_id: String) -> void:
 	it.target = t if WorldState.markers.has(t) else ""
 
 
-## Feasibility, capability and mood gates (04 section 6.2 steps 3-6). Fills reply from templates if empty.
+## Feasibility, capability and mood gates (04 section 6.2 steps 3-6, 08 section 5.1/9.6).
 func check(src: TVIntent, npc_id: String) -> TVIntent:
 	var it: TVIntent = src.copy()
 	var v: Dictionary = GameData.villager(npc_id)
@@ -127,6 +128,14 @@ func check(src: TVIntent, npc_id: String) -> TVIntent:
 	resolve_target(it, npc_id)
 	if it.action == "GO_TO" and it.target == "":
 		refusal = "unknown_place"
+	elif it.action == "GO_TO" and str((WorldState.markers.get(it.target, {}) as Dictionary).get("zone", "")) != str(st.get("zone", "")):
+		refusal = "unknown_place"
+	elif it.action == "SLEEP" and npc_id == "mira" and not StoryManager.is_flag_set("mira_h3"):
+		it.action = "NONE"
+		it.family = "refuse_rest_mira"
+		it.reply = "Rest? I'll rest when the wheat does."
+		it.emote = "question"
+		return it
 	elif it.is_farm_task() and not bool(v.get("can_farm", true)):
 		refusal = "refuse_capability"
 	elif it.is_task() and int(st.get("mood", 5)) <= 2 and not (WorldState.stats.get("refused_today", {}) as Dictionary).has(npc_id):
@@ -191,7 +200,7 @@ func parse_llm_text(text: String) -> Dictionary:
 	return parsed if parsed is Dictionary else {}
 
 
-## Post-LLM sanitize (04 section 6.2). The model never reaches the Body without passing here.
+## Post-LLM sanitize (04 section 6.2 & 08 section 10). The model never reaches the Body without passing here.
 func sanitize(raw: Dictionary, npc_id: String, fast: TVIntent) -> TVIntent:
 	if raw.is_empty():
 		return _fallback(fast, npc_id)
@@ -204,11 +213,10 @@ func sanitize(raw: Dictionary, npc_id: String, fast: TVIntent) -> TVIntent:
 	var em: String = str(raw.get("emote", "none")).to_lower()
 	it.emote = em if EMOTES.has(em) else "none"
 	it.reply = clean_reply(str(raw.get("reply", "")))
-	if it.reply != "" and not is_safe(it.reply):
+	if it.reply != "" and (not is_safe(it.reply) or has_spoiler_or_banned(it.reply)):
 		Log.w("filter", "blocked reply from %s" % npc_id)
 		it.reply = ""
 	if fast.matched and (it.action == "NONE" or fast.action != it.action):
-		# Keyword override: a clear player command beats the model's guess.
 		it.action = fast.action
 		it.target = fast.target
 	if it.action != "GO_TO" and it.action != "NONE":
@@ -246,3 +254,17 @@ func is_safe(s: String) -> bool:
 		if r.search(s) != null:
 			return false
 	return true
+
+
+func has_spoiler_or_banned(s: String) -> bool:
+	var norm: String = normalize(s)
+	var banned: Array = GameData.dialogue_extra.get("banned_words", [])
+	if _any(norm, banned, false):
+		return true
+	var rules: Array = GameData.dialogue_extra.get("spoiler_rules", [])
+	for r in rules:
+		var rd: Dictionary = r
+		if not StoryManager.is_flag_set(str(rd.get("flag", ""))):
+			if _any(norm, rd.get("words", []), false):
+				return true
+	return false

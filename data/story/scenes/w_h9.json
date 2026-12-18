@@ -1,0 +1,29 @@
+{
+  "id": "w_h9",
+  "title": "Mari's Last Riddle",
+  "zone": "woods",
+  "priority": 95,
+  "is_heart": true,
+  "when": {"day_min": 24, "time_min": 1020, "flags": ["wren_h6", "festival_announced"], "not_flags": ["wren_h9"], "min_affinity": {"wren": 9}},
+  "skippable": true,
+  "default_choice": 0,
+  "recap": "Sat with Wren at the Well and answered Mari's last riddle; Wren now speaks plainly whenever asked.",
+  "steps": [
+    {"type": "say", "speaker": "wren", "emote": "none", "key": "story.w_h9.1", "text": "Sit. I will say it plainly today."},
+    {"type": "say", "speaker": "wren", "emote": "none", "key": "story.w_h9.2", "text": "Mari's last riddle: what grows brighter when nobody keeps it for themselves?"},
+    {"type": "choice", "options": [
+      {"tag": "Warm", "tone": "warm", "text": "A lantern.", "reply": {"speaker": "wren", "emote": "heart", "key": "story.w_h9.3w", "text": "I never answered. I thought I had to be clever."}, "effects": []},
+      {"tag": "Playful", "tone": "playful", "text": "A bad idea with friends.", "reply": {"speaker": "wren", "emote": "heart", "key": "story.w_h9.3p", "text": "Haha. I never answered. I thought I had to be clever."}, "effects": []},
+      {"tag": "Honest", "tone": "honest", "text": "People.", "reply": {"speaker": "wren", "emote": "heart", "key": "story.w_h9.3h", "text": "Yes. I thought I had to be clever."}, "effects": []}
+    ]},
+    {"type": "say", "speaker": "wren", "emote": "none", "key": "story.w_h9.4", "text": "It was always this. Company. She was telling me to stop riding the riddle and just... sit."},
+    {"type": "beat", "sec": 0.6},
+    {"type": "say", "speaker": "wren", "emote": "none", "key": "story.w_h9.5", "text": "From now, if you ask me plainly, I will answer plainly. Even about this."}
+  ],
+  "on_complete": [
+    {"type": "flag", "id": "wren_h9"},
+    {"type": "perk", "id": "plain_chip_wren"},
+    {"type": "memory", "npc": "wren", "text": "We sat by the Well"},
+    {"type": "journal_story", "text": "Wren Heart 9: Answered Mari's last riddle. 'Say it plainly' is unlocked in Wren's chat."}
+  ]
+}

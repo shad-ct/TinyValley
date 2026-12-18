@@ -1,0 +1,22 @@
+{
+  "id": "s01_tin",
+  "title": "The Seed Tin",
+  "zone": "interior",
+  "priority": 90,
+  "when": {"day_min": 1, "flags": ["intro_done"], "not_flags": ["tin_opened"]},
+  "skippable": true,
+  "recap": "Opened Gran's dented seed tin: five wheat seeds and Letter 1.",
+  "steps": [
+    {"type": "say", "speaker": "none", "emote": "none", "key": "story.s01_tin.1", "text": "A tin, a note, and a kettle that looks lucky."},
+    {"type": "letter", "id": 1},
+    {"type": "beat", "sec": 0.6},
+    {"type": "say", "speaker": "none", "emote": "happy", "key": "story.s01_tin.2", "text": "Gran's handwriting. Every 'g' has a little tail."},
+    {"type": "say", "speaker": "none", "emote": "none", "key": "story.s01_tin.3", "text": "The kettle clicks once on the cold stove, very quietly."}
+  ],
+  "on_complete": [
+    {"type": "give_item", "id": "seed_wheat", "n": 5},
+    {"type": "flag", "id": "tin_opened"},
+    {"type": "letter", "id": 1},
+    {"type": "journal_story", "text": "Found five wheat seeds and Letter 1 inside Gran's tin."}
+  ]
+}

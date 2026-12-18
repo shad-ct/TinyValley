@@ -1,0 +1,49 @@
+{
+  "id": "t_h6",
+  "title": "The Debt",
+  "zone": "interior",
+  "priority": 95,
+  "is_heart": true,
+  "when": {"day_min": 18, "time_min": 1080, "flags": ["tobi_h3", "market_open"], "not_flags": ["tobi_h6"], "min_affinity": {"tobi": 6}},
+  "skippable": true,
+  "default_choice": 0,
+  "recap": "Tobi confessed the cart loan he owed Gran Mari.",
+  "steps": [
+    {"type": "say", "speaker": "tobi", "emote": "none", "key": "story.t_h6.1", "text": "Come in. Shut the door. Nobody hears the ledger."},
+    {"type": "beat", "sec": 0.6},
+    {"type": "say", "speaker": "tobi", "emote": "none", "key": "story.t_h6.2", "text": "'M.T. — cart.' Eight hundred. With interest I never paid."},
+    {"type": "say", "speaker": "tobi", "emote": "none", "key": "story.t_h6.3", "text": "She lent it to me, years ago. The cart was my future. Then the road overgrew."},
+    {"type": "say", "speaker": "tobi", "emote": "sweat", "key": "story.t_h6.4", "text": "I could have walked it. I couldn't walk past her door. So I... talked. A lot."},
+    {"type": "choice", "options": [
+      {"tag": "Warm", "tone": "warm", "text": "She'd never want you to hide.", "reply": {"speaker": "tobi", "emote": "none", "key": "story.t_h6.5w", "text": "I'll pay it back. Whatever it takes."}, "effects": [{"type": "affinity", "npc": "tobi", "n": 1}]},
+      {"tag": "Playful", "tone": "playful", "text": "Is there a late fee?", "reply": {"speaker": "tobi", "emote": "none", "key": "story.t_h6.5p", "text": "I'll pay it back. Whatever it takes."}, "effects": [{"type": "mood", "npc": "tobi", "n": 1}]},
+      {"tag": "Honest", "tone": "honest", "text": "She wrote it off.", "req_flag": "letter_5", "reply": {"speaker": "tobi", "emote": "question", "key": "story.t_h6.5l5", "text": "...How would you know that?"}, "effects": [{"type": "affinity", "npc": "tobi", "n": 3}, {"type": "set_branch", "value": "forgiven"}]},
+      {"tag": "Honest", "tone": "honest", "text": "Show me the number.", "hide_if_flag": "letter_5", "reply": {"speaker": "tobi", "emote": "none", "key": "story.t_h6.5h", "text": "I'll pay it back. Whatever it costs."}, "effects": [{"type": "affinity", "npc": "tobi", "n": 1}]}
+    ]},
+    {"type": "branch_if_flag", "flag": "letter_5",
+      "then": [
+        {"type": "say", "speaker": "none", "emote": "none", "key": "story.t_h6.6a", "text": "You hand Tobi Gran Mari's Letter 5 receipt from Highgate Gate."},
+        {"type": "say", "speaker": "tobi", "emote": "heart", "key": "story.t_h6.7a", "text": "She won the argument. After all this time. She won."},
+        {"type": "say", "speaker": "none", "emote": "happy", "key": "story.t_h6.8a", "text": "The ledger page glows pale blue and lifts a clear Ledger Shard."}
+      ],
+      "else": [
+        {"type": "say", "speaker": "none", "emote": "none", "key": "story.t_h6.6b", "text": "The ledger page glows faintly, waiting. Maybe Gran left an answer somewhere in Highgate."}
+      ]
+    }
+  ],
+  "on_complete": [
+    {"type": "flag", "id": "tobi_h6"},
+    {"type": "memory", "npc": "tobi", "text": "You helped me with the ledger"},
+    {"type": "if_flag", "flag": "letter_5",
+      "then": [
+        {"type": "give_item", "id": "shard_ledger", "n": 1},
+        {"type": "flag", "id": "shard_ledger"},
+        {"type": "journal_story", "text": "Tobi Heart 6: Letter 5 eased Tobi's debt; received the Ledger Shard."}
+      ],
+      "else": [
+        {"type": "flag", "id": "tobi_h6_coda_pending"},
+        {"type": "journal_story", "text": "Tobi still carries the cart ledger page. Search Highgate Gate for Gran's answer."}
+      ]
+    }
+  ]
+}

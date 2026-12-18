@@ -1,0 +1,30 @@
+{
+  "id": "t_h3",
+  "title": "Rough Draft",
+  "zone": "village_a",
+  "priority": 95,
+  "is_heart": true,
+  "when": {"day_min": 6, "time_min": 1020, "flags": ["met_tobi"], "not_flags": ["tobi_h3"], "min_affinity": {"tobi": 3}},
+  "skippable": true,
+  "default_choice": 0,
+  "recap": "Found Tobi's terrible poem at closing time; he glanced toward the overgrown Highgate road.",
+  "steps": [
+    {"type": "say", "speaker": "none", "emote": "none", "key": "story.t_h3.1", "text": "O barrel, O bin, O ledger of tin, / where does the gold go when the day wears thin?"},
+    {"type": "say", "speaker": "tobi", "emote": "sweat", "key": "story.t_h3.2", "text": "That's an inventory rhyme. A mnemonic. For tin."},
+    {"type": "choice", "options": [
+      {"tag": "Warm", "tone": "warm", "text": "I think it's lovely.", "reply": {"speaker": "tobi", "emote": "none", "key": "story.t_h3.3w", "text": "Mari said my poems had enthusiasm. She never said 'good.'"}, "effects": [{"type": "affinity", "npc": "tobi", "n": 1}]},
+      {"tag": "Playful", "tone": "playful", "text": "Tin and thin? Bold rhyme.", "reply": {"speaker": "tobi", "emote": "none", "key": "story.t_h3.3p", "text": "Mari said my poems had enthusiasm. She never said 'good.'"}, "effects": [{"type": "mood", "npc": "tobi", "n": 1}]},
+      {"tag": "Honest", "tone": "honest", "text": "Rough, but I felt something.", "reply": {"speaker": "tobi", "emote": "none", "key": "story.t_h3.3h", "text": "Mari said my poems had enthusiasm. She never said 'good.'"}, "effects": [{"type": "affinity", "npc": "tobi", "n": 2}]}
+    ]},
+    {"type": "say", "speaker": "tobi", "emote": "none", "key": "story.t_h3.4", "text": "Between you and me and the ledger: I've written a hundred. Eight rhyme."},
+    {"type": "say", "speaker": "tobi", "emote": "question", "key": "story.t_h3.5", "text": "Do you think she'd have liked the cart?"},
+    {"type": "say", "speaker": "tobi", "emote": "sweat", "key": "story.t_h3.6", "text": "Never mind. Market forces."}
+  ],
+  "on_complete": [
+    {"type": "flag", "id": "tobi_h3"},
+    {"type": "perk", "id": "tobi_poem_of_day"},
+    {"type": "affinity", "npc": "tobi", "n": 1},
+    {"type": "memory", "npc": "tobi", "text": "You read my poem"},
+    {"type": "journal_story", "text": "Tobi Heart 3: Tobi writes terrible poetry and keeps thinking about his cart."}
+  ]
+}

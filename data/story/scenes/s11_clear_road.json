@@ -1,0 +1,41 @@
+{
+  "id": "s11_clear_road",
+  "title": "Clearing the Highgate Road",
+  "zone": "village_b",
+  "priority": 90,
+  "when": {"flags": ["cart_repair_started"], "not_flags": ["market_open"]},
+  "skippable": true,
+  "default_choice": 0,
+  "recap": "Cleared the brambles from the Highgate road with Tobi and Mira. Highgate Market is open!",
+  "steps": [
+    {"type": "say", "speaker": "tobi", "emote": "none", "key": "story.s11_clear_road.1", "text": "This road has not had a visitor since the day I sulked."},
+    {"type": "say", "speaker": "mira", "emote": "happy", "key": "story.s11_clear_road.2", "text": "Three of us, two shears, one dignity. Let's go."},
+    {"type": "say", "speaker": "none", "emote": "none", "key": "story.s11_clear_road.3", "text": "Branches fly. Together you lift the fallen log and roll Tobi's cart through."},
+    {"type": "say", "speaker": "tobi", "emote": "heart", "key": "story.s11_clear_road.4", "text": "...There. After all that."},
+    {"type": "choice", "options": [
+      {
+        "tag": "Warm", "tone": "warm", "text": "You did it, Tobi.",
+        "reply": {"speaker": "tobi", "emote": "none", "key": "story.s11_clear_road.5w", "text": "I... Thank you. I'll pay you back. In goods, in gossip, in whatever you like."},
+        "effects": [{"type": "affinity", "npc": "tobi", "n": 1}]
+      },
+      {
+        "tag": "Playful", "tone": "playful", "text": "Now: pricing the road.",
+        "reply": {"speaker": "tobi", "emote": "none", "key": "story.s11_clear_road.5p", "text": "I... Thank you. I'll pay you back. In goods, in gossip, in whatever you like."},
+        "effects": [{"type": "mood", "npc": "tobi", "n": 1}]
+      },
+      {
+        "tag": "Honest", "tone": "honest", "text": "I'm glad you didn't give up.",
+        "reply": {"speaker": "tobi", "emote": "none", "key": "story.s11_clear_road.5h", "text": "I... Thank you. I'll pay you back. In goods, in gossip, in whatever you like."},
+        "effects": [{"type": "affinity", "npc": "tobi", "n": 1}]
+      }
+    ]}
+  ],
+  "on_complete": [
+    {"type": "flag", "id": "cart_repaired"},
+    {"type": "flag", "id": "market_open"},
+    {"type": "flag", "id": "mq01_done"},
+    {"type": "unlock", "id": "market"},
+    {"type": "complete_quest", "id": "MQ01"},
+    {"type": "journal_story", "text": "Cleared the Highgate road with Tobi and Mira. Highgate Market is open!"}
+  ]
+}

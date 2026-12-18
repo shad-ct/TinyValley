@@ -1,0 +1,23 @@
+{
+  "id": "t_h6_coda",
+  "title": "Paid in Full",
+  "zone": "any",
+  "priority": 98,
+  "is_heart": true,
+  "when": {"flags": ["tobi_h6", "tobi_h6_coda_pending", "letter_5"], "not_flags": ["shard_ledger"]},
+  "skippable": true,
+  "recap": "Showed Tobi Letter 5 from Highgate Gate. He received the Ledger Shard.",
+  "steps": [
+    {"type": "say", "speaker": "none", "emote": "none", "key": "story.t_h6_coda.1", "text": "You show Tobi Gran Mari's receipt from the Gatekeeper's Niche."},
+    {"type": "say", "speaker": "tobi", "emote": "question", "key": "story.t_h6_coda.2", "text": "...She wrote the loan off the day I bought it?"},
+    {"type": "beat", "sec": 0.6},
+    {"type": "say", "speaker": "tobi", "emote": "heart", "key": "story.t_h6_coda.3", "text": "She won the argument. After all this time. She won."},
+    {"type": "say", "speaker": "none", "emote": "happy", "key": "story.t_h6_coda.4", "text": "The ledger page glows pale blue and yields the clear Ledger Shard."}
+  ],
+  "on_complete": [
+    {"type": "give_item", "id": "shard_ledger", "n": 1},
+    {"type": "flag", "id": "shard_ledger"},
+    {"type": "clear_flag", "id": "tobi_h6_coda_pending"},
+    {"type": "journal_story", "text": "Showed Tobi Letter 5; received the Ledger Shard."}
+  ]
+}

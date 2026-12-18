@@ -1,0 +1,36 @@
+{
+  "id": "m_h3",
+  "title": "Dawn Shift",
+  "zone": "farm",
+  "priority": 95,
+  "is_heart": true,
+  "when": {"day_min": 6, "time_max": 720, "flags": ["met_mira"], "not_flags": ["mira_h3"], "min_affinity": {"mira": 3}},
+  "skippable": true,
+  "default_choice": 0,
+  "recap": "Rang Gran's tin bell with Mira at dawn; she sat on the porch bench for the first time.",
+  "steps": [
+    {"type": "say", "speaker": "mira", "emote": "sweat", "key": "story.m_h3.1", "text": "Oh! Morning. I'm early. Or late. Hard to say."},
+    {"type": "choice", "options": [
+      {"tag": "Warm", "tone": "warm", "text": "Come have breakfast with me.", "reply": {"speaker": "mira", "emote": "none", "key": "story.m_h3.2w", "text": "...I do look tired. Don't tell Mari. She'd make me take a nap."}, "effects": [{"type": "affinity", "npc": "mira", "n": 1}]},
+      {"tag": "Playful", "tone": "playful", "text": "Charging rent if you slept here.", "reply": {"speaker": "mira", "emote": "none", "key": "story.m_h3.2p", "text": "Haha. Don't tell Mari. She'd say I'd earned a nap and make me take it."}, "effects": [{"type": "mood", "npc": "mira", "n": 1}]},
+      {"tag": "Honest", "tone": "honest", "text": "You look exhausted.", "reply": {"speaker": "mira", "emote": "none", "key": "story.m_h3.2h", "text": "...I do. Don't tell Mari. She'd say I'd earned a nap and make me take it."}, "effects": [{"type": "affinity", "npc": "mira", "n": 1}]}
+    ]},
+    {"type": "say", "speaker": "mira", "emote": "none", "key": "story.m_h3.3", "text": "She'd ring this tin bell when the work was done. Three notes. Nobody's rung it since winter."},
+    {"type": "say", "speaker": "mira", "emote": "sweat", "key": "story.m_h3.4", "text": "If I stop, I'd have to hear that nobody rings it."},
+    {"type": "beat", "sec": 0.6},
+    {"type": "choice", "options": [
+      {"tag": "Warm", "tone": "warm", "text": "Then let's ring it together.", "reply": {"speaker": "mira", "emote": "happy", "key": "story.m_h3.5w", "text": "...Done. For today."}, "effects": []},
+      {"tag": "Playful", "tone": "playful", "text": "I volunteer. Ring, ring.", "reply": {"speaker": "mira", "emote": "happy", "key": "story.m_h3.5p", "text": "...Done. For today."}, "effects": []},
+      {"tag": "Honest", "tone": "honest", "text": "You don't have to be alone.", "reply": {"speaker": "mira", "emote": "happy", "key": "story.m_h3.5h", "text": "...Done. For today."}, "effects": []}
+    ]},
+    {"type": "say", "speaker": "none", "emote": "happy", "key": "story.m_h3.6", "text": "Three clear notes ring across the yard. Mira sits on the porch bench for the first time."},
+    {"type": "say", "speaker": "mira", "emote": "none", "key": "story.m_h3.7", "text": "Huh. The porch looks different from down here."}
+  ],
+  "on_complete": [
+    {"type": "flag", "id": "mira_h3"},
+    {"type": "perk", "id": "bell"},
+    {"type": "affinity", "npc": "mira", "n": 1},
+    {"type": "memory", "npc": "mira", "text": "You rang the bell with me"},
+    {"type": "journal_story", "text": "Mira Heart 3: Rang the porch tin bell together. She can rest when asked now."}
+  ]
+}

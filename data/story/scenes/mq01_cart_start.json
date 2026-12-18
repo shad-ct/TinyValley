@@ -1,0 +1,37 @@
+{
+  "id": "mq01_cart_start",
+  "title": "The Cart in the Back Room",
+  "zone": "village_a",
+  "priority": 85,
+  "when": {"flags": ["woods_open", "tobi_h3"], "not_flags": ["cart_repaired", "mq01_started"]},
+  "skippable": true,
+  "default_choice": 0,
+  "recap": "Tobi's handcart lost a wheel. He needs six wood from the Hushwood to brace the axle.",
+  "steps": [
+    {"type": "say", "speaker": "tobi", "emote": "happy", "key": "story.mq01_cart_start.1", "text": "Behold: my transport division. It has one wheel and three opinions."},
+    {"type": "say", "speaker": "tobi", "emote": "sweat", "key": "story.mq01_cart_start.2", "text": "I was going to repair it before you saw. A bold plan."},
+    {"type": "say", "speaker": "tobi", "emote": "none", "key": "story.mq01_cart_start.3", "text": "Six pieces of wood would brace the axle. No hurry."},
+    {"type": "choice", "options": [
+      {
+        "tag": "Warm", "tone": "warm", "text": "I'll help you fix it.",
+        "reply": {"speaker": "tobi", "emote": "none", "key": "story.mq01_cart_start.4w", "text": "I could have asked sooner. I am practicing."},
+        "effects": [{"type": "memory", "npc": "tobi", "text": "You offered to help with the cart"}]
+      },
+      {
+        "tag": "Playful", "tone": "playful", "text": "Does the wheel have a name?",
+        "reply": {"speaker": "tobi", "emote": "happy", "key": "story.mq01_cart_start.4p", "text": "Barnaby. He's temperamental. I could have asked sooner."},
+        "effects": [{"type": "mood", "npc": "tobi", "n": 1}]
+      },
+      {
+        "tag": "Honest", "tone": "honest", "text": "You could have asked sooner.",
+        "reply": {"speaker": "tobi", "emote": "none", "key": "story.mq01_cart_start.4h", "text": "I could have. I am practicing."},
+        "effects": [{"type": "affinity", "npc": "tobi", "n": 1}]
+      }
+    ]}
+  ],
+  "on_complete": [
+    {"type": "flag", "id": "mq01_started"},
+    {"type": "start_quest", "id": "MQ01"},
+    {"type": "journal_story", "text": "Tobi needs six pieces of wood to mend his cart and reopen the Highgate road."}
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "s06_market_day_1",
+  "title": "Market Day in Pebblebrook",
+  "zone": "village_a",
+  "priority": 70,
+  "when": {"day_min": 7, "flags": ["met_tobi"], "not_flags": ["s06_market_day_1_seen"]},
+  "skippable": true,
+  "recap": "Saw Pebblebrook's lively Market Day: Dill with the post, Hobb's pies, and Granny Pim.",
+  "steps": [
+    {"type": "say", "speaker": "dill", "emote": "sweat", "key": "story.s06_market_day_1.1", "text": "Sorry! Late! You're {player}? Letters! I have letters, somewhere."},
+    {"type": "say", "speaker": "hobb", "emote": "anger", "key": "story.s06_market_day_1.2", "text": "My pies are not 'rustic.' They are 'honest.'"},
+    {"type": "say", "speaker": "pim", "emote": "none", "key": "story.s06_market_day_1.3", "text": "Mari's grandchild. Hm. You've got her chin."},
+    {"type": "say", "speaker": "pim", "emote": "none", "key": "story.s06_market_day_1.4", "text": "Everyone says that. I'm only saying what everyone's thinking, dear."}
+  ],
+  "on_complete": [
+    {"type": "flag", "id": "s06_market_day_1_seen"}
+  ]
+}

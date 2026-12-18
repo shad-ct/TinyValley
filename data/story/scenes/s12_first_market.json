@@ -1,0 +1,20 @@
+{
+  "id": "s12_first_market",
+  "title": "Highgate Market",
+  "zone": "market",
+  "priority": 85,
+  "when": {"flags": ["market_open"], "not_flags": ["met_brindle"]},
+  "skippable": true,
+  "recap": "Arrived at Highgate Market and met Gate Warden Brindle and Tinker Juniper.",
+  "steps": [
+    {"type": "say", "speaker": "brindle", "emote": "none", "key": "story.s12_first_market.1", "text": "Halt. ...Welcome to Highgate. Visitors are permitted. And so it is."},
+    {"type": "say", "speaker": "brindle", "emote": "none", "key": "story.s12_first_market.2", "text": "You are from the valley. We have missed the valley."},
+    {"type": "say", "speaker": "juniper", "emote": "happy", "key": "story.s12_first_market.3", "text": "A new face! Do you know cogs? I've lost one. It's been a day."},
+    {"type": "say", "speaker": "none", "emote": "happy", "key": "story.s12_first_market.4", "text": "The market is loud. Somehow it feels like Pebblebrook's bigger cousin."}
+  ],
+  "on_complete": [
+    {"type": "flag", "id": "met_brindle"},
+    {"type": "flag", "id": "met_juniper"},
+    {"type": "journal_story", "text": "Highgate Market is open again."}
+  ]
+}

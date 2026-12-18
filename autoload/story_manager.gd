@@ -1,0 +1,560 @@
+extends Node
+## Deterministic, data-driven story state, flags, letters, nooks, keepsakes, perks, and scene runner state (08/09/10).
+## Never modified by LLM free chat. All rewards and scene completions are idempotent.
+
+var player_name: String = "Sprout"
+var flags: Dictionary = {}
+var flag_days: Dictionary = {}
+var seen_scenes: Dictionary = {}
+var pending_scenes: Array[String] = []
+var active_scene: Dictionary = {}
+var letters: Array[int] = []
+var nooks: Array[int] = []
+var rumors: Array[int] = []
+var keepsakes: Array[String] = []
+var perks: Array[String] = []
+var granted_rewards: Dictionary = {}
+var tone_counts: Dictionary = {"warm": 0, "playful": 0, "honest": 0}
+var journal_story: Array[String] = []
+var event_counts: Dictionary = {}
+var active_event: String = ""
+var last_event_day: int = 0
+var last_heart_day: int = -10
+var epilogue_focus: String = ""
+var prev_weather: String = "sunny"
+var tomorrow_weather: String = ""
+var pending_reactions: Dictionary = {}
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+	_rng.randomize()
+	reset()
+
+
+func reset() -> void:
+	player_name = "Sprout"
+	flags = GameData.flags_default.duplicate(true)
+	flag_days = {}
+	seen_scenes = {}
+	pending_scenes = []
+	active_scene = {}
+	letters = []
+	nooks = []
+	rumors = []
+	keepsakes = []
+	perks = []
+	granted_rewards = {}
+	tone_counts = {"warm": 0, "playful": 0, "honest": 0}
+	journal_story = []
+	event_counts = {}
+	active_event = ""
+	last_event_day = 0
+	last_heart_day = -10
+	epilogue_focus = ""
+	prev_weather = "sunny"
+	tomorrow_weather = "sunny"
+	pending_reactions = {}
+
+
+func set_player_name(raw_name: String) -> void:
+	var cleaned: String = raw_name.strip_edges().left(12)
+	player_name = cleaned if cleaned != "" else "Sprout"
+
+
+func format_text(text: String) -> String:
+	return text.replace("{player}", player_name)
+
+
+# ---------------------------------------------------------------- flags & perks
+func is_flag_set(flag_id: String) -> bool:
+	return bool(flags.get(flag_id, false))
+
+
+func set_flag(flag_id: String) -> void:
+	if flag_id == "":
+		return
+	var was: bool = is_flag_set(flag_id)
+	flags[flag_id] = true
+	if not flag_days.has(flag_id):
+		flag_days[flag_id] = WorldState.day
+	if not was:
+		EventBus.flag_changed.emit(flag_id, true)
+	if flag_id in ["shard_hearth", "shard_ledger", "shard_riddle"]:
+		recheck_shards()
+
+
+func clear_flag(flag_id: String) -> void:
+	if flag_id == "":
+		return
+	var was: bool = is_flag_set(flag_id)
+	flags[flag_id] = false
+	if was:
+		EventBus.flag_changed.emit(flag_id, false)
+
+
+func days_since_flag(flag_id: String) -> int:
+	if not is_flag_set(flag_id):
+		return -1
+	return WorldState.day - int(flag_days.get(flag_id, WorldState.day))
+
+
+func recheck_shards() -> void:
+	if is_flag_set("shard_hearth") and is_flag_set("shard_ledger") and is_flag_set("shard_riddle"):
+		if not is_flag_set("shards_all"):
+			set_flag("shards_all")
+
+
+func has_perk(perk_id: String) -> bool:
+	return perks.has(perk_id)
+
+
+func unlock_perk(perk_id: String) -> void:
+	if perk_id == "" or perks.has(perk_id):
+		return
+	perks.append(perk_id)
+	set_flag("perk_" + perk_id)
+	EventBus.perk_unlocked.emit(perk_id)
+	EventBus.toast.emit("Unlocked perk: " + perk_id.replace("_", " ").capitalize())
+
+
+func has_keepsake(kid: String) -> bool:
+	return keepsakes.has(kid)
+
+
+func grant_keepsake(kid: String) -> void:
+	if kid == "" or keepsakes.has(kid):
+		return
+	keepsakes.append(kid)
+	EventBus.keepsake_added.emit(kid)
+	var kd: Dictionary = GameData.keepsakes.get(kid, {})
+	EventBus.toast.emit("Keepsake saved: " + str(kd.get("name", kid)))
+	_check_cozy_log_completion()
+
+
+func grant_letter(lid: int) -> void:
+	if lid < 1 or lid > 8:
+		return
+	if not letters.has(lid):
+		letters.append(lid)
+		letters.sort()
+		set_flag("letter_%d" % lid)
+		EventBus.letter_found.emit(lid)
+		var ld: Dictionary = GameData.letters.get(str(lid), {})
+		var linked: String = str(ld.get("linked_npc", ""))
+		if linked != "":
+			queue_reaction(linked, "You found Gran's letter! She wrote for both of us.")
+		EventBus.toast.emit("Letter %d saved to Journal!" % lid)
+		_check_cozy_log_completion()
+
+
+func add_rumor(nook_id: int) -> void:
+	if nook_id < 1 or nook_id > 12 or rumors.has(nook_id):
+		return
+	rumors.append(nook_id)
+	rumors.sort()
+
+
+func has_nook(nook_id: int) -> bool:
+	return nooks.has(nook_id)
+
+
+func discover_nook(nook_id: int) -> bool:
+	if nook_id < 1 or nook_id > 12 or nooks.has(nook_id):
+		return false
+	nooks.append(nook_id)
+	nooks.sort()
+	set_flag("nook_%02d" % nook_id)
+	var nd: Dictionary = get_nook_data(nook_id)
+	var key: String = "nook:%d" % nook_id
+	if not granted_rewards.has(key):
+		granted_rewards[key] = true
+		apply_effects(nd.get("rewards", []), "")
+	var linked: String = str(nd.get("linked_npc", ""))
+	if linked != "":
+		WorldState.change_affinity(linked, 1)
+		queue_reaction(linked, "You found %s! One of Mari's quiet corners." % str(nd.get("name", "a nook")))
+	EventBus.nook_found.emit(nook_id)
+	EventBus.toast.emit("Discovered Nook: " + str(nd.get("name", "")))
+	# Progress milestones (10 section 3.3)
+	if nooks.size() >= 4 and not granted_rewards.has("milestone:nooks_4"):
+		granted_rewards["milestone:nooks_4"] = true
+		grant_keepsake("nosy_neighbor_badge")
+	if nooks.size() >= 8 and not granted_rewards.has("milestone:nooks_8"):
+		granted_rewards["milestone:nooks_8"] = true
+		unlock_perk("nook_map")
+	_check_cozy_log_completion()
+	return true
+
+
+func get_nook_data(nook_id: int) -> Dictionary:
+	for entry in GameData.hidden_places:
+		var d: Dictionary = entry
+		if int(d.get("id", 0)) == nook_id:
+			return d
+	return {}
+
+
+func add_journal_story(text: String) -> void:
+	if text == "" or journal_story.has(text):
+		return
+	journal_story.append(text)
+
+
+func queue_reaction(npc_id: String, text: String) -> void:
+	if npc_id == "" or text == "":
+		return
+	if not pending_reactions.has(npc_id):
+		pending_reactions[npc_id] = text
+
+
+func pop_reaction(npc_id: String) -> String:
+	var r: String = str(pending_reactions.get(npc_id, ""))
+	if r != "":
+		pending_reactions.erase(npc_id)
+	return r
+
+
+func _check_cozy_log_completion() -> void:
+	if granted_rewards.has("milestone:cozy_100"):
+		return
+	if nooks.size() < 12 or letters.size() < 8 or keepsakes.size() < 15:
+		return
+	for i in range(1, 21):
+		if not is_flag_set("sq%02d_done" % i):
+			return
+	for id in GameData.villager_ids():
+		if int(WorldState.npc(id).get("affinity", 0)) < 10:
+			return
+	granted_rewards["milestone:cozy_100"] = true
+	grant_keepsake("tin_bell_charm")
+	add_journal_story("Cozy Log 100%: The valley kept showing up.")
+
+
+# ---------------------------------------------------------------- scenes & idempotent rewards
+func is_scene_seen(scene_id: String) -> bool:
+	return bool(seen_scenes.get(scene_id, false))
+
+
+func queue_scene(scene_id: String) -> void:
+	if scene_id == "" or is_scene_seen(scene_id) or pending_scenes.has(scene_id):
+		return
+	pending_scenes.append(scene_id)
+
+
+func can_trigger_scene(scene_id: String, current_zone: String, companion_id: String = "") -> bool:
+	var sc: Dictionary = GameData.scenes.get(scene_id, {})
+	if sc.is_empty() or is_scene_seen(scene_id):
+		return false
+	var z: String = str(sc.get("zone", "any"))
+	if z != "any" and z != current_zone:
+		return false
+	if bool(sc.get("is_heart", false)) and WorldState.day <= last_heart_day:
+		return false
+	var w: Dictionary = sc.get("when", {})
+	if WorldState.day < int(w.get("day_min", 1)):
+		return false
+	if w.has("time_min") and TimeManager.time_minutes < float(w["time_min"]):
+		return false
+	if w.has("time_max") and TimeManager.time_minutes > float(w["time_max"]):
+		return false
+	if w.has("weather") and WorldState.weather != str(w["weather"]):
+		return false
+	for fl in w.get("flags", []):
+		if not is_flag_set(str(fl)):
+			return false
+	for nfl in w.get("not_flags", []):
+		if is_flag_set(str(nfl)):
+			return false
+	var aff_req: Dictionary = w.get("min_affinity", {})
+	for nid in aff_req.keys():
+		if int(WorldState.npc(str(nid)).get("affinity", 0)) < int(aff_req[nid]):
+			return false
+	if scene_id == "s10_well_found" and companion_id == "":
+		return false
+	if scene_id == "mq01_cart_deliver" and WorldState.count("wood") < 6:
+		return false
+	return true
+
+
+func next_auto_scene(current_zone: String, companion_id: String = "") -> String:
+	var candidates: Array[Dictionary] = []
+	for sid in GameData.scenes.keys():
+		# mq01_cart_deliver and s11_clear_road and s10_well_found trigger from dedicated interactions/markers
+		if str(sid) in ["mq01_cart_deliver", "s11_clear_road", "s10_well_found"]:
+			continue
+		if can_trigger_scene(str(sid), current_zone, companion_id):
+			var sc: Dictionary = GameData.scenes[sid]
+			candidates.append({"id": str(sid), "prio": int(sc.get("priority", 50))})
+	if candidates.is_empty():
+		return ""
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["prio"]) > int(b["prio"]))
+	return str(candidates[0]["id"])
+
+
+func record_tone(tone: String) -> void:
+	if tone_counts.has(tone):
+		tone_counts[tone] = int(tone_counts[tone]) + 1
+
+
+func finish_scene(scene_id: String, skipped: bool = false) -> void:
+	var sc: Dictionary = GameData.scenes.get(scene_id, {})
+	if sc.is_empty():
+		return
+	var reward_key: String = "scene:" + scene_id
+	if not is_scene_seen(scene_id) and not granted_rewards.has(reward_key):
+		granted_rewards[reward_key] = true
+		# If skipped, ensure default choice effects are applied if no choice was recorded yet
+		if skipped:
+			var chosen: Dictionary = active_scene.get("chosen", {})
+			var steps: Array = sc.get("steps", [])
+			for idx in steps.size():
+				var st: Dictionary = steps[idx]
+				if str(st.get("type", "")) == "choice" and not chosen.has(str(idx)):
+					var opts: Array = st.get("options", [])
+					var pick_idx: int = clampi(int(sc.get("default_choice", 0)), 0, maxi(0, opts.size() - 1))
+					if pick_idx < opts.size():
+						var opt: Dictionary = opts[pick_idx]
+						if opt.has("tone"):
+							record_tone(str(opt["tone"]))
+						apply_effects(opt.get("effects", []), "")
+				elif str(st.get("type", "")) == "name_entry" and player_name == "Sprout":
+					set_player_name("Sprout")
+		apply_effects(sc.get("on_complete", []), "")
+	seen_scenes[scene_id] = true
+	pending_scenes.erase(scene_id)
+	if bool(sc.get("is_heart", false)):
+		last_heart_day = WorldState.day
+	var recap: String = str(sc.get("recap", ""))
+	if recap != "":
+		add_journal_story(recap)
+	active_scene = {}
+	EventBus.scene_finished.emit(scene_id, skipped)
+
+
+func apply_effects(effects: Array, unique_key: String = "") -> void:
+	if unique_key != "":
+		if granted_rewards.has(unique_key):
+			return
+		granted_rewards[unique_key] = true
+	for e in effects:
+		var ed: Dictionary = e
+		match str(ed.get("type", "")):
+			"flag":
+				set_flag(str(ed.get("id", "")))
+			"clear_flag":
+				clear_flag(str(ed.get("id", "")))
+			"give_item":
+				WorldState.add_item(str(ed.get("id", "")), int(ed.get("n", 1)))
+			"take_item":
+				WorldState.remove_item(str(ed.get("id", "")), int(ed.get("n", 1)))
+			"gold":
+				WorldState.add_gold(int(ed.get("n", 0)))
+			"give_keepsake", "keepsake":
+				grant_keepsake(str(ed.get("id", "")))
+			"perk":
+				unlock_perk(str(ed.get("id", "")))
+			"letter":
+				grant_letter(int(ed.get("id", 0)))
+			"nook":
+				discover_nook(int(ed.get("id", 0)))
+			"rumor":
+				add_rumor(int(ed.get("nook", 0)))
+			"affinity":
+				WorldState.change_affinity(str(ed.get("npc", "")), int(ed.get("n", 1)))
+			"mood":
+				WorldState.change_mood(str(ed.get("npc", "")), int(ed.get("n", 1)))
+			"all_mood":
+				for id in GameData.villager_ids():
+					WorldState.change_mood(id, int(ed.get("n", 1)))
+			"memory":
+				WorldState.add_memory(str(ed.get("npc", "")), str(ed.get("text", "")))
+			"unlock":
+				set_flag("unlock_" + str(ed.get("id", "")))
+			"start_quest":
+				QuestManager.start_quest(str(ed.get("id", "")))
+			"complete_quest":
+				QuestManager.complete_quest(str(ed.get("id", "")))
+			"journal_story":
+				add_journal_story(str(ed.get("text", "")))
+			"epilogue_focus":
+				epilogue_focus = str(ed.get("value", "mira"))
+			"set_branch":
+				active_scene["branch"] = str(ed.get("value", ""))
+			"if_flag":
+				var cond_flag: String = str(ed.get("flag", ""))
+				if is_flag_set(cond_flag):
+					apply_effects(ed.get("then", []), "")
+				else:
+					apply_effects(ed.get("else", []), "")
+
+
+# ---------------------------------------------------------------- weather & daily events
+func roll_weather_for_day(next_day: int) -> String:
+	prev_weather = WorldState.weather
+	# Scripted weather days (09 section 2.1): Days 5, 12, 15, 20 rainy; 27, 28 sunny.
+	if next_day in [5, 12, 15, 20]:
+		tomorrow_weather = "rainy"
+	elif next_day in [27, 28]:
+		tomorrow_weather = "sunny"
+	else:
+		tomorrow_weather = "rainy" if _rng.randf() < GameData.price("rain_chance", 0.3) else "sunny"
+	return tomorrow_weather
+
+
+func roll_daily_event() -> String:
+	active_event = ""
+	if WorldState.day <= 1 or WorldState.day == last_event_day:
+		return ""
+	for ev in GameData.events:
+		var ed: Dictionary = ev
+		var eid: String = str(ed.get("id", ""))
+		if int(event_counts.get(eid, 0)) >= int(ed.get("max_triggers", 3)):
+			continue
+		if WorldState.day < int(ed.get("day_min", 1)):
+			continue
+		if bool(ed.get("market_day", false)) and WorldState.day % 7 != 0:
+			continue
+		if bool(ed.get("non_festival", false)) and WorldState.day >= 27 and not is_flag_set("festival_done"):
+			continue
+		if bool(ed.get("after_rain", false)) and prev_weather != "rainy":
+			continue
+		var wreq: String = str(ed.get("weather", "any"))
+		if wreq != "any" and WorldState.weather != wreq:
+			continue
+		var ok: bool = true
+		for fl in ed.get("req_flags", []):
+			if not is_flag_set(str(fl)):
+				ok = false
+				break
+		if not ok:
+			continue
+		if ed.has("req_keepsake") and not has_keepsake(str(ed["req_keepsake"])):
+			continue
+		var ma: Dictionary = ed.get("min_affinity", {})
+		for nid in ma.keys():
+			if int(WorldState.npc(str(nid)).get("affinity", 0)) < int(ma[nid]):
+				ok = false
+				break
+		if not ok:
+			continue
+		if _rng.randf() < float(ed.get("odds", 0.1)):
+			active_event = eid
+			event_counts[eid] = int(event_counts.get(eid, 0)) + 1
+			last_event_day = WorldState.day
+			_apply_daily_event_effect(ed)
+			EventBus.event_triggered.emit(eid)
+			return eid
+	return ""
+
+
+func _apply_daily_event_effect(ed: Dictionary) -> void:
+	match str(ed.get("effect", "")):
+		"all_mood_1":
+			for id in GameData.villager_ids():
+				WorldState.change_mood(id, 1)
+		"mailbox_cake":
+			set_flag("mailbox_has_cake")
+		"flash_sale":
+			set_flag("today_flash_sale")
+		"pim_rumor":
+			for entry in GameData.hidden_places:
+				var nid: int = int((entry as Dictionary).get("id", 0))
+				if not has_nook(nid) and not rumors.has(nid):
+					add_rumor(nid)
+					break
+
+
+func tone_summary() -> String:
+	return "Your style: Warm %d / Playful %d / Honest %d" % [
+		int(tone_counts.get("warm", 0)), int(tone_counts.get("playful", 0)), int(tone_counts.get("honest", 0))]
+
+
+# ---------------------------------------------------------------- persistence
+func to_dict() -> Dictionary:
+	var set_flags: Array[String] = []
+	for k in flags.keys():
+		if bool(flags[k]):
+			set_flags.append(str(k))
+	set_flags.sort()
+	return {
+		"player_name": player_name,
+		"flags": set_flags,
+		"flag_days": flag_days.duplicate(),
+		"seen_scenes": seen_scenes.keys(),
+		"pending_scenes": pending_scenes.duplicate(),
+		"active_scene": active_scene.duplicate(true),
+		"letters": letters.duplicate(),
+		"nooks": nooks.duplicate(),
+		"rumors": rumors.duplicate(),
+		"keepsakes": keepsakes.duplicate(),
+		"perks": perks.duplicate(),
+		"granted_rewards": granted_rewards.keys(),
+		"tone_counts": tone_counts.duplicate(),
+		"journal_story": journal_story.duplicate(),
+		"event_counts": event_counts.duplicate(),
+		"active_event": active_event,
+		"last_event_day": last_event_day,
+		"last_heart_day": last_heart_day,
+		"epilogue_focus": epilogue_focus,
+		"prev_weather": prev_weather,
+		"tomorrow_weather": tomorrow_weather,
+		"pending_reactions": pending_reactions.duplicate(),
+	}
+
+
+func from_dict(d: Dictionary) -> void:
+	reset()
+	set_player_name(str(d.get("player_name", "Sprout")))
+	for fl in d.get("flags", []):
+		flags[str(fl)] = true
+	var fd: Dictionary = d.get("flag_days", {})
+	for k in fd.keys():
+		flag_days[str(k)] = int(fd[k])
+	for s in d.get("seen_scenes", []):
+		seen_scenes[str(s)] = true
+	for ps in d.get("pending_scenes", []):
+		pending_scenes.append(str(ps))
+	var act: Variant = d.get("active_scene", {})
+	if act is Dictionary:
+		active_scene = (act as Dictionary).duplicate(true)
+	for lid in d.get("letters", []):
+		var li: int = int(lid)
+		if not letters.has(li):
+			letters.append(li)
+	for nid in d.get("nooks", []):
+		var ni: int = int(nid)
+		if not nooks.has(ni):
+			nooks.append(ni)
+	for rid in d.get("rumors", []):
+		var ri: int = int(rid)
+		if not rumors.has(ri):
+			rumors.append(ri)
+	for kid in d.get("keepsakes", []):
+		var ks: String = str(kid)
+		if not keepsakes.has(ks):
+			keepsakes.append(ks)
+	for pid in d.get("perks", []):
+		var ps2: String = str(pid)
+		if not perks.has(ps2):
+			perks.append(ps2)
+	for rk in d.get("granted_rewards", []):
+		granted_rewards[str(rk)] = true
+	var tc: Dictionary = d.get("tone_counts", {})
+	for tk in tone_counts.keys():
+		tone_counts[tk] = int(tc.get(tk, 0))
+	for jl in d.get("journal_story", []):
+		journal_story.append(str(jl))
+	var ec: Dictionary = d.get("event_counts", {})
+	for ek in ec.keys():
+		event_counts[str(ek)] = int(ec[ek])
+	active_event = str(d.get("active_event", ""))
+	last_event_day = int(d.get("last_event_day", 0))
+	last_heart_day = int(d.get("last_heart_day", -10))
+	epilogue_focus = str(d.get("epilogue_focus", ""))
+	prev_weather = str(d.get("prev_weather", "sunny"))
+	tomorrow_weather = str(d.get("tomorrow_weather", "sunny"))
+	var pr: Dictionary = d.get("pending_reactions", {})
+	for pk in pr.keys():
+		pending_reactions[str(pk)] = str(pr[pk])
+	recheck_shards()

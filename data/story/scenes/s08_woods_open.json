@@ -1,0 +1,39 @@
+{
+  "id": "s08_woods_open",
+  "title": "The Hushwood Gate",
+  "zone": "village_b",
+  "priority": 90,
+  "when": {"day_min": 8, "flags": ["met_wren"], "not_flags": ["woods_open"]},
+  "skippable": true,
+  "default_choice": 0,
+  "recap": "Wren opened the Hushwood gate and gave you her first riddle about the humming water.",
+  "steps": [
+    {"type": "say", "speaker": "wren", "emote": "none", "key": "story.s08_woods_open.1", "text": "The wood is shy. It opens for those who ask."},
+    {"type": "choice", "options": [
+      {
+        "tag": "Warm", "tone": "warm", "text": "Please open. We mean well.",
+        "reply": {"speaker": "wren", "emote": "happy", "key": "story.s08_woods_open.2w", "text": "The vines heard you. Listen."},
+        "effects": [{"type": "affinity", "npc": "wren", "n": 1}]
+      },
+      {
+        "tag": "Playful", "tone": "playful", "text": "Open sesame?",
+        "reply": {"speaker": "wren", "emote": "happy", "key": "story.s08_woods_open.2p", "text": "Bold words for a quiet gate. ...Still, it opens."},
+        "effects": [{"type": "mood", "npc": "wren", "n": 1}]
+      },
+      {
+        "tag": "Honest", "tone": "honest", "text": "I don't know how to ask.",
+        "reply": {"speaker": "wren", "emote": "happy", "key": "story.s08_woods_open.2h", "text": "Not knowing is already polite. Look."},
+        "effects": [{"type": "affinity", "npc": "wren", "n": 1}]
+      }
+    ]},
+    {"type": "say", "speaker": "wren", "emote": "none", "key": "story.s08_woods_open.3", "text": "Walk softly. Pick what you need. Leave what you don't."},
+    {"type": "say", "speaker": "wren", "emote": "none", "key": "story.s08_woods_open.4", "text": "A road that sings when the sun goes low, though it has no throat."},
+    {"type": "say", "speaker": "wren", "emote": "happy", "key": "story.s08_woods_open.5", "text": "Stand where the water hums. That is all. It is a gift. ...mm."}
+  ],
+  "on_complete": [
+    {"type": "flag", "id": "woods_open"},
+    {"type": "unlock", "id": "woods"},
+    {"type": "start_quest", "id": "SQ04"},
+    {"type": "journal_story", "text": "The Hushwood is open. Wren gave a riddle about a humming road at dusk."}
+  ]
+}

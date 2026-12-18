@@ -1,0 +1,38 @@
+{
+  "id": "s07_quill_arrives",
+  "title": "A Polite Stranger",
+  "zone": "village_a",
+  "priority": 80,
+  "when": {"day_min": 7, "time_min": 1020, "flags": ["s06_market_day_1_seen"], "not_flags": ["met_quill"]},
+  "skippable": true,
+  "default_choice": 0,
+  "recap": "A land agent named Quill measured the valley view and left his card.",
+  "steps": [
+    {"type": "say", "speaker": "quill", "emote": "none", "key": "story.s07_quill_arrives.1", "text": "Hm. Pleasant slope. Excellent drainage."},
+    {"type": "say", "speaker": "quill", "emote": "question", "key": "story.s07_quill_arrives.2", "text": "Oh! Forgive me. Quill. Of Quill and Associates."},
+    {"type": "say", "speaker": "quill", "emote": "none", "key": "story.s07_quill_arrives.3", "text": "Fair Offers for Fair Land. You're the owner of Marigold Acre, I believe?"},
+    {"type": "choice", "options": [
+      {
+        "tag": "Warm", "tone": "warm", "text": "I am. It's home, now.",
+        "reply": {"speaker": "quill", "emote": "none", "key": "story.s07_quill_arrives.4w", "text": "Of course. Just admiring. I'll leave my card."},
+        "effects": [{"type": "memory", "npc": "mira", "text": "You said 'home' to a stranger"}]
+      },
+      {
+        "tag": "Playful", "tone": "playful", "text": "Depends how big the sign is.",
+        "reply": {"speaker": "quill", "emote": "none", "key": "story.s07_quill_arrives.4p", "text": "Quite modest, I assure you. I'll leave my card."},
+        "effects": [{"type": "mood", "npc": "tobi", "n": 1}]
+      },
+      {
+        "tag": "Honest", "tone": "honest", "text": "I'm still working that out.",
+        "reply": {"speaker": "quill", "emote": "none", "key": "story.s07_quill_arrives.4h", "text": "Understandable. Just admiring. I'll leave my card."},
+        "effects": []
+      }
+    ]},
+    {"type": "say", "speaker": "mira", "emote": "none", "key": "story.s07_quill_arrives.5", "text": "Mm-hm. Just admiring."},
+    {"type": "say", "speaker": "mira", "emote": "sweat", "key": "story.s07_quill_arrives.6", "text": "I'm sure it's nothing. ...Right. Wheat."}
+  ],
+  "on_complete": [
+    {"type": "flag", "id": "met_quill"},
+    {"type": "journal_story", "text": "A land agent named Quill was measuring the view."}
+  ]
+}

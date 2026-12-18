@@ -43,3 +43,5 @@ signal planted(crop_id: String)
 signal shipped_item(item_id: String, count: int)
 signal prop_interacted(prop_id: String)
 signal visited_marker(marker_id: String)
+signal helpers_changed
+signal helper_action(id: String, kind: String, detail: String)

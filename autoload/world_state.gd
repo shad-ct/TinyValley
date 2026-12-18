@@ -73,6 +73,7 @@ func new_game() -> void:
 		}
 	StoryManager.reset()
 	QuestManager.reset()
+	HelperManager.reset()
 	ZoneManager.reset() if ZoneManager.has_method("reset") else null
 	ZoneManager.visited_zones = {"farm": true}
 	ZoneManager.current_zone = "farm"
@@ -513,7 +514,11 @@ func end_day() -> Dictionary:
 			harvest_ready[crop_id] = int(harvest_ready.get(crop_id, 0)) + 1
 	summary["harvest_ready"] = harvest_ready
 	summary["weather"] = weather
+	var helper_day: Dictionary = HelperManager.on_day_ending()
+	summary["helper_wages"] = int(helper_day.get("wages", 0))
+	summary["helper_purchases"] = int(helper_day.get("purchases", 0))
 	gold += earned + bonus
+	HelperManager.on_day_started(day)
 	StoryManager.roll_daily_event()
 	_emit_all()
 	check_goals()
@@ -610,6 +615,7 @@ func to_dict() -> Dictionary:
 		"story": StoryManager.to_dict(),
 		"quests": QuestManager.to_dict(),
 		"zones": ZoneManager.to_dict(),
+		"helpers": HelperManager.to_dict(),
 	}
 
 
@@ -668,4 +674,8 @@ func from_dict(d: Dictionary) -> void:
 	var z_d: Variant = d.get("zones", {})
 	if z_d is Dictionary and not (z_d as Dictionary).is_empty():
 		ZoneManager.from_dict(z_d as Dictionary)
+	ZoneManager.current_zone = str(player.get("zone", "farm"))
+	var h_d: Variant = d.get("helpers", {})
+	if h_d is Dictionary and not (h_d as Dictionary).is_empty():
+		HelperManager.from_dict(h_d as Dictionary)
 	_emit_all()

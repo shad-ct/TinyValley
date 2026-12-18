@@ -407,6 +407,23 @@ make_char_sheet((226, 212, 192, 255), (122, 68, 42, 255), (236, 194, 162, 255), 
 make_char_sheet((162, 102, 156, 255), (218, 218, 224, 255), (238, 202, 176, 255), "pim", "Granny Pim")
 make_char_sheet((112, 118, 128, 255), (64, 54, 48, 255), (238, 204, 178, 255), "quill", "Land Agent Quill")
 make_char_sheet((98, 76, 148, 255), (46, 38, 66, 255), (228, 190, 166, 255), "sable", "Fortune Teller Sable")
+make_char_sheet((114, 138, 86, 255), (118, 86, 60, 255), (232, 192, 160, 255), "bram", "Hired Helper Bram")
+make_char_sheet((206, 126, 74, 255), (94, 56, 36, 255), (244, 208, 178, 255), "pip", "Hired Helper Pip")
+make_char_sheet((86, 154, 128, 255), (168, 96, 56, 255), (240, 206, 180, 255), "rowan", "Hired Helper Rowan")
+make_char_sheet((92, 112, 162, 255), (64, 52, 74, 255), (236, 198, 172, 255), "tess", "Hired Helper Tess")
+
+# Help Board prop (16x24 CC0 original)
+hb = new_img(16, 24)
+rect(hb, 3, 12, 2, 11, (108, 70, 38, 255))
+rect(hb, 11, 12, 2, 11, (108, 70, 38, 255))
+rect(hb, 1, 3, 14, 11, (148, 98, 54, 255))
+rect(hb, 2, 4, 12, 9, (214, 176, 118, 255))
+rect(hb, 3, 5, 4, 4, (246, 238, 212, 255))
+rect(hb, 9, 6, 4, 3, (238, 226, 194, 255))
+rect(hb, 4, 10, 6, 2, (242, 232, 202, 255))
+px(hb, 4, 5, (190, 72, 64, 255))
+px(hb, 10, 6, (72, 134, 186, 255))
+save_orig(hb, "help_board.png", "Z2-A village", "Seed stall Help Board")
 
 # Write assets/ASSET_USAGE.md
 lines = [

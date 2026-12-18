@@ -286,7 +286,7 @@ func _candidates() -> Array[Vector2i]:
 				all = WorldState.get_plantable()
 	var out: Array[Vector2i] = []
 	for c in all:
-		if not reserved.has(c) or str(reserved[c]) == id:
+		if (not reserved.has(c) or str(reserved[c]) == id) and not HelperManager.is_cell_claimed(c, id):
 			out.append(c)
 	return out
 

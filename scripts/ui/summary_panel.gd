@@ -43,6 +43,10 @@ func show_summary(day: int, s: Dictionary) -> void:
 		lines.append("Mira's Row shared +%d Carrot!" % int(s["mira_row_carrot"]))
 	if str(s.get("mail_gift", "")) != "":
 		lines.append("Mailbox delivery: %s" % str(s["mail_gift"]))
+	if int(s.get("helper_wages", 0)) > 0:
+		lines.append("Helper wages paid: -%dg" % int(s["helper_wages"]))
+	if int(s.get("helper_purchases", 0)) > 0:
+		lines.append("Helper seed purchases: -%dg" % int(s["helper_purchases"]))
 	if str(s.get("weather", "sunny")) == "rainy":
 		lines.append("Today: Rain. Your crops are already watered!")
 	else:

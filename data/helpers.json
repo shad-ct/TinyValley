@@ -1,0 +1,249 @@
+{
+ "max_active": 3,
+ "storage_cap": 99,
+ "shift_start_min": 360,
+ "shift_end_min": 1200,
+ "shop_hours": {
+  "seed_stall": {
+   "name": "Tobi's Seed Stall",
+   "open_min": 360,
+   "close_min": 1080,
+   "zone": "village_a",
+   "flag": "met_tobi"
+  },
+  "highgate_stall": {
+   "name": "Highgate Market Stall",
+   "open_min": 360,
+   "close_min": 1080,
+   "zone": "market",
+   "flag": "market_open"
+  }
+ },
+ "hire_tiers": [
+  {
+   "upfront": 100,
+   "wage": 10
+  },
+  {
+   "upfront": 1000,
+   "wage": 25
+  }
+ ],
+ "roles": {
+  "fieldhand": {
+   "name": "Fieldhand",
+   "summary": "Plants chosen seeds in an assigned bed, then waters dry planted crops.",
+   "work_speed": 1.15,
+   "walk_speed": 52
+  },
+  "runner": {
+   "name": "Runner",
+   "summary": "Buys needed seeds up to a daily gold cap and delivers them to farm stock.",
+   "work_speed": 1.25,
+   "walk_speed": 62
+  }
+ },
+ "plots": {
+  "main_plot": {
+   "name": "Main Farm Plot",
+   "origin": [12, 9],
+   "size": [8, 6],
+   "flag": ""
+  },
+  "north_bed": {
+   "name": "North Bed",
+   "origin": [12, 9],
+   "size": [8, 3],
+   "flag": ""
+  },
+  "south_bed": {
+   "name": "South Bed",
+   "origin": [12, 12],
+   "size": [8, 3],
+   "flag": ""
+  },
+  "mira_row": {
+   "name": "Mira's Row",
+   "origin": [21, 9],
+   "size": [2, 4],
+   "flag": "perk_mira_row"
+  }
+ },
+ "defaults": {
+  "runner": {
+   "shop": "seed_stall",
+   "seed_item": "seed_wheat",
+   "target_stock": 8,
+   "daily_cap": 40
+  },
+  "fieldhand": {
+   "plot": "main_plot",
+   "crop_id": "wheat",
+   "plant_enabled": true,
+   "water_enabled": true,
+   "daily_plant_cap": 0
+  }
+ },
+ "profiles": {
+  "bram": {
+   "id": "bram",
+   "name": "Bram",
+   "default_role": "fieldhand",
+   "sheet": "res://assets/original/chars/bram.png",
+   "persona": "Bram: steady, dry-humored retired carter. Short plain lines.",
+   "voice_cue": "Short, weathered, dry humor; speaks in steady beats.",
+   "backstory": "Drove hay wagons over the ridge before his knees voted for flatter ground.",
+   "likes": ["tea", "straight rows", "morning mist"],
+   "dislikes": ["wasted water", "rushed knots"],
+   "local_knowledge": ["Pebblebrook soil holds damp well after rain.", "Gran Mari always kept a spare bucket by the porch."],
+   "sample_lines": {
+    "greeting": [
+     "Morning. Boots are laced and buckets are upright.",
+     "Afternoon. Soil's holding steady today.",
+     "Evening. Good day when the knees stay quiet.",
+     "Rain saves a trip to the pond. Can't argue with that."
+    ],
+    "chitchat": [
+     "Slow and straight beats fast and crooked.",
+     "A kettle on a cold morning fixes half the weather.",
+     "Good dirt doesn't hurry anybody.",
+     "I've hauled heavier things than a seed sack."
+    ],
+    "work_done": [
+     "Bed's tended. Everything in its proper row.",
+     "Finished the shift without spilling a drop.",
+     "Row's sorted. Ready for whatever's next."
+    ],
+    "deflect": [
+     "Ask me about rows or wagon axles. Beyond that, I'm guessing.",
+     "That's a ridge too far for an old carter.",
+     "Not in my boots' territory, friend."
+    ],
+    "no_gold": [
+     "Pocket's light today. I'll sit by the fence till pay's ready.",
+     "No coin, no fuss. Call me when the till fills up."
+    ]
+   }
+  },
+  "pip": {
+   "id": "pip",
+   "name": "Pip",
+   "default_role": "runner",
+   "sheet": "res://assets/original/chars/pip.png",
+   "persona": "Pip: brisk, cheerful errand runner. Counts paces and coins.",
+   "voice_cue": "Brisk, upbeat, counts paces and coin change out loud.",
+   "backstory": "Grew up running messages between Pebblebrook bakery and the pasture gates.",
+   "likes": ["shiny brass", "apple crates", "clear lists"],
+   "dislikes": ["muddy shortcuts", "lost receipts"],
+   "local_knowledge": ["Tobi's Seed Stall opens at dawn and locks up at six.", "The path from the square to the farm bin is ninety-four paces."],
+   "sample_lines": {
+    "greeting": [
+     "Ready to dash! Ninety-four paces to the stall.",
+     "Hey! Counted the coins twice and checked the list.",
+     "Evening! Feet are warm, satchel's light.",
+     "Rainy path! Good thing my boots have grip."
+    ],
+    "chitchat": [
+     "Two errands before noon makes the afternoon feel twice as long.",
+     "I keep a stub pencil behind my ear just in case.",
+     "Exact change is the prettiest sound in town.",
+     "Give me a target number and a cap and watch me go."
+    ],
+    "work_done": [
+     "Sack delivered! Kept every copper under the cap.",
+     "Back from the stall—counted twice, stored once.",
+     "Errand's checked off the slate!"
+    ],
+    "deflect": [
+     "Whoa, that's off my map! Stick to seeds and errands?",
+     "Not on my slate! Ask me about the stall prices instead.",
+     "Ninety-four paces doesn't reach that far."
+    ],
+    "no_gold": [
+     "Satchel's empty till we have coin for wages and stock!",
+     "Skipping the run—no gold in the tin just now."
+    ]
+   }
+  },
+  "rowan": {
+   "id": "rowan",
+   "name": "Rowan",
+   "default_role": "fieldhand",
+   "sheet": "res://assets/original/chars/rowan.png",
+   "persona": "Rowan: gentle, observant apprentice gardener. Notices leaves and damp.",
+   "voice_cue": "Soft-spoken, observant, notices leaf color and soil dampness.",
+   "backstory": "Studied herb beds in the outer valley before coming to help at Pebblebrook.",
+   "likes": ["chamomile", "soft rain", "neat beds"],
+   "dislikes": ["overwatering", "crowded roots"],
+   "local_knowledge": ["Rain-soaked soil needs no extra can.", "Wheat sprouts lean east toward the morning sun."],
+   "sample_lines": {
+    "greeting": [
+     "Good morning. The leaves look bright with dew.",
+     "Hello there. Soil's warm enough for careful planting.",
+     "Evening. Seedlings settle nicely once the sun dips.",
+     "Listen to that rain—not a drop wasted."
+    ],
+    "chitchat": [
+     "If the soil is already dark and damp, I leave it be.",
+     "Every sprout likes a little breathing room.",
+     "I always check the leaves before reaching for the can.",
+     "Quiet beds grow steady roots."
+    ],
+    "work_done": [
+     "Everything planted and watered where it needed a drink.",
+     "The bed looks calm and well tended.",
+     "Skipped the damp tiles and finished the dry ones."
+    ],
+    "deflect": [
+     "I mostly know soil and leaves, I'm afraid.",
+     "That's outside my garden notebook.",
+     "Let's stick to what's growing in the beds."
+    ],
+    "no_gold": [
+     "I'll rest my hands by the shed until the wage tin is ready.",
+     "Taking a quiet pause today—no coin for wages yet."
+    ]
+   }
+  },
+  "tess": {
+   "id": "tess",
+   "name": "Tess",
+   "default_role": "runner",
+   "sheet": "res://assets/original/chars/tess.png",
+   "persona": "Tess: crisp former market clerk. Practical, lists things in twos.",
+   "voice_cue": "Crisp, practical, organizes thoughts in tidy pairs.",
+   "backstory": "Used to tally crate manifests by the ridge road until she traded ledgers for fresh air.",
+   "likes": ["tidy stock", "twine", "crisp mornings"],
+   "dislikes": ["empty shelves", "sloppy totals"],
+   "local_knowledge": ["Storage holds ninety-nine of a kind—never overbuy.", "Locked shops stay locked; no shortcuts."],
+   "sample_lines": {
+    "greeting": [
+     "Morning. Stock checked, cap noted.",
+     "Afternoon. Two things matter: budget and supply.",
+     "Evening. Till's balanced and boots are dry.",
+     "Rainy day. Good for crops, quiet for stalls."
+    ],
+    "chitchat": [
+     "Rule one: check the bin. Rule two: check the cap.",
+     "I never substitute carrot seeds when you asked for wheat.",
+     "Clean numbers make for a calm farm.",
+     "Keep the target clear and I'll keep the stock steady."
+    ],
+    "work_done": [
+     "Bought the shortfall, logged the copper. Done.",
+     "Stock's topped up and budget's intact.",
+     "Order settled cleanly—no double-spending."
+    ],
+    "deflect": [
+     "Two things I don't trade in: rumors and guesswork.",
+     "Not in my column, friend.",
+     "Stick to stock targets and seed caps with me."
+    ],
+    "no_gold": [
+     "No funds, no order. Better a paused ledger than debt.",
+     "Holding the run until the gold pouch recovers."
+    ]
+   }
+  }
+ }
+}

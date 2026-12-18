@@ -12,6 +12,7 @@ var farm: TVWorldFarm:
 		return current_world as TVWorldFarm
 var player: TVPlayer
 var npcs: Dictionary = {}
+var helper_actors: Dictionary = {}
 var camera: Camera2D
 var modulate_node: CanvasModulate
 var rain: CPUParticles2D
@@ -29,6 +30,7 @@ var goals_panel: TVGoalsPanel
 var journal: TVJournalPanel
 var cutscene: TVCutscenePanel
 var ambient_dialog: TVAmbientDialog
+var help_board: TVHelpBoardPanel
 var summary: TVSummaryPanel
 var settings_panel: TVSettingsPanel
 var credits: TVCreditsPanel
@@ -143,6 +145,7 @@ func mount_zone(zone_id: String) -> void:
 		_apply_zone(zid)
 	for id in npcs.keys():
 		(npcs[id] as TVNPC).sync_from_world_state()
+	_sync_helper_actors()
 
 
 func _build_actors() -> void:
@@ -176,6 +179,41 @@ func _build_actors() -> void:
 		n.setup(id, player)
 		entities.add_child(n)
 		npcs[id] = n
+	_sync_helper_actors()
+
+
+func _sync_helper_actors() -> void:
+	if entities == null:
+		return
+	for hid in helper_actors.keys():
+		if not HelperManager.contracts.has(hid):
+			if bubbles != null:
+				bubbles.unregister(str(hid))
+			var old: TVHelperActor = helper_actors[hid]
+			if is_instance_valid(old):
+				old.queue_free()
+			helper_actors.erase(hid)
+	for hid in HelperManager.contracts.keys():
+		var ha: TVHelperActor
+		if helper_actors.has(hid) and is_instance_valid(helper_actors[hid]):
+			ha = helper_actors[hid]
+		else:
+			ha = TVHelperActor.new()
+			ha.setup(str(hid))
+			entities.add_child(ha)
+			helper_actors[hid] = ha
+			if bubbles != null:
+				bubbles.register(ha)
+		ha.sync_from_manager()
+
+
+func _on_chat_helper_requested(helper_id: String) -> void:
+	var c: Dictionary = HelperManager.get_contract(helper_id)
+	if c.is_empty():
+		return
+	var prof: Dictionary = GameData.helper_profile(helper_id)
+	var st: Dictionary = c.get("state", {})
+	EventBus.toast.emit("%s: %s" % [str(prof.get("name", helper_id)), str(st.get("status_reason", "Ready"))])
 
 
 func _build_ui() -> void:
@@ -205,6 +243,8 @@ func _build_ui() -> void:
 	ui_root.add_child(chat)
 	ambient_dialog = TVAmbientDialog.new()
 	ui_root.add_child(ambient_dialog)
+	help_board = TVHelpBoardPanel.new()
+	ui_root.add_child(help_board)
 	shop = TVShopPanel.new()
 	ui_root.add_child(shop)
 	bag = TVBagPanel.new()
@@ -262,6 +302,8 @@ func _connect_signals() -> void:
 	EventBus.goal_completed.connect(_on_goal)
 	EventBus.all_goals_completed.connect(_on_all_goals)
 	EventBus.settings_changed.connect(_on_settings_changed)
+	EventBus.helpers_changed.connect(_sync_helper_actors)
+	help_board.chat_helper_requested.connect(_on_chat_helper_requested)
 	summary.closed.connect(_on_summary_closed)
 	message.choice.connect(_on_message_choice)
 
@@ -312,6 +354,7 @@ func _start_game(from_save: bool) -> void:
 		else:
 			n.reset_for_new_day()
 		n.sync_from_world_state()
+	_sync_helper_actors()
 	tool_index = -1
 	_select_tool(int(WorldState.player.get("tool", 0)))
 	menu.visible = false
@@ -349,6 +392,7 @@ func _on_day_ended(day: int, s: Dictionary) -> void:
 		var n: TVNPC = npcs[id]
 		n.reset_for_new_day(true)
 		n.write_state()
+	_sync_helper_actors()
 	mount_zone("farm")
 	var start: Dictionary = WorldState.markers.get("player_start", {})
 	if not start.is_empty():
@@ -583,6 +627,12 @@ func _interact() -> void:
 		player.face_towards(n.global_position)
 		ambient_dialog.open_npc(n as TVAmbientNPC)
 		return
+	if n is TVHelperActor:
+		var ha: TVHelperActor = n as TVHelperActor
+		player.face_towards(ha.global_position)
+		ha.face_player(player.global_position)
+		_on_chat_helper_requested(ha.id)
+		return
 	var it: TVInteractable = n as TVInteractable
 	match it.kind:
 		"sleep":
@@ -598,6 +648,11 @@ func _interact() -> void:
 				EventBus.toast.emit("Nothing to ship. Harvest crops first.")
 		"shop":
 			shop.open()
+		"help_board":
+			if HelperManager.is_unlocked():
+				help_board.open()
+			else:
+				EventBus.toast.emit(HelperManager.unlock_reason())
 		"portal", "door":
 			_handle_portal(it)
 		"bell":
@@ -945,7 +1000,7 @@ func _notification(what: int) -> void:
 
 ## Android back button: close the top-most panel, else open Settings.
 func _on_back() -> void:
-	for p in [debug_panel, credits, settings_panel, shop, bag, goals_panel, journal, ambient_dialog, message]:
+	for p in [debug_panel, credits, settings_panel, help_board, shop, bag, goals_panel, journal, ambient_dialog, message]:
 		var mp: TVModalPanel = p
 		if mp.visible:
 			mp.close()

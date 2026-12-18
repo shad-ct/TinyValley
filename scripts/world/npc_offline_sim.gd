@@ -19,6 +19,7 @@ func _process(delta: float) -> void:
 
 
 func step_all(dt: float) -> void:
+	HelperManager.step_offzone(dt)
 	var cur_zone: String = ZoneManager.current_zone
 	for id in GameData.villager_ids():
 		var st: Dictionary = WorldState.npc(id)
@@ -51,18 +52,22 @@ func _step_farm_task(id: String, st: Dictionary, task: String, dt: float) -> voi
 	var acted: bool = false
 	match task:
 		"WATER_CROPS":
-			var dry: Array[Vector2i] = WorldState.get_dry_planted()
-			if not dry.is_empty():
-				acted = WorldState.water(dry[0])
+			for c in WorldState.get_dry_planted():
+				if not HelperManager.is_cell_claimed(c, id):
+					acted = WorldState.water(c)
+					break
 		"HARVEST_CROPS":
-			var ripe: Array[Vector2i] = WorldState.get_ripe()
-			if not ripe.is_empty():
-				acted = WorldState.harvest(ripe[0]) != ""
+			for c in WorldState.get_ripe():
+				if not HelperManager.is_cell_claimed(c, id):
+					acted = WorldState.harvest(c) != ""
+					break
 		"PLANT_SEEDS":
-			var plantable: Array[Vector2i] = WorldState.get_plantable()
 			var sid: String = WorldState.seed_to_plant()
-			if not plantable.is_empty() and sid != "":
-				acted = WorldState.plant(plantable[0], sid)
+			if sid != "":
+				for c in WorldState.get_plantable():
+					if not HelperManager.is_cell_claimed(c, id):
+						acted = WorldState.plant(c, sid)
+						break
 	if not acted:
 		st["task"] = "NONE"
 		WorldState.change_affinity(id, int(GameData.price("affinity_task_done", 1)))

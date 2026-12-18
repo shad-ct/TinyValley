@@ -10,7 +10,7 @@ var vr: Rect2 = Rect2()
 func steps() -> Array:
 	return [["t_data", 8000], ["t_boot", 10000], ["t_menu_layout", 8000], ["t_hud_layout", 10000],
 		["t_farming", 15000], ["t_panels_layout", 15000], ["t_economy", 10000], ["t_save", 10000],
-		["t_validator", 10000], ["t_story_foundation", 12000], ["t_early_slice", 20000], ["t_full_story_and_world", 25000], ["t_npcs", 45000], ["t_portal", 12000]]
+		["t_validator", 10000], ["t_story_foundation", 12000], ["t_early_slice", 20000], ["t_full_story_and_world", 25000], ["t_npcs", 45000], ["t_helpers", 25000], ["t_portal", 12000]]
 
 
 func ok(cond: bool, what: String, detail: String = "") -> void:
@@ -683,6 +683,159 @@ func t_npcs() -> void:
 	await wait(2)
 	ok(not TimeManager.is_paused() and InputRouter.enabled and main.hud.visible, "closing chat resumes time, walking and the HUD")
 	main._story_t = 0.1
+	step_finished = true
+
+
+func t_helpers() -> void:
+	# Checkpoint 1: Help Board unlock, hiring terms/confirm, Runner & Fieldhand routines,
+	# wage/budget safeguards, rain/collision/zone travel/save-reload/sleep persistence.
+	WorldState.new_game()
+	main.farm.refresh_all()
+	TimeManager.time_minutes = 480.0
+	StoryManager.set_flag("intro_done")
+	StoryManager.set_flag("tin_opened")
+	StoryManager.set_flag("met_mira")
+	StoryManager.set_flag("unlock_village_a")
+	main._travel_to("village_a", "seed_stall")
+	await wait(2)
+	ok(not HelperManager.is_unlocked(), "Help Board locked before first harvest and Tobi intro")
+	WorldState.stats["harvested"] = 1
+	ok(not HelperManager.is_unlocked(), "Help Board still locked before Tobi's shop intro")
+	StoryManager.set_flag("met_tobi")
+	ok(HelperManager.is_unlocked(), "Help Board unlocks after first harvest and Tobi's shop intro")
+
+	# Insufficient funds & cancelled confirmation change nothing
+	WorldState.gold = 50
+	main.help_board.open()
+	await wait(2)
+	var hrc: Rect2 = (main.help_board.content.get_parent() as Control).get_global_rect()
+	ok(_inside(hrc) and _centered(hrc), "Help Board panel fits and centers on screen", str(hrc))
+	main.help_board.select_candidate("pip")
+	main.help_board.select_role("runner")
+	main.help_board.begin_hire_confirm()
+	var bad_hire: Dictionary = main.help_board.confirm_hire()
+	ok(not bool(bad_hire.get("ok", false)) and WorldState.gold == 50 and HelperManager.active_count() == 0, "insufficient funds refuses hire with zero gold/roster change")
+	WorldState.gold = 300
+	main.help_board.begin_hire_confirm()
+	main.help_board.cancel_confirm()
+	ok(WorldState.gold == 300 and HelperManager.active_count() == 0, "cancelling hire confirmation charges nothing")
+
+	# Confirm first hire (100g upfront, 10g/day): Runner keeping 8 wheat seeds, max 40g/day
+	main.help_board.select_candidate("pip")
+	main.help_board.select_role("runner")
+	main.help_board._draft_order = {"shop": "seed_stall", "seed_item": "seed_wheat", "target_stock": 8, "daily_cap": 40}
+	main.help_board.begin_hire_confirm()
+	var hire1: Dictionary = main.help_board.confirm_hire()
+	ok(bool(hire1.get("ok", false)) and WorldState.gold == 200 and HelperManager.active_count() == 1, "first confirmed hire charges 100g and adds Pip")
+	var terms2: Dictionary = HelperManager.next_hire_terms()
+	ok(int(terms2["upfront"]) == 1000 and int(terms2["wage"]) == 25, "second hire terms are 1000g upfront and 25g/day")
+	main.help_board.close()
+	await wait(1)
+
+	# Runner buys shortfall under 40g cap (seed_wheat=10g -> buys 4, spends 40g + 10g wage = 50g -> 150g left)
+	WorldState.inventory.erase("seed_wheat")
+	main._travel_to("woods", "spawn_default")
+	await wait(2)
+	for _i in 3:
+		ZoneManager.offline_sim.step_all(1.5)
+	ok(WorldState.count("seed_wheat") == 4 and WorldState.gold == 150, "Runner obeys 40g daily cap and pays 10g wage once", "seeds=%d gold=%d" % [WorldState.count("seed_wheat"), WorldState.gold])
+	# Second tick on same day must NOT spend past 40g cap or charge second wage
+	ZoneManager.offline_sim.step_all(2.0)
+	ok(WorldState.count("seed_wheat") == 4 and WorldState.gold == 150, "Runner stops at daily cap and never double-charges wage")
+
+	# Locked shop & closed shop safeguards
+	WorldState.gold = 2000
+	var hire_tess: Dictionary = HelperManager.hire_helper("tess", "runner", {"shop": "highgate_stall", "seed_item": "seed_golden_pumpkin", "target_stock": 2, "daily_cap": 200})
+	ok(bool(hire_tess.get("ok", false)) and WorldState.gold == 1000, "second hire charges 1000g upfront")
+	var locked_plan: Dictionary = HelperManager.plan_runner("tess")
+	ok(not bool(locked_plan.get("ok", false)) and str(locked_plan.get("status", "")) == "blocked", "Runner refuses to buy from locked Highgate Market")
+	TimeManager.time_minutes = 1140.0 # 19:00, after stall close (1080)
+	var closed_plan: Dictionary = HelperManager.plan_runner("pip")
+	ok(not bool(closed_plan.get("ok", false)) and str(closed_plan.get("status", "")) == "waiting", "Runner skips closed shop after hours")
+
+	# End contract with Tess cleanly, then hire Bram as Fieldhand on north_bed
+	ok(HelperManager.end_contract("tess") and HelperManager.active_count() == 1, "ending contract removes helper without penalty")
+	TimeManager.time_minutes = 480.0
+	WorldState.gold = 1200
+	var hire_bram: Dictionary = HelperManager.hire_helper("bram", "fieldhand", {"plot": "north_bed", "crop_id": "wheat", "plant_enabled": true, "water_enabled": true})
+	ok(bool(hire_bram.get("ok", false)) and WorldState.gold == 200, "Fieldhand Bram hired on north_bed")
+
+	# Prepare 2 tilled cells in north_bed and 1 in south_bed (outside north_bed)
+	var n1: Vector2i = Vector2i(12, 9)
+	var n2: Vector2i = Vector2i(13, 9)
+	var s1: Vector2i = Vector2i(12, 12)
+	WorldState.till(n1)
+	WorldState.till(n2)
+	WorldState.till(s1)
+	# Also plant & water n2 manually to simulate rain/already-watered crop: Fieldhand must NOT overwrite or re-water n2
+	WorldState.add_item("seed_carrot", 1)
+	WorldState.plant(n2, "carrot")
+	WorldState.water(n2)
+	# Run off-zone simulation: Bram plants n1 with wheat and waters n1 (only 1 wage of 25g charged), leaves s1 untouched
+	for _i in 6:
+		ZoneManager.offline_sim.step_all(1.5)
+	ok(str(WorldState.crop_at(n1).get("crop_id", "")) == "wheat" and bool(WorldState.crop_at(n1).get("watered_today", false)), "Fieldhand plants wheat and waters it in assigned north_bed")
+	ok(str(WorldState.crop_at(n2).get("crop_id", "")) == "carrot", "Fieldhand does not overwrite existing crop in n2")
+	ok(not WorldState.has_crop(s1), "Fieldhand respects north_bed boundary and leaves south_bed untouched")
+	ok(HelperManager.today_wages == 35 and HelperManager.today_purchases == 40, "wages (10+25=35g) and buying expenses (40g) tracked separately", "wages=%d buy=%d" % [HelperManager.today_wages, HelperManager.today_purchases])
+
+	# Save/reload & sleep preserve contracts, standing orders, no duplicate charge, and day summary separates expenses
+	SaveManager.game_active = true
+	ok(SaveManager.save_game(), "saves active helper contracts and ledgers")
+	var pre_gold: int = WorldState.gold
+	var pre_seeds: int = WorldState.count("seed_wheat")
+	HelperManager.reset()
+	ok(SaveManager.load_game() and HelperManager.active_count() == 2 and WorldState.gold == pre_gold and WorldState.count("seed_wheat") == pre_seeds, "reload restores helper contracts without duplicate work or spend")
+	# Extra sim tick after reload on same day must NOT charge Bram a second 25g wage
+	WorldState.till(Vector2i(14, 9))
+	for _i in 4:
+		ZoneManager.offline_sim.step_all(1.5)
+	ok(WorldState.has_crop(Vector2i(14, 9)) and HelperManager.today_wages == 35, "same-day work after reload never double-charges daily wage")
+
+	# Sleep: day summary shows separated wages and seed purchases; standing orders resume at dawn
+	TimeManager.sleep_now()
+	await wait(2)
+	ok(main.summary._body.text.contains("Helper wages paid: -35g") and main.summary._body.text.contains("Helper seed purchases: -40g"), "Day Complete separates wages and seed buying expenses", main.summary._body.text)
+	main.summary.close()
+	await wait(1)
+
+	# Pause Pip and test no-money rest on Bram
+	HelperManager.set_paused("pip", true)
+	var g_paused: int = WorldState.gold
+	WorldState.gold = 5 # less than Bram's 25g wage
+	WorldState.till(Vector2i(15, 9))
+	main._travel_to("woods", "spawn_default")
+	await wait(1)
+	for _i in 4:
+		ZoneManager.offline_sim.step_all(1.5)
+	ok(WorldState.gold == 5 and not WorldState.has_crop(Vector2i(15, 9)), "low gold causes no work and no debt/partial charge")
+	ok(str((HelperManager.get_contract("pip").get("state", {}) as Dictionary).get("status", "")) == "paused", "paused helper stays paused without charging wage")
+	ok(HelperManager.active_count() == 2, "low gold does not dismiss helper")
+
+	# Restore gold and verify Pip buys +4 under 40g cap (2->6) and Bram plants (15,9) leaving 5 seeds
+	WorldState.gold = 500
+	HelperManager.set_paused("pip", false)
+	for _i in 4:
+		ZoneManager.offline_sim.step_all(1.5)
+	ok(WorldState.has_crop(Vector2i(15, 9)) and WorldState.count("seed_wheat") == 5 and HelperManager.today_wages == 35 and HelperManager.today_purchases == 40,
+		"Pip buys +4 (2->6) and Bram plants (15,9) leaving 5 seeds with separate wage/purchase totals", "seeds=%d wages=%d buy=%d" % [WorldState.count("seed_wheat"), HelperManager.today_wages, HelperManager.today_purchases])
+	# Two Fieldhands targeting the same plot must not double-plant or double-spend seeds
+	WorldState.gold = 2000
+	HelperManager.hire_helper("rowan", "fieldhand", {"plot": "north_bed", "crop_id": "wheat", "plant_enabled": true, "water_enabled": true})
+	var single_cell: Vector2i = Vector2i(16, 9)
+	WorldState.till(single_cell)
+	var seeds_before_two: int = WorldState.count("seed_wheat")
+	for _i in 3:
+		ZoneManager.offline_sim.step_all(1.5)
+	ok(WorldState.has_crop(single_cell) and WorldState.count("seed_wheat") == seeds_before_two - 1, "two Fieldhands on same plot plant the cell once without double-spending seeds")
+	# Two Runners targeting the same seed stock must not overshoot target_stock
+	HelperManager.hire_helper("tess", "runner", {"shop": "seed_stall", "seed_item": "seed_wheat", "target_stock": 8, "daily_cap": 100})
+	for _i in 3:
+		ZoneManager.offline_sim.step_all(1.5)
+	ok(WorldState.count("seed_wheat") <= 8, "two Runners targeting same stock never overshoot target_stock", "seeds=%d" % WorldState.count("seed_wheat"))
+	# Clean up helper test state for following tests
+	HelperManager.reset()
+	main._sync_helper_actors()
 	step_finished = true
 
 

@@ -20,6 +20,7 @@ var events: Array = []
 var quests: Array = []
 var ambient: Dictionary = {}
 var scenes: Dictionary = {}
+var helpers_cfg: Dictionary = {}
 
 var _last_pick: Dictionary = {}
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -41,6 +42,7 @@ func _ready() -> void:
 	letters = _load_dict("res://data/story/letters.json")
 	keepsakes = _load_dict("res://data/story/keepsakes.json")
 	ambient = _load_dict("res://data/story/ambient.json")
+	helpers_cfg = _load_dict("res://data/helpers.json")
 	var g: Variant = _load_json("res://data/goals.json")
 	if g is Array:
 		goals = g
@@ -101,6 +103,23 @@ func villager(id: String) -> Dictionary:
 func villager_ids() -> Array[String]:
 	var out: Array[String] = []
 	for k in villagers.keys():
+		out.append(str(k))
+	return out
+
+
+func helper_profiles() -> Dictionary:
+	var p: Variant = helpers_cfg.get("profiles", {})
+	return p if p is Dictionary else {}
+
+
+func helper_profile(id: String) -> Dictionary:
+	var p: Variant = helper_profiles().get(id, {})
+	return p if p is Dictionary else {}
+
+
+func helper_ids() -> Array[String]:
+	var out: Array[String] = []
+	for k in helper_profiles().keys():
 		out.append(str(k))
 	return out
 

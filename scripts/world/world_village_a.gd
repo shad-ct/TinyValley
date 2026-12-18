@@ -74,6 +74,10 @@ func _place_props() -> void:
 	marker("stall", Vector2(200, 258))
 	marker("seed_stall", Vector2(200, 258))
 
+	prop(TVArt.tex("res://assets/original/help_board.png"), Vector2(258, 238), Vector2(14, 8))
+	interactable("help_board", "Help Board", Vector2(258, 248), 26)
+	marker("help_board", Vector2(258, 258))
+
 	# Nook 11: Under the Seed Stall loose plank
 	glint_prop(Vector2(226, 244))
 	interactable("nook", "Loose Plank", Vector2(226, 244), 22, "", "", "seed_stall_under", 11)

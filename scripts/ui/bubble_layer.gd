@@ -19,8 +19,14 @@ func _ready() -> void:
 	EventBus.float_text.connect(_on_float)
 
 
-func register(npc: TVNPC) -> void:
-	npcs[npc.id] = npc
+func register(npc: Node2D) -> void:
+	if npc == null:
+		return
+	var nid: String = str(npc.get("id"))
+	if nid == "" or _bubbles.has(nid):
+		npcs[nid] = npc
+		return
+	npcs[nid] = npc
 	var b: PanelContainer = PanelContainer.new()
 	b.add_theme_stylebox_override("panel", TVUITheme.box(Color(1, 0.98, 0.92, 0.96), 12, TVUITheme.BROWN_SOFT, 2, 10))
 	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -30,7 +36,7 @@ func register(npc: TVNPC) -> void:
 	b.add_child(l)
 	b.visible = false
 	add_child(b)
-	_bubbles[npc.id] = {"panel": b, "label": l, "time": 0.0, "thinking": false, "t": 0.0}
+	_bubbles[nid] = {"panel": b, "label": l, "time": 0.0, "thinking": false, "t": 0.0}
 	var e: Control = Control.new()
 	e.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var icon: TextureRect = TextureRect.new()
@@ -45,7 +51,23 @@ func register(npc: TVNPC) -> void:
 	e.add_child(el)
 	e.visible = false
 	add_child(e)
-	_emotes[npc.id] = {"root": e, "icon": icon, "label": el, "time": 0.0}
+	_emotes[nid] = {"root": e, "icon": icon, "label": el, "time": 0.0}
+
+
+func unregister(id: String) -> void:
+	npcs.erase(id)
+	if _bubbles.has(id):
+		var d: Dictionary = _bubbles[id]
+		var p: Node = d.get("panel") as Node
+		if p != null and is_instance_valid(p):
+			p.queue_free()
+		_bubbles.erase(id)
+	if _emotes.has(id):
+		var e: Dictionary = _emotes[id]
+		var r: Node = e.get("root") as Node
+		if r != null and is_instance_valid(r):
+			r.queue_free()
+		_emotes.erase(id)
 
 
 func _on_said(id: String, text: String, emote: String) -> void:
@@ -112,12 +134,18 @@ func _on_float(world_pos: Vector2, text: String, color: Color) -> void:
 
 func _process(delta: float) -> void:
 	for id in _bubbles.keys():
-		var npc: TVNPC = npcs[id]
+		var raw: Variant = npcs.get(id)
 		var d: Dictionary = _bubbles[id]
 		var p: PanelContainer = d["panel"]
 		var e: Dictionary = _emotes[id]
 		var er: Control = e["root"]
-		var on_screen: bool = npc.is_visible_in_tree() and npc.sprite.visible
+		if raw == null or not is_instance_valid(raw):
+			p.visible = false
+			er.visible = false
+			continue
+		var npc: Node2D = raw as Node2D
+		var spr: CanvasItem = npc.get("sprite") as CanvasItem
+		var on_screen: bool = npc.is_visible_in_tree() and (spr == null or spr.visible)
 		var head: Vector2 = npc.get_global_transform_with_canvas() * Vector2(0, -28)
 		if on_screen:
 			on_screen = Rect2(Vector2(-200, -200), size + Vector2(400, 400)).has_point(head)

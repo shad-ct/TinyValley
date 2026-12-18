@@ -105,6 +105,8 @@ func migrate(d: Dictionary) -> Dictionary:
 		if not d.has("zones"):
 			d["zones"] = {"visited": ["farm"]}
 		d["version"] = 2
+	if not d.has("helpers"):
+		d["helpers"] = {}
 	return d
 
 

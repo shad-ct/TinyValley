@@ -248,8 +248,8 @@ func close() -> void:
 		return
 	var id: String = _helper_id if _helper_id != "" else npc.id
 	if _helper_req_id >= 0:
-		LLMBridge.cancel_for(_helper_id)
 		_helper_req_id = -1
+		LLMBridge.cancel_for(_helper_id)
 	if npc != null:
 		if npc.brain.replied.is_connected(_on_replied):
 			npc.brain.replied.disconnect(_on_replied)

@@ -37,10 +37,13 @@ func _ready() -> void:
 
 func _on_chat_opened(_id: String) -> void:
 	_chat_open = true
+	if Settings.b("ai_enabled") and ModelManager.engine_available() and ModelManager.state == ModelManager.State.READY:
+		ModelManager.load_model()
 
 
-func _on_chat_closed(_id: String) -> void:
+func _on_chat_closed(id: String) -> void:
 	_chat_open = false
+	cancel_for(id)
 
 
 func _on_model_state(_s: int) -> void:
@@ -110,12 +113,17 @@ func cancel_for(npc_id: String) -> void:
 		if str(q["npc"]) != npc_id:
 			kept.append(q)
 	_queue = kept
+	if not _current.is_empty() and str(_current["npc"]) == npc_id:
+		_abort_current("cancelled")
 
 
 func _process(_delta: float) -> void:
 	_update_health()
 	if _current.is_empty():
 		if not _queue.is_empty():
+			# A cancelled native decode may need one more tick to release the context.
+			if ModelManager.state == ModelManager.State.LOADED and ModelManager.adapter != null and ModelManager.adapter.is_busy():
+				return
 			_start(_queue.pop_front())
 		return
 	var elapsed: float = float(Time.get_ticks_msec() - int(_current["t0"])) / 1000.0
@@ -171,11 +179,28 @@ func _finish(text: String) -> void:
 	_timeouts_in_row = 0
 	var secs: float = float(Time.get_ticks_msec() - int(req["t0"])) / 1000.0
 	ModelManager.record_speed(float(text.length()) / 4.0, secs)
-	var d: Dictionary = IntentValidator.parse_llm_text(text)
+	var native_dialogue: bool = int(req["backend"]) == Backend.A and int(req["priority"]) == PRIORITY_HIGH
+	var d: Dictionary = _native_dialogue(text, str(req["text"])) if native_dialogue else IntentValidator.parse_llm_text(text)
 	if not d.is_empty():
 		d["_player_text"] = str(req["text"])
 	Log.i("llm", "%s reply in %.2fs json=%s" % [str(req["npc"]), secs, str(not d.is_empty())])
 	response_ready.emit(str(req["npc"]), int(req["id"]), d)
+
+
+## Native player-facing text has no authority to schedule or mutate anything.
+func _native_dialogue(text: String, player_text: String = "") -> Dictionary:
+	var line: String = text.strip_edges()
+	var thought_end: int = line.rfind("</think>")
+	if thought_end >= 0:
+		line = line.substr(thought_end + 8).strip_edges()
+	if line.begins_with("{") or line.begins_with("```"):
+		line = str(IntentValidator.parse_llm_text(line).get("reply", ""))
+	if line.contains("<think") or line.contains("<|") or line.contains("{") or line.contains("}"):
+		return {}
+	line = IntentValidator.clean_reply(line)
+	if line.is_empty() or line.to_lower() == IntentValidator.clean_reply(player_text).to_lower() or not IntentValidator.is_safe(line) or IntentValidator.has_spoiler_or_banned(line):
+		return {}
+	return {"reply": line, "action": "NONE"}
 
 
 func _on_timeout() -> void:
@@ -267,14 +292,16 @@ func _wrap(system: String, user: String) -> String:
 func build_chat_prompt(npc_id: String, player_text: String, chat_only: bool = false) -> String:
 	var hp: Dictionary = GameData.helper_profile(npc_id)
 	var persona: String = str(hp.get("persona", "")) if not hp.is_empty() else str(GameData.villager(npc_id).get("persona", "a villager."))
-	var system: String = "You are %s Reply in character as JSON only: {\"reply\":\"...\",\"action\":\"NONE\",\"target\":\"\",\"mood_delta\":0,\"emote\":\"none\"}. Keep reply under 80 characters. Never invent work or reveal secrets.\n" % persona
+	var system: String = "You are %s Reply in first person as JSON only: {\"reply\":\"...\"}. Keep reply under 80 characters. Never invent work or reveal secrets.\n" % persona
+	if backend() == Backend.A:
+		system = "You are %s Answer the player directly in one short first-person sentence. Do not repeat the question, use labels, promise to do work, or reveal secrets.\n" % persona
 	var kl: String = _knowledge_line(npc_id)
 	system += _state_line(npc_id) + "\n" + (kl + "\n" if kl != "" else "") + _memory_line(npc_id) + "\n"
-	if chat_only or not hp.is_empty():
-		system += "Allowed actions: NONE"
+	if backend() == Backend.A or chat_only or not hp.is_empty():
+		system += "You are talking only; you are not doing a task."
 	else:
 		system += "Allowed actions: WATER_CROPS, HARVEST_CROPS, PLANT_SEEDS, FOLLOW_PLAYER, GO_TO, WANDER, SLEEP, NONE"
-	return _wrap(system, "Player: " + _clean_player_text(player_text))
+	return _wrap(system, _clean_player_text(player_text) if backend() == Backend.A else "Player: " + _clean_player_text(player_text))
 
 
 func build_idle_prompt(npc_id: String) -> String:

@@ -16,6 +16,7 @@ var done_bytes: int = 0
 var total_bytes: int = 0
 var _thread: Thread = null
 var _cancel: bool = false
+var _discard_load: bool = false
 var _tps_baseline: float = 0.0
 var _tps_avg: float = 0.0
 var _hot_until_ms: int = 0
@@ -350,9 +351,14 @@ func load_model() -> void:
 		fail_reason = "AI engine not included in this build"
 		return
 	_set_state(State.LOADING)
+	_discard_load = false
 	adapter = TVLlamaAdapter.new()
 	_thread = Thread.new()
-	_thread.start(_load_worker.bind(ProjectSettings.globalize_path(model_path())))
+	if _thread.start(_load_worker.bind(ProjectSettings.globalize_path(model_path()))) != OK:
+		_thread = null
+		adapter = null
+		fail_reason = "could not start model loader"
+		_set_state(State.FAILED)
 
 
 func _load_worker(path: String) -> void:
@@ -364,9 +370,12 @@ func _on_loaded(ok: bool) -> void:
 	if _thread != null:
 		_thread.wait_to_finish()
 		_thread = null
+	if _discard_load:
+		adapter.unload()
+		adapter = null
+		_set_state(State.READY)
+		return
 	if ok:
-		if adapter.worker != null and adapter.worker is Node:
-			add_child(adapter.worker as Node)
 		_set_state(State.LOADED)
 		Log.i("model", "loaded")
 	else:
@@ -377,6 +386,9 @@ func _on_loaded(ok: bool) -> void:
 
 
 func unload() -> void:
+	if state == State.LOADING:
+		_discard_load = true
+		return
 	if adapter != null:
 		adapter.unload()
 		adapter = null
@@ -418,3 +430,14 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_OS_MEMORY_WARNING:
 		Log.w("model", "low memory, unloading model")
 		unload()
+
+
+
+func _exit_tree() -> void:
+	_cancel = true
+	if _thread != null:
+		_thread.wait_to_finish()
+		_thread = null
+	if adapter != null:
+		adapter.unload()
+		adapter = null

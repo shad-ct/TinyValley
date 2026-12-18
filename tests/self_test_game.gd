@@ -602,7 +602,7 @@ func t_full_story_and_world() -> void:
 	ok(SaveManager.load_game(), "Checkpoint C full story save reloads cleanly")
 	ok(StoryManager.is_flag_set("post_game") and StoryManager.is_foraged_today(picked_id) and WorldState.gold == gold_before and StoryManager.letters.size() == letters_before, "reload preserves post_game, forage lock, and grants no duplicates")
 	# Offline / zero-model guarantee (Checkpoint D)
-	ok(not TVLlamaAdapter.engine_available(), "optional godot_llama engine is not required or bundled")
+	ok(not ModelManager.can_run_llm(), "No model is required even when the native runtime is bundled")
 	ok(LLMBridge.backend() == LLMBridge.Backend.C and LLMBridge.request("mira", "hi", LLMBridge.PRIORITY_HIGH, "hi") == -1, "LLMBridge runs in deterministic Backend C with zero model or network")
 	step_finished = true
 
@@ -1033,22 +1033,28 @@ func t_qa_regressions() -> void:
 	ModelManager.refresh_state()
 	main.settings_panel.open()
 	await wait(1)
-	ok(not ModelManager.engine_available(), "QA-01 test baseline: native engine not bundled")
+	var native_engine: bool = ModelManager.engine_available()
+	ok(ModelManager.state == ModelManager.State.ABSENT, "QA-01 starts without model weights")
 	ok(main.settings_panel._dl_btn.visible and not main.settings_panel._dl_btn.disabled,
-		"QA-01 download button visible and enabled without native engine")
+		"QA-01 download button visible and enabled before installing weights")
 	ok("Download model" in main.settings_panel._dl_btn.text, "QA-01 download button shows Download model (~N MB)")
 	ok(not main.settings_panel._load_btn.visible, "QA-01 load button hidden while ABSENT")
-	main.settings_panel._on_download()
-	await wait(1)
-	ok(main.settings_panel._opt_in_box.visible and ModelManager.state == ModelManager.State.ABSENT,
-		"QA-01 tapping Download without engine shows opt-in notice before downloading")
-	main.settings_panel.cancel_download_opt_in()
-	ok(not main.settings_panel._opt_in_box.visible and ModelManager.state == ModelManager.State.ABSENT,
-		"QA-01 cancelling opt-in leaves model absent")
-	main.settings_panel._on_download()
-	main.settings_panel.confirm_download_without_engine()
-	await wait(1)
-	ok(not main.settings_panel._opt_in_box.visible, "QA-01 opt-in confirmation closes warning box")
+	if native_engine:
+		main.settings_panel._on_download()
+		ok(ModelManager.state == ModelManager.State.DOWNLOADING and not main.settings_panel._opt_in_box.visible,
+			"QA-01 native build starts the optional download only when requested")
+	else:
+		main.settings_panel._on_download()
+		await wait(1)
+		ok(main.settings_panel._opt_in_box.visible and ModelManager.state == ModelManager.State.ABSENT,
+			"QA-01 tapping Download without engine shows opt-in notice before downloading")
+		main.settings_panel.cancel_download_opt_in()
+		ok(not main.settings_panel._opt_in_box.visible and ModelManager.state == ModelManager.State.ABSENT,
+			"QA-01 cancelling opt-in leaves model absent")
+		main.settings_panel._on_download()
+		main.settings_panel.confirm_download_without_engine()
+		await wait(1)
+		ok(not main.settings_panel._opt_in_box.visible, "QA-01 opt-in confirmation closes warning box")
 	ModelManager.cancel_download()
 	while ModelManager._thread != null:
 		await wait(1)
@@ -1073,15 +1079,19 @@ func t_qa_regressions() -> void:
 	main.settings_panel.open()
 	await wait(1)
 	ok(ModelManager.state == ModelManager.State.READY, "QA-01 valid file stays READY after reopening Settings")
-	ok(main.settings_panel._load_btn.visible and main.settings_panel._load_btn.disabled,
-		"QA-01 Load / Enable stays disabled without AI engine")
+	ok(main.settings_panel._load_btn.visible and main.settings_panel._load_btn.disabled == not native_engine,
+		"QA-01 Load / Enable reflects actual engine availability")
 	ok(LLMBridge.backend() == LLMBridge.Backend.C and not ModelManager.can_run_llm(),
-		"QA-01 downloaded file without engine never claims live AI backend")
+		"QA-01 a downloaded file alone does not claim an active AI backend")
 	ModelManager.delete_model()
 	GameData.model_cfg = orig_cfg
 	ModelManager.refresh_state()
 	main.settings_panel.close()
 	await wait(1)
+
+	ok(str(LLMBridge._native_dialogue("I like the rain.").get("reply", "")) == "I like the rain.", "Native reply text is accepted")
+	ok(LLMBridge._native_dialogue("Where is the farm?", "Where is the farm?").is_empty(), "Native reply rejects an echoed player question")
+	ok(str(LLMBridge._native_dialogue(JSON.stringify({"reply": "The rain is lovely.", "action": "HARVEST_CROPS"})).get("action", "")) == "NONE", "Native dialogue cannot schedule farm work")
 
 	# QA-03: Structured interact labels from target metadata; ordinary actions show 1 label only
 	var door_node: TVInteractable = TVInteractable.new()

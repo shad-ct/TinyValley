@@ -1,0 +1,8 @@
+[configuration]
+entry_symbol = "godot_llama_library_init"
+compatibility_minimum = "4.4"
+reloadable = false
+
+[libraries]
+android.arm64 = "res://addons/godot_llama/bin/libtinyvalley_llama.android.arm64.so"
+linux.x86_64 = "res://addons/godot_llama/bin/libtinyvalley_llama.linux.x86_64.so"

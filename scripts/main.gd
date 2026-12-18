@@ -117,7 +117,9 @@ func _make_zone(zone_id: String) -> TVWorldBase:
 		"village_b":
 			return TVWorldVillageB.new()
 		"interior":
-			return TVWorldInterior.new()
+			var wi: TVWorldInterior = TVWorldInterior.new()
+			wi.active_room = WorldState.current_interior_room
+			return wi
 		"woods":
 			return TVWorldWoods.new()
 		"market":
@@ -128,7 +130,8 @@ func _make_zone(zone_id: String) -> TVWorldBase:
 func mount_zone(zone_id: String) -> void:
 	var zid: String = ZoneManager.normalize_zone(zone_id)
 	if current_world != null and current_world.zone_id == zid:
-		return
+		if zid != "interior" or (current_world as TVWorldInterior).active_room == WorldState.current_interior_room:
+			return
 	if current_world != null:
 		current_world.cleanup_entities()
 		world_root.remove_child(current_world)
@@ -479,16 +482,30 @@ func _apply_zone(zone_id: String) -> void:
 	var z: TVWorldBase = current_world
 	var b: Rect2 = z.bounds()
 	camera.zoom = ZoneManager.camera_zoom(zid)
-	camera.limit_left = int(b.position.x)
-	camera.limit_top = int(b.position.y)
-	camera.limit_right = int(b.end.x)
-	camera.limit_bottom = int(b.end.y)
+	var vis_size: Vector2 = get_viewport_rect().size / camera.zoom
+	if b.size.x < vis_size.x:
+		var pad_x: float = (vis_size.x - b.size.x) * 0.5
+		camera.limit_left = int(floorf(b.position.x - pad_x))
+		camera.limit_right = int(ceilf(b.end.x + pad_x))
+	else:
+		camera.limit_left = int(b.position.x)
+		camera.limit_right = int(b.end.x)
+	if b.size.y < vis_size.y:
+		var pad_y: float = (vis_size.y - b.size.y) * 0.5
+		camera.limit_top = int(floorf(b.position.y - pad_y))
+		camera.limit_bottom = int(ceilf(b.end.y + pad_y))
+	else:
+		camera.limit_top = int(b.position.y)
+		camera.limit_bottom = int(b.end.y)
 	camera.reset_smoothing()
 	EventBus.zone_changed.emit(zid)
 
 
 func _travel_to(zone_id: String, spawn_marker: String = "") -> void:
 	var zid: String = ZoneManager.normalize_zone(zone_id)
+	if zid == "interior":
+		WorldState.current_interior_room = TVWorldInterior.room_for_spawn(spawn_marker)
+		WorldState.player["interior_room"] = WorldState.current_interior_room
 	mount_zone(zid)
 	var m_key: String = spawn_marker if (spawn_marker != "" and WorldState.markers.has(spawn_marker)) else "arrive_" + zid
 	var m: Dictionary = WorldState.markers.get(m_key, WorldState.markers.get("spawn_default", {}))
@@ -505,7 +522,8 @@ func _travel_to(zone_id: String, spawn_marker: String = "") -> void:
 		cn.write_state()
 	_well_hinted = false
 	_apply_zone(zid)
-	EventBus.toast.emit(ZoneManager.display_name(zid))
+	var zlabel: String = current_world.display_name if (zid == "interior" and current_world != null) else ZoneManager.display_name(zid)
+	EventBus.toast.emit(zlabel)
 	_story_t = 0.25
 
 

@@ -77,7 +77,26 @@ func get_interact_label() -> String:
 	return "Talk"
 
 
+func _interior_room() -> String:
+	if has_task and state == "FOLLOW_PLAYER":
+		return WorldState.current_interior_room
+	if id == "mira" and (QuestManager.is_active("SQ10") or StoryManager.active_scene.get("id", "") == "m_h6"):
+		return "gran"
+	if id == "tobi" and (StoryManager.active_scene.get("id", "") in ["t_h6", "mq01_cart_deliver"]):
+		return "tobi_back"
+	match id:
+		"mira":
+			return "mira"
+		"tobi":
+			return "tobi_front"
+		"wren":
+			return "wren"
+	return "gran"
+
+
 func can_interact() -> bool:
+	if zone == "interior" and _interior_room() != WorldState.current_interior_room:
+		return false
 	return not sleeping and visible
 
 
@@ -195,7 +214,7 @@ func _process(delta: float) -> void:
 		if state in ["WATER_CROPS", "HARVEST_CROPS", "PLANT_SEEDS"] and ZoneManager.current_zone == "farm":
 			_run_task(delta)
 		return
-	visible = not sleeping
+	visible = not sleeping and (zone != "interior" or _interior_room() == WorldState.current_interior_room)
 	if has_task:
 		_run_task(delta)
 	else:
@@ -469,7 +488,7 @@ func sync_from_world_state() -> void:
 		has_task = false
 		state = "IDLE"
 		_set_icon("")
-	visible = not sleeping and zone == ZoneManager.current_zone
+	visible = not sleeping and zone == ZoneManager.current_zone and (zone != "interior" or _interior_room() == WorldState.current_interior_room)
 
 
 func _travel(delta: float) -> bool:

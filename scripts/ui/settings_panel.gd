@@ -10,7 +10,11 @@ signal main_menu_requested
 var _ai_status: Label
 var _ai_bar: ProgressBar
 var _dl_btn: Button
+var _load_btn: Button
 var _del_btn: Button
+var _opt_in_box: VBoxContainer
+var _opt_in_label: Label
+var _opt_in_pending: bool = false
 var _delete_save_btn: Button
 var _delete_armed: bool = false
 var _taps: int = 0
@@ -52,15 +56,35 @@ func _build() -> void:
 	_ai_bar.custom_minimum_size = Vector2(0, 26)
 	_ai_bar.max_value = 1.0
 	aiv.add_child(_ai_bar)
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	var row: HFlowContainer = HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 10)
+	row.add_theme_constant_override("v_separation", 8)
 	aiv.add_child(row)
-	_dl_btn = TVUITheme.button("Download", Vector2(200, 56))
+	_dl_btn = TVUITheme.button("Download model", Vector2(240, 56))
 	_dl_btn.pressed.connect(_on_download)
 	row.add_child(_dl_btn)
-	_del_btn = TVUITheme.button("Delete", Vector2(160, 56))
+	_load_btn = TVUITheme.button("Load / Enable", Vector2(200, 56))
+	_load_btn.pressed.connect(_on_load_model)
+	row.add_child(_load_btn)
+	_del_btn = TVUITheme.button("Delete", Vector2(140, 56))
 	_del_btn.pressed.connect(_on_delete_model)
 	row.add_child(_del_btn)
+	_opt_in_box = VBoxContainer.new()
+	_opt_in_box.add_theme_constant_override("separation", 8)
+	_opt_in_box.visible = false
+	aiv.add_child(_opt_in_box)
+	_opt_in_label = TVUITheme.label("", 17)
+	_opt_in_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_opt_in_box.add_child(_opt_in_label)
+	var opt_row: HBoxContainer = HBoxContainer.new()
+	opt_row.add_theme_constant_override("separation", 10)
+	_opt_in_box.add_child(opt_row)
+	var opt_ok: Button = TVUITheme.button("Download anyway", Vector2(210, 48))
+	opt_ok.pressed.connect(confirm_download_without_engine)
+	opt_row.add_child(opt_ok)
+	var opt_cancel: Button = TVUITheme.button("Cancel", Vector2(130, 48))
+	opt_cancel.pressed.connect(cancel_download_opt_in)
+	opt_row.add_child(opt_cancel)
 	var note: Label = TVUITheme.label("Wi-Fi recommended. The download is about %d MB and is stored only on this phone. AI replies are generated on your device, may be imperfect, and can be reported with the Report button." % ModelManager.size_mb(), 16, TVUITheme.BROWN_SOFT)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	aiv.add_child(note)
@@ -117,39 +141,68 @@ func _check(box: VBoxContainer, text: String, key: String) -> void:
 	_checks[key] = c
 
 
+func open() -> void:
+	_opt_in_pending = false
+	ModelManager.refresh_state()
+	super.open()
+
+
 func refresh() -> void:
 	if _ai_status == null:
 		return
 	for k in _checks.keys():
 		(_checks[k] as CheckButton).set_pressed_no_signal(Settings.b(str(k)))
-	_ai_status.text = ModelManager.status_text() + "\nVillager brain: " + LLMBridge.backend_name()
+	_ai_status.text = ModelManager.status_text() + "\nActive chat backend: " + LLMBridge.backend_name()
 	var st: int = ModelManager.state
+	var eng: bool = ModelManager.engine_available()
 	_ai_bar.visible = st == ModelManager.State.DOWNLOADING or st == ModelManager.State.VERIFYING
 	if ModelManager.total_bytes > 0:
 		_ai_bar.value = float(ModelManager.done_bytes) / float(ModelManager.total_bytes)
-	_dl_btn.visible = st != ModelManager.State.UNSUPPORTED and st != ModelManager.State.LOADED
+	_dl_btn.visible = st in [ModelManager.State.ABSENT, ModelManager.State.DOWNLOADING, ModelManager.State.VERIFYING, ModelManager.State.FAILED]
 	if st == ModelManager.State.DOWNLOADING:
 		_dl_btn.text = "Cancel"
 		_dl_btn.disabled = false
-	elif st == ModelManager.State.READY:
-		_dl_btn.text = "Load now"
-		_dl_btn.disabled = not ModelManager.engine_available()
+	elif st == ModelManager.State.VERIFYING:
+		_dl_btn.text = "Verifying..."
+		_dl_btn.disabled = true
 	elif st == ModelManager.State.FAILED:
-		_dl_btn.text = "Retry"
+		_dl_btn.text = "Retry download (%d MB)" % ModelManager.size_mb()
 		_dl_btn.disabled = false
 	else:
-		_dl_btn.text = "Download (%d MB)" % ModelManager.size_mb()
-		_dl_btn.disabled = st == ModelManager.State.VERIFYING or st == ModelManager.State.LOADING
-	if not ModelManager.engine_available() and st != ModelManager.State.READY:
-		_dl_btn.text = "Needs the AI engine build"
-		_dl_btn.disabled = true
+		_dl_btn.text = "Download model (%d MB)" % ModelManager.size_mb()
+		_dl_btn.disabled = st == ModelManager.State.UNSUPPORTED
+	_load_btn.visible = st in [ModelManager.State.READY, ModelManager.State.LOADING, ModelManager.State.LOADED]
+	if st == ModelManager.State.LOADED:
+		_load_btn.text = "Unload model"
+		_load_btn.disabled = false
+	elif st == ModelManager.State.LOADING:
+		_load_btn.text = "Loading..."
+		_load_btn.disabled = true
+	elif not eng:
+		_load_btn.text = "Load / Enable (needs AI engine)"
+		_load_btn.disabled = true
+	else:
+		_load_btn.text = "Load / Enable"
+		_load_btn.disabled = false
+	_opt_in_box.visible = _opt_in_pending and st in [ModelManager.State.ABSENT, ModelManager.State.FAILED]
+	if _opt_in_box.visible:
+		_opt_in_label.text = "This build has no native AI engine. Downloading prepares the ~%d MB model file on disk, and NPCs will still use simple replies until an AI-engine build is installed. Download anyway?" % ModelManager.size_mb()
 	_del_btn.visible = st in [ModelManager.State.READY, ModelManager.State.LOADED, ModelManager.State.FAILED, ModelManager.State.DOWNLOADING]
 	_delete_armed = false
 	_delete_save_btn.text = "Delete save"
 
 
 func _on_delete_model() -> void:
+	_opt_in_pending = false
 	ModelManager.delete_model()
+	refresh()
+
+
+func _on_load_model() -> void:
+	if ModelManager.state == ModelManager.State.LOADED:
+		ModelManager.unload()
+	elif ModelManager.state == ModelManager.State.READY and ModelManager.engine_available():
+		ModelManager.load_model()
 	refresh()
 
 
@@ -165,10 +218,25 @@ func _on_main_menu() -> void:
 
 func _on_download() -> void:
 	if ModelManager.state == ModelManager.State.DOWNLOADING:
+		_opt_in_pending = false
 		ModelManager.cancel_download()
+	elif not ModelManager.engine_available():
+		_opt_in_pending = true
 	else:
 		Settings.set_value("model_declined", false)
-		ModelManager.ensure_model()
+		ModelManager.start_download()
+	refresh()
+
+
+func confirm_download_without_engine() -> void:
+	_opt_in_pending = false
+	Settings.set_value("model_declined", false)
+	ModelManager.start_download()
+	refresh()
+
+
+func cancel_download_opt_in() -> void:
+	_opt_in_pending = false
 	refresh()
 
 

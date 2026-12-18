@@ -90,27 +90,38 @@ func size_mb() -> int:
 func status_text() -> String:
 	match state:
 		State.UNSUPPORTED:
-			return "This device runs in simple-villager mode."
+			return "Model file: unsupported (device memory too low).\nAI engine: %s — villagers use simple replies." % ("available" if engine_available() else "not bundled")
 		State.ABSENT:
-			if not engine_available():
-				return "This build has no AI engine yet, so villagers use simple replies. Chips and keywords work fully."
-			return "AI brain not downloaded (%d MB). Villagers use simple replies." % size_mb()
+			var eng_s: String = "ready to run once downloaded." if engine_available() else "not bundled in this build (villagers still use simple replies)."
+			return "Model file: not downloaded (~%d MB).\nAI engine: %s" % [size_mb(), eng_s]
 		State.DOWNLOADING:
 			var pct: float = 0.0 if total_bytes <= 0 else 100.0 * float(done_bytes) / float(total_bytes)
-			return "Downloading... %d%%" % int(pct)
+			return "Model file: downloading... %d%% (%d / %d MB)\nAI engine: %s" % [int(pct), int(done_bytes / 1048576), maxi(1, int(total_bytes / 1048576)), "available" if engine_available() else "not bundled"]
 		State.VERIFYING:
-			return "Checking the download..."
+			return "Model file: verifying SHA-256 checksum...\nAI engine: %s" % ("available" if engine_available() else "not bundled")
 		State.READY:
 			if not engine_available():
-				return "AI brain downloaded. This build has no AI engine, so villagers keep it simple."
-			return "AI brain ready. It loads when you chat."
+				return "Model file: downloaded and verified on disk.\nAI engine: not bundled in this build — NPCs still use simple replies."
+			return "Model file: downloaded and ready.\nAI engine: available (loads when needed)."
 		State.LOADING:
-			return "Waking up the AI brain..."
+			return "Model file: downloaded.\nAI engine: waking up..."
 		State.LOADED:
-			return "AI brain is on. Replies are made on this phone, offline."
+			return "Model file: downloaded.\nAI engine: active offline on this device."
 		State.FAILED:
-			return "Something went wrong: %s. Simple villagers are on." % fail_reason
+			return "Model file: download failed (%s).\nAI engine: %s — simple replies stay active." % [fail_reason, "available" if engine_available() else "not bundled"]
 	return ""
+
+
+func refresh_state() -> void:
+	if not ram_ok():
+		_set_state(State.UNSUPPORTED)
+	elif state == State.DOWNLOADING or state == State.VERIFYING or state == State.LOADING:
+		return
+	elif _final_file_ok():
+		if state != State.LOADED:
+			_set_state(State.READY)
+	elif state != State.FAILED:
+		_set_state(State.ABSENT)
 
 
 # ---------------------------------------------------------------- download
@@ -305,9 +316,11 @@ func _on_download_done(ok: bool, reason: String) -> void:
 		_thread = null
 	if ok:
 		Log.i("model", "download verified")
+		fail_reason = ""
 		_set_state(State.READY)
-		EventBus.toast.emit("AI brain downloaded!")
-		load_model()
+		EventBus.toast.emit("AI model file downloaded!")
+		if engine_available():
+			load_model()
 	else:
 		fail_reason = reason
 		Log.w("model", "download failed: " + reason)

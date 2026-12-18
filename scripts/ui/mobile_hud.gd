@@ -13,6 +13,8 @@ const TOOL_NAMES: Array = ["Hoe", "Water", "Seeds", "Pick"]
 var joystick: TVJoystick
 var action_btn: TVTouchButton
 var interact_btn: TVTouchButton
+var interact_hint_panel: PanelContainer
+var interact_hint_label: Label
 var hotbar: HBoxContainer
 var slots: Array[TVTouchButton] = []
 var day_label: Label
@@ -27,6 +29,7 @@ var _toasts: Array[String] = []
 var _toast_time: float = 0.0
 var _refresh_t: float = 0.0
 var _toast_y: float = 84.0
+var _interact_full: String = ""
 
 
 func _ready() -> void:
@@ -50,6 +53,15 @@ func _ready() -> void:
 	add_child(interact_btn)
 	interact_btn.pressed_down.connect(InputRouter.press_interact)
 	interact_btn.visible = false
+	interact_hint_panel = PanelContainer.new()
+	interact_hint_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	interact_hint_panel.add_theme_stylebox_override("panel", TVUITheme.box(Color(0.99, 0.96, 0.86, 0.96), 12, TVUITheme.BROWN_SOFT, 2, 10))
+	interact_hint_panel.visible = false
+	add_child(interact_hint_panel)
+	interact_hint_label = TVUITheme.label("", 18)
+	interact_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	interact_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	interact_hint_panel.add_child(interact_hint_label)
 	hotbar = HBoxContainer.new()
 	hotbar.add_theme_constant_override("separation", 8)
 	hotbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -158,7 +170,31 @@ func apply_layout() -> void:
 	hotbar.size = Vector2(hb_w, 72)
 	if sit_btn != null:
 		sit_btn.position = Vector2((vs.x - sit_btn.size.x) / 2.0, hotbar.position.y - 62.0)
+	_layout_interact_hint()
 	_layout_toast()
+
+
+func _layout_interact_hint() -> void:
+	if interact_hint_panel == null or size.x <= 0.0 or size.y <= 0.0:
+		return
+	var vs: Vector2 = size
+	var ins: Dictionary = TVUITheme.safe_insets(vs)
+	var ml: float = float(ins["left"]) + 16.0
+	var mr: float = float(ins["right"]) + 16.0
+	var min_y: float = top_bar.position.y + top_bar.size.y + 8.0
+	var max_w: float = clampf(vs.x * 0.32, 180.0, 300.0)
+	max_w = minf(max_w, maxf(120.0, vs.x - ml - mr))
+	interact_hint_label.add_theme_font_size_override("font_size", int(18 * Settings.text_scale()))
+	var font: Font = interact_hint_label.get_theme_default_font()
+	var fs: int = int(18 * Settings.text_scale())
+	var raw_w: float = font.get_string_size(_interact_full, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 6.0 if font != null else max_w
+	interact_hint_label.custom_minimum_size = Vector2(minf(raw_w, max_w - 20.0), 0.0)
+	interact_hint_panel.reset_size()
+	var ps: Vector2 = interact_hint_panel.size
+	var cx: float = interact_btn.position.x + interact_btn.size.x * 0.5
+	var px: float = clampf(cx - ps.x * 0.5, ml, vs.x - mr - ps.x)
+	var py: float = maxf(min_y, interact_btn.position.y - ps.y - 8.0)
+	interact_hint_panel.position = Vector2(px, py)
 
 
 func _layout_toast() -> void:
@@ -201,10 +237,52 @@ func pulse_slot(i: int) -> void:
 		slots[k].queue_redraw()
 
 
+func _short_interact_verb(label_text: String) -> String:
+	var low: String = label_text.to_lower().strip_edges()
+	if low == "":
+		return ""
+	if low.begins_with("enter"):
+		return "Enter"
+	if low.begins_with("exit"):
+		return "Exit"
+	if low.begins_with("to "):
+		return "Go"
+	if low.begins_with("talk"):
+		return "Talk"
+	if low.begins_with("pet"):
+		return "Pet"
+	if low.begins_with("sleep"):
+		return "Sleep"
+	if low.begins_with("ship"):
+		return "Ship"
+	if low.begins_with("buy") or low.begins_with("shop") or low.contains("stall"):
+		return "Shop"
+	if low.begins_with("help board"):
+		return "Board"
+	if low.begins_with("read"):
+		return "Read"
+	if low.begins_with("take"):
+		return "Snap"
+	if low.begins_with("search"):
+		return "Look"
+	if low.begins_with("ring"):
+		return "Ring"
+	if low.begins_with("whistling"):
+		return "Listen"
+	var parts: PackedStringArray = label_text.split(" ", false)
+	return str(parts[0]).left(7) if not parts.is_empty() else "Use"
+
+
 func set_interact(label_text: String) -> void:
 	interact_btn.visible = label_text != ""
-	if label_text != "" and interact_btn.text != label_text:
-		interact_btn.set_props(label_text)
+	interact_hint_panel.visible = label_text != ""
+	if label_text != "" and _interact_full != label_text:
+		_interact_full = label_text
+		interact_btn.set_props(_short_interact_verb(label_text))
+		interact_hint_label.text = label_text
+		_layout_interact_hint()
+	elif label_text == "":
+		_interact_full = ""
 
 
 func show_toast(msg: String) -> void:

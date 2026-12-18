@@ -21,6 +21,7 @@ var goals: Dictionary = {}
 var selected_seed: String = "wheat"
 var npcs: Dictionary = {}
 var player: Dictionary = {}
+var current_interior_room: String = "gran"
 ## name -> {"zone": String, "pos": Vector2}. Registered by ZoneManager and world scenes.
 var markers: Dictionary = {}
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -58,7 +59,8 @@ func new_game() -> void:
 	}
 	goals = {}
 	selected_seed = "wheat"
-	player = {"zone": "interior", "pos": [96, 120], "tool": 0}
+	current_interior_room = "gran"
+	player = {"zone": "interior", "pos": [88, 128], "tool": 0, "interior_room": "gran"}
 	npcs = {}
 	for id in GameData.villager_ids():
 		var v: Dictionary = GameData.villager(id)
@@ -605,7 +607,8 @@ func to_dict() -> Dictionary:
 		"weather": weather,
 		"gold": gold,
 		"player": {"zone": player.get("zone", "farm"), "pos": player.get("pos", [0, 0]),
-			"inventory": inventory.duplicate(), "selected_tool": int(player.get("tool", 0)), "selected_seed": selected_seed},
+			"inventory": inventory.duplicate(), "selected_tool": int(player.get("tool", 0)), "selected_seed": selected_seed,
+			"interior_room": current_interior_room},
 		"tiles": tl,
 		"crops": cl,
 		"bin": bin.duplicate(),
@@ -625,7 +628,22 @@ func from_dict(d: Dictionary) -> void:
 	weather = str(d.get("weather", "sunny"))
 	gold = int(d.get("gold", 0))
 	var p: Dictionary = d.get("player", {})
-	player = {"zone": ZoneManager.normalize_zone(str(p.get("zone", "farm"))), "pos": p.get("pos", [80, 176]), "tool": int(p.get("selected_tool", 0))}
+	var pz: String = ZoneManager.normalize_zone(str(p.get("zone", "farm")))
+	var pp: Array = p.get("pos", [88, 128])
+	if p.has("interior_room") and str(p["interior_room"]) != "":
+		current_interior_room = str(p["interior_room"])
+	elif pz == "interior":
+		current_interior_room = TVWorldInterior.infer_legacy_room(pp)
+		# Old side-by-side interior coords (> 176) would be outside the isolated single-room bounds
+		if pp.size() >= 2 and (float(pp[0]) > 176.0 or float(pp[1]) > 176.0):
+			var sp_name: String = TVWorldInterior.default_spawn_for_room(current_interior_room)
+			var mk: Dictionary = markers.get(sp_name, {})
+			if not mk.is_empty():
+				var mp: Vector2 = mk["pos"]
+				pp = [mp.x, mp.y]
+	else:
+		current_interior_room = "gran"
+	player = {"zone": pz, "pos": pp, "tool": int(p.get("selected_tool", 0)), "interior_room": current_interior_room}
 	selected_seed = str(p.get("selected_seed", "wheat"))
 	inventory = {}
 	var inv: Dictionary = p.get("inventory", {})

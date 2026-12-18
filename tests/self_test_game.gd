@@ -10,7 +10,7 @@ var vr: Rect2 = Rect2()
 func steps() -> Array:
 	return [["t_data", 8000], ["t_boot", 10000], ["t_menu_layout", 8000], ["t_hud_layout", 10000],
 		["t_farming", 15000], ["t_panels_layout", 15000], ["t_economy", 10000], ["t_save", 10000],
-		["t_validator", 10000], ["t_story_foundation", 12000], ["t_early_slice", 20000], ["t_full_story_and_world", 25000], ["t_npcs", 45000], ["t_helpers", 25000], ["t_character_chat", 15000], ["t_porch_cat", 12000], ["t_portal", 12000]]
+		["t_validator", 10000], ["t_story_foundation", 12000], ["t_early_slice", 20000], ["t_full_story_and_world", 25000], ["t_npcs", 45000], ["t_helpers", 25000], ["t_character_chat", 15000], ["t_porch_cat", 12000], ["t_portal", 12000], ["t_qa_regressions", 15000]]
 
 
 func ok(cond: bool, what: String, detail: String = "") -> void:
@@ -123,33 +123,44 @@ func t_menu_layout() -> void:
 func t_hud_layout() -> void:
 	var hud: TVMobileHUD = main.hud
 	var orig_left: Variant = Settings.data.get("left_handed", false)
+	var orig_large: Variant = Settings.data.get("text_large", false)
 	var sizes: Array[Vector2] = [Vector2(1280, 720), Vector2(1600, 720), Vector2(1560, 720), Vector2(1280, 960), Vector2(1024, 768)]
-	for lh in [false, true]:
-		Settings.data["left_handed"] = lh
-		for s in sizes:
-			hud.size = s
-			hud.apply_layout()
-			await wait(1)
-			var screen: Rect2 = Rect2(Vector2.ZERO, s)
-			var act: Rect2 = Rect2(hud.action_btn.position, hud.action_btn.size)
-			var inter: Rect2 = Rect2(hud.interact_btn.position, hud.interact_btn.size)
-			var bar: Rect2 = Rect2(hud.hotbar.position, hud.hotbar.size)
-			var top: Rect2 = Rect2(hud.top_bar.position, hud.top_bar.size)
-			var j: TVJoystick = hud.joystick
-			var jx: float = (j.size.x - j.base_radius - j.edge_margin) if j.mirrored else (j.base_radius + j.edge_margin)
-			var jc: Vector2 = j.position + Vector2(jx, j.size.y - j.base_radius - j.bottom_margin)
-			var joy: Rect2 = Rect2(jc - Vector2.ONE * j.base_radius, Vector2.ONE * j.base_radius * 2.0)
-			var tag: String = "%dx%d%s" % [int(s.x), int(s.y), " left-handed" if lh else ""]
-			var all_in: bool = screen.encloses(act) and screen.encloses(inter) and screen.encloses(bar) \
-				and screen.encloses(top) and screen.encloses(joy)
-			ok(all_in, "HUD controls on screen " + tag, "action %s talk %s hotbar %s top %s joystick %s" % [act, inter, bar, top, joy])
-			var clear: bool = not act.intersects(bar) and not inter.intersects(bar) and not act.intersects(inter) \
-				and not joy.intersects(bar) and not top.intersects(act) and not top.intersects(joy)
-			ok(clear, "HUD controls don't overlap " + tag, "action %s talk %s hotbar %s joystick %s" % [act, inter, bar, joy])
-			ok(hud.top_bar.get_combined_minimum_size().x <= top.size.x + 1.0, "top bar fits " + tag,
-				"needs %d px, has %d" % [int(hud.top_bar.get_combined_minimum_size().x), int(top.size.x)])
-			ok((act.position.x > s.x / 2.0) != lh, "Action button on the %s side %s" % ["left" if lh else "right", tag])
+	for lg in [false, true]:
+		Settings.data["text_large"] = lg
+		for lh in [false, true]:
+			Settings.data["left_handed"] = lh
+			hud.set_interact("Exit to Pebblebrook Square")
+			for s in sizes:
+				hud.size = s
+				hud.apply_layout()
+				await wait(1)
+				var screen: Rect2 = Rect2(Vector2.ZERO, s)
+				var act: Rect2 = Rect2(hud.action_btn.position, hud.action_btn.size)
+				var inter: Rect2 = Rect2(hud.interact_btn.position, hud.interact_btn.size)
+				var hint: Rect2 = Rect2(hud.interact_hint_panel.position, hud.interact_hint_panel.size)
+				var bar: Rect2 = Rect2(hud.hotbar.position, hud.hotbar.size)
+				var top: Rect2 = Rect2(hud.top_bar.position, hud.top_bar.size)
+				var j: TVJoystick = hud.joystick
+				var jx: float = (j.size.x - j.base_radius - j.edge_margin) if j.mirrored else (j.base_radius + j.edge_margin)
+				var jc: Vector2 = j.position + Vector2(jx, j.size.y - j.base_radius - j.bottom_margin)
+				var joy: Rect2 = Rect2(jc - Vector2.ONE * j.base_radius, Vector2.ONE * j.base_radius * 2.0)
+				var tag: String = "%dx%d%s%s" % [int(s.x), int(s.y), " left-handed" if lh else "", " large" if lg else ""]
+				var all_in: bool = screen.encloses(act) and screen.encloses(inter) and screen.encloses(hint) and screen.encloses(bar) \
+					and screen.encloses(top) and screen.encloses(joy)
+				ok(all_in, "HUD controls on screen " + tag, "action %s talk %s hint %s hotbar %s top %s joystick %s" % [act, inter, hint, bar, top, joy])
+				var clear: bool = not act.intersects(bar) and not inter.intersects(bar) and not act.intersects(inter) \
+					and not hint.intersects(bar) and not hint.intersects(top) and not hint.intersects(act) and not hint.intersects(inter) \
+					and not hint.intersects(joy) and not joy.intersects(bar) and not top.intersects(act) and not top.intersects(joy)
+				ok(clear, "HUD controls don't overlap " + tag, "action %s talk %s hint %s hotbar %s joystick %s" % [act, inter, hint, bar, joy])
+				ok(hud.top_bar.get_combined_minimum_size().x <= top.size.x + 1.0, "top bar fits " + tag,
+					"needs %d px, has %d" % [int(hud.top_bar.get_combined_minimum_size().x), int(top.size.x)])
+				ok(hud.interact_hint_label.size.x <= hint.size.x and hud.interact_hint_label.size.y <= hint.size.y,
+					"HUD interact hint wraps cleanly inside pill " + tag,
+					"label %s vs pill %s" % [hud.interact_hint_label.size, hint.size])
+				ok((act.position.x > s.x / 2.0) != lh, "Action button on the %s side %s" % ["left" if lh else "right", tag])
+	hud.set_interact("")
 	Settings.data["left_handed"] = orig_left
+	Settings.data["text_large"] = orig_large
 	hud.size = vr.size
 	hud.apply_layout()
 	step_finished = true
@@ -1006,4 +1017,167 @@ func t_portal() -> void:
 			final_cats.append(c)
 	ok(final_cats.size() == 1, "50 zone round trips leave exactly 1 porch cat")
 	ok(main.player.zone == "farm" and main.camera.limit_left == 0, "portal back to Marigold Acre")
+	step_finished = true
+
+
+func t_qa_regressions() -> void:
+	# QA-01: AI Brain download works cleanly without bundled native engine, separates download from load/enable
+	ModelManager.delete_model()
+	ModelManager.refresh_state()
+	main.settings_panel.open()
+	await wait(1)
+	ok(not ModelManager.engine_available(), "QA-01 test baseline: native engine not bundled")
+	ok(main.settings_panel._dl_btn.visible and not main.settings_panel._dl_btn.disabled,
+		"QA-01 download button visible and enabled without native engine")
+	ok("Download model" in main.settings_panel._dl_btn.text, "QA-01 download button shows Download model (~N MB)")
+	ok(not main.settings_panel._load_btn.visible, "QA-01 load button hidden while ABSENT")
+	main.settings_panel._on_download()
+	await wait(1)
+	ok(main.settings_panel._opt_in_box.visible and ModelManager.state == ModelManager.State.ABSENT,
+		"QA-01 tapping Download without engine shows opt-in notice before downloading")
+	main.settings_panel.cancel_download_opt_in()
+	ok(not main.settings_panel._opt_in_box.visible and ModelManager.state == ModelManager.State.ABSENT,
+		"QA-01 cancelling opt-in leaves model absent")
+	main.settings_panel._on_download()
+	main.settings_panel.confirm_download_without_engine()
+	await wait(1)
+	ok(not main.settings_panel._opt_in_box.visible, "QA-01 opt-in confirmation closes warning box")
+	ModelManager.cancel_download()
+	while ModelManager._thread != null:
+		await wait(1)
+	await wait(1)
+	# Simulate failed checksum on temporary .part file -> FAILED + Retry button
+	DirAccess.make_dir_recursive_absolute(ModelManager.DIR)
+	var bad_fa: FileAccess = FileAccess.open(ModelManager.part_path(), FileAccess.WRITE)
+	bad_fa.store_buffer(PackedByteArray([1, 2, 3, 4]))
+	bad_fa.close()
+	ok(not ModelManager._verify_sha256(ModelManager.part_path()), "QA-01 bad checksum rejected")
+	ModelManager._on_download_done(false, "SHA-256 mismatch")
+	await wait(1)
+	ok(ModelManager.state == ModelManager.State.FAILED and "Retry" in main.settings_panel._dl_btn.text and not main.settings_panel._dl_btn.disabled,
+		"QA-01 failed download exposes Retry button")
+	# Write exact-sized dummy file to test READY state persistence across Settings reopen without auto-loading
+	var orig_cfg: Dictionary = GameData.model_cfg.duplicate(true)
+	GameData.model_cfg["size_bytes"] = 16
+	var ok_fa: FileAccess = FileAccess.open(ModelManager.model_path(), FileAccess.WRITE)
+	ok_fa.store_buffer(PackedByteArray([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]))
+	ok_fa.close()
+	main.settings_panel.close()
+	main.settings_panel.open()
+	await wait(1)
+	ok(ModelManager.state == ModelManager.State.READY, "QA-01 valid file stays READY after reopening Settings")
+	ok(main.settings_panel._load_btn.visible and main.settings_panel._load_btn.disabled,
+		"QA-01 Load / Enable stays disabled without AI engine")
+	ok(LLMBridge.backend() == LLMBridge.Backend.C and not ModelManager.can_run_llm(),
+		"QA-01 downloaded file without engine never claims live AI backend")
+	ModelManager.delete_model()
+	GameData.model_cfg = orig_cfg
+	ModelManager.refresh_state()
+	main.settings_panel.close()
+	await wait(1)
+
+	# QA-03: Interactive button short verb vs wrapped full destination
+	main.hud.set_interact("Whistling Bridge")
+	ok(main.hud.interact_btn.text == "Listen" and main.hud.interact_hint_label.text == "Whistling Bridge",
+		"QA-03 Whistling Bridge shows short verb inside circle and full text in pill")
+	main.hud.set_interact("To Meadow Outskirts")
+	ok(main.hud.interact_btn.text == "Go" and main.hud.interact_hint_label.text == "To Meadow Outskirts",
+		"QA-03 portal shows Go verb inside circle and destination in pill")
+	main.hud.set_interact("Exit to Pebblebrook Square")
+	ok(main.hud.interact_btn.text == "Exit" and main.hud.interact_hint_label.text == "Exit to Pebblebrook Square",
+		"QA-03 door shows Exit verb inside circle and destination in pill")
+	main.hud.set_interact("")
+
+	# QA-02: Meadow Outskirts Whistling Bridge alignment & full water blocking
+	main._travel_to("village_b", "arrive_village_b")
+	await wait(2)
+	var vb: TVWorldVillageB = main.current_world as TVWorldVillageB
+	ok(vb != null and vb.BRIDGE_RECT == Rect2(240, 240, 48, 32), "QA-02 shared bridge footprint matches 48x32 deck")
+	var wb_raw: Array = GameData.zones["village_b"]["markers"]["whistling_bridge"]
+	ok(int(wb_raw[0]) == 264 and int(wb_raw[1]) == 256 and WorldState.markers.get("whistling_bridge", {}).get("pos", Vector2.ZERO) == Vector2(264, 256),
+		"QA-02 whistling_bridge marker centered on bridge deck")
+	# Walk west->east and east->west cleanly across bridge deck
+	main.player.global_position = Vector2(228, 256)
+	await wait(1)
+	ok(not main.player.test_move(main.player.global_transform, Vector2(72, 0)),
+		"QA-02 player can walk west-to-east across Whistling Bridge deck")
+	main.player.global_position = Vector2(300, 256)
+	await wait(1)
+	ok(not main.player.test_move(main.player.global_transform, Vector2(-72, 0)),
+		"QA-02 player can walk east-to-west across Whistling Bridge deck")
+	# Stream open water north and south of bridge blocks straight, diagonal, and bank entry
+	main.player.global_position = Vector2(264, 248)
+	await wait(1)
+	ok(main.player.test_move(main.player.global_transform, Vector2(0, -18)),
+		"QA-02 walking north off bridge into open stream is blocked")
+	ok(main.player.test_move(main.player.global_transform, Vector2(0, 32)),
+		"QA-02 walking south off bridge into open stream is blocked")
+	main.player.global_position = Vector2(236, 248)
+	await wait(1)
+	ok(main.player.test_move(main.player.global_transform, Vector2(18, -18)),
+		"QA-02 diagonal step from NW bank into stream north of bridge is blocked")
+	main.player.global_position = Vector2(232, 180)
+	await wait(1)
+	ok(main.player.test_move(main.player.global_transform, Vector2(16, 0)),
+		"QA-02 west bank open stream north of bridge blocks entry")
+	main.player.global_position = Vector2(296, 304)
+	await wait(1)
+	ok(main.player.test_move(main.player.global_transform, Vector2(-16, 0)),
+		"QA-02 east bank open stream south of bridge blocks entry")
+
+	# QA-04: Single-room interior mounting, dark surround, doors, save/reload & legacy save fallback
+	for rm_case in [
+		["home_kitchen", "gran", "Gran's House"],
+		["mira_home", "mira", "Mira's Cottage"],
+		["tobi_front", "tobi_front", "Tobi's Shop"],
+		["tobi_back", "tobi_back", "Tobi's Back Room"],
+		["wren_cottage", "wren", "Wren's Cottage"],
+	]:
+		main._travel_to("interior", str(rm_case[0]))
+		await wait(1)
+		var wi: TVWorldInterior = main.current_world as TVWorldInterior
+		ok(wi != null and wi.active_room == str(rm_case[1]) and wi.display_name == str(rm_case[2]),
+			"QA-04 interior loads only room %s (%s)" % [str(rm_case[1]), str(rm_case[2])])
+		ok(wi.get_node_or_null("InteriorSurround") != null, "QA-04 room %s renders dark neutral surround" % str(rm_case[1]))
+		var room_interacts: Array = get_tree().get_nodes_in_group("interactable")
+		var room_bounds: Rect2 = wi.bounds()
+		var all_in_room: bool = not room_interacts.is_empty()
+		for ri in room_interacts:
+			if ri is Node2D and not room_bounds.has_point((ri as Node2D).global_position):
+				all_in_room = false
+		ok(all_in_room,
+			"QA-04 room %s scopes interactables strictly to active room (%d)" % [str(rm_case[1]), room_interacts.size()])
+	# Tobi front <-> back door round-trip and exit to village_a
+	main._travel_to("interior", "tobi_front")
+	await wait(1)
+	main._travel_to("interior", "tobi_back")
+	await wait(1)
+	ok((main.current_world as TVWorldInterior).active_room == "tobi_back", "QA-04 Tobi front->back door enters back room")
+	# Save and reload while indoors in tobi_back
+	SaveManager.save_game()
+	main._travel_to("farm")
+	await wait(1)
+	SaveManager.load_game()
+	var saved_pp: Array = WorldState.player.get("pos", [64.0, 64.0])
+	main.mount_zone(str(WorldState.player.get("zone", "farm")))
+	main.player.teleport(Vector2(float(saved_pp[0]), float(saved_pp[1])), str(WorldState.player.get("zone", "farm")))
+	main._apply_zone(str(WorldState.player.get("zone", "farm")))
+	await wait(2)
+	ok(main.player.zone == "interior" and (main.current_world as TVWorldInterior).active_room == "tobi_back",
+		"QA-04 save/reload indoors restores exact interior room (tobi_back)")
+	# Legacy save migration without interior_room: infer known room and safely fall back to Gran's House on unknown coords
+	var legacy_tobi: Dictionary = SaveManager.migrate(WorldState.to_dict())
+	legacy_tobi["player"].erase("interior_room")
+	legacy_tobi["player"]["zone"] = "interior"
+	legacy_tobi["player"]["pos"] = [408.0, 120.0]
+	WorldState.from_dict(legacy_tobi)
+	ok(WorldState.current_interior_room == "tobi_front", "QA-04 legacy interior save infers Tobi's Shop from old coords")
+	var legacy_unknown: Dictionary = SaveManager.migrate(WorldState.to_dict())
+	legacy_unknown["player"].erase("interior_room")
+	legacy_unknown["player"]["zone"] = "interior"
+	legacy_unknown["player"]["pos"] = [32.0, 32.0]
+	WorldState.from_dict(legacy_unknown)
+	ok(WorldState.current_interior_room == "gran", "QA-04 unknown legacy interior save falls back safely to Gran's House")
+	main._travel_to("farm")
+	await wait(1)
 	step_finished = true

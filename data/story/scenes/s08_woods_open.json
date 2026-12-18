@@ -27,6 +27,7 @@
       }
     ]},
     {"type": "say", "speaker": "wren", "emote": "none", "key": "story.s08_woods_open.3", "text": "Walk softly. Pick what you need. Leave what you don't."},
+    {"type": "say", "speaker": "wren", "emote": "none", "key": "story.s08_woods_open.connect", "text": "I can show you the gate. The rest is something Mari left for you to hear."},
     {"type": "say", "speaker": "wren", "emote": "none", "key": "story.s08_woods_open.4", "text": "A road that sings when the sun goes low, though it has no throat."},
     {"type": "say", "speaker": "wren", "emote": "happy", "key": "story.s08_woods_open.5", "text": "Stand where the water hums. That is all. It is a gift. ...mm."}
   ],

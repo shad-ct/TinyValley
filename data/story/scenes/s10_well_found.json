@@ -9,6 +9,7 @@
   "recap": "Found the Lantern Well in the Hushwood with a companion. The Wayfinder Lantern needs three Shards of company.",
   "steps": [
     {"type": "say", "speaker": "none", "emote": "none", "key": "story.s10_well_found.1", "text": "A stone well with no water. And a hook where something used to hang."},
+    {"type": "say", "speaker": "none", "emote": "none", "key": "story.s10_well_found.connect", "text": "You thought Gran left you a farm. Standing at the empty hook, you begin to wonder what else she meant you to keep."},
     {"type": "companion_line", "lines": {
       "mira": {"speaker": "mira", "emote": "question", "key": "story.s10_well_found.2m", "text": "Mari brought me here once. She said, 'Don't touch.' I touched. Nothing happened. ...Yet."},
       "tobi": {"speaker": "tobi", "emote": "sweat", "key": "story.s10_well_found.2t", "text": "I've heard of this place. In a story. Told, I admit, by me, to sell lantern oil."},

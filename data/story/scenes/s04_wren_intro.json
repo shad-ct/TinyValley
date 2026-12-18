@@ -10,6 +10,7 @@
   "steps": [
     {"type": "say", "speaker": "wren", "emote": "none", "key": "story.s04_wren_intro.1", "text": "The sun leans. The stones lean back. ...Sit."},
     {"type": "say", "speaker": "wren", "emote": "none", "key": "story.s04_wren_intro.2", "text": "I am Wren. You are the wheat-planter."},
+    {"type": "say", "speaker": "wren", "emote": "none", "key": "story.s04_wren_intro.connect", "text": "Mari used to light a lantern out past the trees. When it was lit, you could find the valley from the Highgate road. I miss seeing it."},
     {"type": "say", "speaker": "wren", "emote": "question", "key": "story.s04_wren_intro.3", "text": "I have a riddle. It has been waiting for someone."},
     {"type": "say", "speaker": "wren", "emote": "none", "key": "story.s04_wren_intro.4", "text": "What grows bigger every time you give it away?"},
     {"type": "choice", "options": [

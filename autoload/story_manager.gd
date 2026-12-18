@@ -504,7 +504,7 @@ func _objective_dict(id: String, stage: String, hud_text: String, happened: Stri
 
 func _mq01_objective() -> Dictionary:
 	var mq: Dictionary = QuestManager.quests.get("MQ01", {})
-	var step_idx: int = int(mq.get("step", 0))
+	var step_idx: int = int(mq.get("step_idx", 0))
 	var wait_left: int = int(mq.get("wait_left", 0))
 	if not is_flag_set("mq01_started"):
 		if not is_flag_set("tobi_h3"):
@@ -527,6 +527,19 @@ func _mq01_objective() -> Dictionary:
 			"Tobi · Pebblebrook Square"
 		)
 	if is_flag_set("cart_repair_started") and not is_flag_set("market_open"):
+		var days_since_repair: int = days_since_flag("cart_repair_started")
+		# Recovery for stuck saves: if at least 1 night has passed since repair started,
+		# the wait is complete even if step_idx/wait_left haven't been updated properly
+		if days_since_repair >= 1:
+			return _objective_dict(
+				"mq01_clear_road",
+				"Act III: Opening the Valley",
+				"Clear the Highgate road with Tobi",
+				"Tobi's cart axle finished setting overnight.",
+				"Walk to the eastern bramble road in Meadow Outskirts to clear the path into Highgate Market.",
+				"Tobi · East road, Meadow Outskirts"
+			)
+		# Normal flow: show "Sleep 1 night" if wait is still active
 		if wait_left > 0 or step_idx <= 2:
 			return _objective_dict(
 				"mq01_wait",
@@ -716,7 +729,7 @@ func current_objective() -> Dictionary:
 			"Act II: The Northern Trail",
 			"Open The Hushwood gate with Wren",
 			"You met Old Wren on the Meadow Outskirts bench.",
-			"Approach the northern forest trail in Meadow Outskirts on Day 8+ to enter The Hushwood.",
+			"Cross Whistling Bridge in Meadow Outskirts, then turn north just past the bridge. Follow the stream up to Wren’s gate. The east road leads to Highgate instead.",
 			"Wren · North gate, Meadow Outskirts",
 			"" if WorldState.day >= 8 else "Available Day 8+ (currently Day %d)" % WorldState.day
 		)
@@ -773,26 +786,60 @@ func current_objective() -> Dictionary:
 			"Open Chat with Tobi and choose 'Show Gran's Letter 5'.",
 			"Tobi · Pebblebrook Square"
 		)
-	var names_left: Array[String] = []
-	var details_left: Array[String] = []
-	if not is_flag_set("shard_hearth"):
-		names_left.append("Mira")
-		details_left.append("Mira (6+ Hearts, evening, after Day 14)")
+	# Resolve the next scene, not just the friendship score.
+	var next_steps: Array[Dictionary] = []
 	if not is_flag_set("shard_ledger"):
-		names_left.append("Tobi")
-		details_left.append("Tobi (6+ Hearts, Highgate open, Day 18+ evening)")
+		if not is_flag_set("tobi_h3"):
+			next_steps.append(_shard_step("tobi", "t_h3", "Meet Tobi at closing time", "Pebblebrook Square"))
+		elif not is_flag_set("tobi_h6"):
+			next_steps.append(_shard_step("tobi", "t_h6", "Visit Tobi's back room", "Tobi's shop back room · Pebblebrook Square"))
+		else:
+			next_steps.append({"hint": "Check in with Tobi", "detail": "Check Tobi's Chat about Gran's ledger in Pebblebrook Square.", "ready": true})
+	if not is_flag_set("shard_hearth"):
+		if not is_flag_set("mira_h3"):
+			next_steps.append(_shard_step("mira", "m_h3", "Meet Mira on the farm", "Marigold Acre"))
+		elif not is_flag_set("offer_refused"):
+			next_steps.append({"hint": "Hear Quill's offer", "detail": "Look for Quill in Pebblebrook, then check Marigold Acre for his offer from Day 14 onward.", "ready": WorldState.day >= 14})
+		else:
+			next_steps.append(_shard_step("mira", "m_h6", "Visit Mira's cottage", "Mira's cottage · Pebblebrook Square"))
 	if not is_flag_set("shard_riddle"):
-		names_left.append("Wren")
-		details_left.append("Wren (6+ Hearts, after Lantern Well)")
+		if not is_flag_set("wren_h3"):
+			next_steps.append(_shard_step("wren", "w_h3", "Meet Wren at Three Stones", "Three Stones · The Hushwood"))
+		else:
+			next_steps.append(_shard_step("wren", "w_h6", "Visit Wren's cottage", "Wren's cottage · Pebblebrook Square"))
+	var chosen: Dictionary = next_steps[0] if not next_steps.is_empty() else {"hint": "Return to Gran's House"}
+	var details: PackedStringArray = []
+	for item in next_steps:
+		if bool(item.get("ready", false)) and not bool(chosen.get("ready", false)):
+			chosen = item
+		details.append(str(item.get("detail", "")))
 	return _objective_dict(
-		"gather_shards",
-		"Act IV: Three Living Shards",
-		"Grow closer to %s" % ", ".join(PackedStringArray(names_left)),
-		"At Lantern Well with company, you learned that the Wayfinder Shards belong to those closest to Gran Mari.",
-		"Reach 6 Hearts with each remaining neighbor (%s) and talk during their evening story scenes." % "; ".join(PackedStringArray(details_left)),
-		"Mira, Tobi & Wren · Pebblebrook Valley",
-		"" if is_flag_set("offer_refused") else "Check back in Pebblebrook evening scenes around Day 14+"
+		"gather_shards", "Act IV: Three Living Shards", str(chosen["hint"]),
+		"The lantern won't light with an empty hook. Mira, Tobi and Wren each carry part of what Gran left behind.",
+		"\n".join(details) if not details.is_empty() else "Take the three shards back to Gran's House.",
+		"Pebblebrook Valley"
 	)
+
+
+func _shard_step(npc_id: String, scene_id: String, hint: String, where: String) -> Dictionary:
+	var rules: Dictionary = (GameData.scenes.get(scene_id, {}) as Dictionary).get("when", {})
+	var name_text: String = npc_id.capitalize()
+	var minimum: int = int((rules.get("min_affinity", {}) as Dictionary).get(npc_id, 0))
+	var affinity: int = int(WorldState.npc(npc_id).get("affinity", 0))
+	var min_day: int = int(rules.get("day_min", 1))
+	var from_min: int = int(rules.get("time_min", 0))
+	var until_min: int = int(rules.get("time_max", 1440))
+	var timing: String = " after %02d:%02d" % [from_min / 60, from_min % 60] if from_min > 0 else ""
+	if until_min < 1440:
+		timing += " before %02d:%02d" % [until_min / 60, until_min % 60]
+	var detail: String = "%s: %s%s." % [name_text, where, timing]
+	if affinity < minimum:
+		return {"hint": "Reach %d hearts with %s" % [minimum, name_text], "detail": "%s Reach %d hearts first (%d/%d)." % [detail, minimum, affinity, minimum], "ready": false}
+	if WorldState.day < min_day:
+		return {"hint": "Meet %s from Day %d" % [name_text, min_day], "detail": "%s Available Day %d onward." % [detail, min_day], "ready": false}
+	if WorldState.day <= last_heart_day or TimeManager.time_minutes > until_min:
+		return {"hint": "Meet %s tomorrow" % name_text, "detail": "%s Come back tomorrow." % detail, "ready": false}
+	return {"hint": hint, "detail": detail, "ready": TimeManager.time_minutes >= from_min}
 
 
 # ---------------------------------------------------------------- persistence

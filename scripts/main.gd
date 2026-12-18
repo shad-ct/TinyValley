@@ -387,6 +387,8 @@ func _start_game(from_save: bool) -> void:
 	_in_game = true
 	SaveManager.game_active = true
 	TimeManager.start()
+	if loaded and StoryManager.is_flag_set("epilogue_done"):
+		call_deferred("_show_story_ending")
 	if not loaded:
 		EventBus.toast.emit("Welcome to Marigold Acre!")
 		SaveManager.save_game()
@@ -406,6 +408,8 @@ func _on_scene_done(scene_id: String, _skipped: bool) -> void:
 		tutorial.begin()
 	if scene_id == "s16_lantern_night":
 		_travel_to("farm", "player_start")
+	if scene_id == "s17_epilogue":
+		_show_story_ending()
 
 
 func _on_day_ended(day: int, s: Dictionary) -> void:
@@ -437,10 +441,17 @@ func _on_goal(id: String) -> void:
 
 
 func _on_all_goals() -> void:
-	await get_tree().create_timer(1.5).timeout
-	message.set_meta("kind", "thanks")
-	var opts: Array[String] = ["Keep playing"]
-	message.show_message("Thanks for playing!", "You finished every goal in TinyValley. Your farm and friends are still here, so keep playing as long as you like.", opts)
+	EventBus.toast.emit("All four milestones complete! See the Journal for your story.")
+
+
+func _show_story_ending() -> void:
+	if not _in_game or not StoryManager.is_flag_set("epilogue_done") or StoryManager.is_flag_set("ending_celebrated"):
+		return
+	StoryManager.set_flag("ending_celebrated")
+	message.set_meta("kind", "ending")
+	message.show_message("The lantern is lit!", "Main story complete. You helped Pebblebrook find its way again. Thanks for playing TinyValley! Marigold Acre and your friends are still here.", ["Keep playing"])
+	message.celebrate()
+	SaveManager.save_game()
 
 
 func _on_tutorial_finished() -> void:

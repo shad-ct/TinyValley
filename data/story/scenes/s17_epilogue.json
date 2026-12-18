@@ -8,6 +8,7 @@
   "recap": "Read Letter 8 on the porch bench, rang the tin bell with Mira, and began Quiet Days.",
   "steps": [
     {"type": "say", "speaker": "none", "emote": "happy", "key": "story.s17_epilogue.1", "text": "The farm looks the same. It feels different."},
+    {"type": "say", "speaker": "none", "emote": "none", "key": "story.s17_epilogue.connect", "text": "You came here to an empty house. Last night, when the lantern caught, there was somebody on either side of you."},
     {"type": "letter", "id": 8},
     {"type": "say", "speaker": "mira", "emote": "happy", "key": "story.s17_epilogue.2", "text": "Work's done. Everything. For today."},
     {"type": "say", "speaker": "mira", "emote": "none", "key": "story.s17_epilogue.3", "text": "Mari used to say that. I never could, before."},

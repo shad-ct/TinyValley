@@ -10,7 +10,7 @@ var vr: Rect2 = Rect2()
 func steps() -> Array:
 	return [["t_data", 8000], ["t_boot", 10000], ["t_menu_layout", 8000], ["t_hud_layout", 10000],
 		["t_farming", 15000], ["t_panels_layout", 15000], ["t_economy", 10000], ["t_save", 10000],
-		["t_validator", 10000], ["t_story_foundation", 12000], ["t_early_slice", 20000], ["t_full_story_and_world", 25000], ["t_npcs", 45000], ["t_helpers", 25000], ["t_character_chat", 15000], ["t_porch_cat", 12000], ["t_portal", 12000], ["t_qa_regressions", 15000], ["t_qa_shops_and_story", 20000], ["t_qa_cats_and_bubbles", 18000], ["t_day_one_flow", 18000], ["t_helper_full_plot", 15000]]
+		["t_validator", 10000], ["t_story_foundation", 12000], ["t_early_slice", 20000], ["t_full_story_and_world", 25000], ["t_npcs", 45000], ["t_helpers", 25000], ["t_character_chat", 15000], ["t_porch_cat", 12000], ["t_portal", 12000], ["t_qa_regressions", 15000], ["t_qa_shops_and_story", 20000], ["t_qa_cats_and_bubbles", 18000], ["t_day_one_flow", 18000], ["t_helper_full_plot", 15000], ["t_release_story", 15000]]
 
 
 func ok(cond: bool, what: String, detail: String = "") -> void:
@@ -589,6 +589,11 @@ func t_full_story_and_world() -> void:
 	main.cutscene.skip_scene()
 	await wait(1)
 	ok(StoryManager.is_flag_set("epilogue_done") and StoryManager.is_flag_set("post_game") and StoryManager.letters.has(8), "s17_epilogue grants Letter 8 and post_game free play")
+	ok(main.message.visible and str(main.message.get_meta("kind", "")) == "ending" and StoryManager.is_flag_set("ending_celebrated"), "The true epilogue shows the finale once")
+	ok(is_instance_valid(main.message._confetti), "Finale creates a mouse-transparent confetti layer")
+	main.message.close()
+	main._show_story_ending()
+	ok(not main.message.visible, "Dismissed ending can continue in free play without a repeat popup")
 	# Mark a forage pickup on current day (Day 31), save, and verify same-day reload keeps forage lock & zero duplicates
 	StoryManager.mark_foraged_today(picked_id)
 	var gold_before: int = WorldState.gold
@@ -1782,4 +1787,32 @@ func t_helper_full_plot() -> void:
 	ok(HelperManager.today_wages == 10, "Harvest and reload do not add a second daily wage")
 	HelperManager.reset()
 	main._sync_helper_actors()
+	step_finished = true
+
+
+func t_release_story() -> void:
+	WorldState.new_game()
+	main.message.close()
+	main._on_all_goals()
+	ok(not main.message.visible and not StoryManager.is_flag_set("ending_celebrated"), "Optional Goals never show the main story ending")
+	for fl in ["intro_done", "tin_opened", "met_mira", "met_tobi", "met_wren", "woods_open", "riddle_1_done", "riddle_2_done", "well_found", "market_open", "shard_hearth", "shard_riddle"]:
+		StoryManager.set_flag(fl)
+	WorldState.day = 40
+	WorldState.npc("tobi")["affinity"] = 10
+	TimeManager.time_minutes = 1110.0
+	var obj: Dictionary = StoryManager.current_objective()
+	ok(str(obj.get("hud_text", "")) == "Meet Tobi at closing time" and str(obj.get("what_now", "")).contains("Pebblebrook Square"), "10-heart Tobi still needs the Square scene; HUD and Journal point there")
+	StoryManager.set_flag("tobi_h3")
+	obj = StoryManager.current_objective()
+	ok(str(obj.get("hud_text", "")) == "Visit Tobi's back room", "After Square scene, Tobi guidance advances to back room")
+	StoryManager.last_heart_day = WorldState.day
+	ok(str(StoryManager.current_objective().get("hud_text", "")) == "Meet Tobi tomorrow", "HUD explains the one-heart-scene-per-day limit")
+	StoryManager.set_flag("tobi_h6_coda_pending")
+	ok(str(StoryManager.current_objective().get("id", "")) == "highgate_letter_5", "Pending letter follow-up points to Gatekeeper's Niche")
+	StoryManager.set_flag("letter_5")
+	ok(str(StoryManager.current_objective().get("id", "")) == "tobi_coda", "Found Letter 5 points back to Tobi")
+	main._travel_to("market", "arrive_market")
+	await wait(2)
+	var market: Node = main.current_world.get_node_or_null("CanalSurface")
+	ok(is_instance_valid(market) and market.get_child_count() == 45, "Highgate canal has 42 water sections and three stable deck overlays")
 	step_finished = true

@@ -19,7 +19,7 @@ func build() -> void:
 	add_child(ground)
 	road_layer = TileMapLayer.new()
 	road_layer.name = "Layer_Road"
-	road_layer.tile_set = TVArt.tileset(["res://assets/market_32/r32_tiles.png"], 32)
+	road_layer.tile_set = TVArt.tileset(["res://assets/market_32/sp_tiles.png"], 32)
 	add_child(road_layer)
 	_paint_ground()
 	_place_props()
@@ -30,34 +30,40 @@ func _paint_ground() -> void:
 	# Grass border using opaque 32x32 Summer Plains grass tiles (0..3, 8)
 	for y in size_tiles.y:
 		for x in size_tiles.x:
-			ground.set_cell(Vector2i(x, y), 0, Vector2i(_rng.randi_range(0, 3), 8))
-	# Cobblestone market square (x = 3..25, y = 4..11) + west entry lane (x = 0..3, y = 8..10)
+			ground.set_cell(Vector2i(x, y), 0, Vector2i(1, 1))
+	# Warm paving keeps the booths and people readable instead of alternating dark tiles.
 	for y in range(4, 12):
 		for x in range(3, 26):
-			var tx: int = 0 if ((x + y) % 2 == 0) else 1
-			var ty: int = 5 if (x >= 9 and x <= 20 and y >= 5 and y <= 9) else 3
-			road_layer.set_cell(Vector2i(x, y), 0, Vector2i(tx, ty))
+			road_layer.set_cell(Vector2i(x, y), 0, Vector2i(4, 1))
 	for y in range(8, 11):
 		for x in range(0, 4):
-			road_layer.set_cell(Vector2i(x, y), 0, Vector2i(0, 3))
-	# South quay path below canal (y = 14..15, x = 4..24)
+			road_layer.set_cell(Vector2i(x, y), 0, Vector2i(4, 1))
 	for y in [14, 15]:
 		for x in range(4, 25):
-			road_layer.set_cell(Vector2i(x, y), 0, Vector2i(x % 2, 3))
-	# Animated 32x32 canal along y = 12..13, x = 4..24, crossed by 3 wooden bridges (x = 8, 14, 20)
-	var water_frames: SpriteFrames = TVArt.strip_frames("res://assets/market_32/sp_water_anim.png", 32, 32, 4.0)
-	for y in [12, 13]:
+			road_layer.set_cell(Vector2i(x, y), 0, Vector2i(4, 1))
+
+	var canal: Node2D = Node2D.new()
+	canal.name = "CanalSurface"
+	add_child(canal)
+	var deck: Texture2D = TVArt.tex("res://assets/market_32/highgate_deck.svg")
+	for row in range(2):
+		var frames: SpriteFrames = SpriteFrames.new()
+		frames.set_animation_speed("default", 4.0)
+		for col in range(6):
+			frames.add_frame("default", TVArt.region("res://assets/market_32/sp_water_anim.png", Rect2(col * 32, row * 32, 32, 32)))
 		for x in range(4, 25):
-			if x in [8, 14, 20]:
-				road_layer.set_cell(Vector2i(x, y), 0, Vector2i(4 + (x % 3), 10))
-			else:
-				var a: AnimatedSprite2D = AnimatedSprite2D.new()
-				a.sprite_frames = water_frames
-				a.centered = false
-				a.position = Vector2(x * 32, y * 32)
-				a.z_index = -1
-				add_child(a)
-				a.play("default")
+			var a: AnimatedSprite2D = AnimatedSprite2D.new()
+			a.sprite_frames = frames
+			a.centered = false
+			a.position = Vector2(x * 32, (12 + row) * 32)
+			canal.add_child(a)
+			a.play("default")
+	for x in [8, 14, 20]:
+		var b: Sprite2D = Sprite2D.new()
+		b.texture = deck
+		b.centered = false
+		b.position = Vector2(x * 32, 12 * 32)
+		canal.add_child(b)
 	# Water colliders between the bridges (y = 12..14 -> center 13 * 32)
 	static_box(Vector2(6.0 * 32, 13.0 * 32), Vector2(4.0 * 32, 2.0 * 32))
 	static_box(Vector2(11.5 * 32, 13.0 * 32), Vector2(5.0 * 32, 2.0 * 32))
@@ -77,7 +83,7 @@ func _place_props() -> void:
 	marker("gatehouse_roof", Vector2(160, 110))
 
 	# Nook 07: Gatekeeper's Niche -> grants Letter 5 (independent of Ledger Shard!)
-	var glint_tex: Texture2D = TVArt.region("res://assets/market_32/r32_tiles.png", Rect2(128, 320, 32, 32))
+	var glint_tex: Texture2D = TVArt.region("res://assets/market_32/r32_tiles.png", Rect2(256, 544, 32, 32))
 	prop(glint_tex, Vector2(112, 240))
 	marker("gatekeepers_niche", Vector2(112, 240))
 	interactable("nook", "Gatekeeper's Niche", Vector2(112, 240), 36, "", "", "gatekeepers_niche", 7)
@@ -86,17 +92,18 @@ func _place_props() -> void:
 	interactable("nook", "Gatehouse Roof", Vector2(160, 180), 36, "", "", "gatehouse_roof", 8)
 
 	# Highgate Market Stalls row (32x32 Summer Plains booths)
-	var stall_tex: Texture2D = TVArt.region("res://assets/market_32/sp_assets.png", Rect2(256, 256, 64, 64))
-	var crate_tex: Texture2D = TVArt.region("res://assets/market_32/sp_assets.png", Rect2(352, 256, 64, 64))
+	var stall_tex: Texture2D = TVArt.tex("res://assets/market_32/highgate_stall_red.svg")
+	var seed_stall: Texture2D = TVArt.tex("res://assets/market_32/highgate_stall_green.svg")
+	var goods_stall: Texture2D = TVArt.tex("res://assets/market_32/highgate_stall_blue.svg")
 	prop(stall_tex, Vector2(320, 210), Vector2(56, 22))
-	prop(stall_tex, Vector2(448, 210), Vector2(56, 22))
-	prop(crate_tex, Vector2(576, 210), Vector2(56, 22))
+	prop(seed_stall, Vector2(448, 210), Vector2(56, 22))
+	prop(goods_stall, Vector2(576, 210), Vector2(56, 22))
 	marker("stalls_row", Vector2(448, 220))
 	interactable("shop", "Highgate Stall", Vector2(448, 220), 42, "market")
 	interactable("highgate_decor", "Highgate Goods", Vector2(576, 220), 42)
 
 	# SQ11: Three canal ripple spots
-	var ripple_tex: Texture2D = TVArt.region("res://assets/market_32/sp_tiles.png", Rect2(224, 32, 32, 32))
+	var ripple_tex: Texture2D = TVArt.tex("res://assets/original/sign_post.png")
 	for entry in [
 		["canal_bank_1", Vector2(256, 420), "West Canal Bank"],
 		["canal_bank_2", Vector2(448, 420), "Mid Canal Bank"],
@@ -109,7 +116,7 @@ func _place_props() -> void:
 		interactable("prop", "Search " + str(entry[2]), cpos, 40, "", "", cid)
 
 	# SQ19: Five Night Market paper lanterns (rainy nights)
-	var lantern_tex: Texture2D = TVArt.region("res://assets/market_32/sp_assets.png", Rect2(256, 288, 32, 32))
+	var lantern_tex: Texture2D = TVArt.tex("res://assets/original/paper_lantern.png")
 	var lp_spots: Array[Array] = [
 		["lantern_paper_1", Vector2(220, 380)],
 		["lantern_paper_2", Vector2(340, 460)],
@@ -125,7 +132,7 @@ func _place_props() -> void:
 		interactable("prop", "Paper Lantern", ppos, 36, "", "", pid)
 
 	# SQ20: Postcard spot by central canal bridge
-	prop(TVArt.region("res://assets/market_32/sp_assets.png", Rect2(0, 256, 64, 64)), Vector2(544, 336), Vector2(40, 14))
+	prop(TVArt.tex("res://assets/original/sign_post.png"), Vector2(544, 336), Vector2(40, 14))
 	interactable("prop", "Take Postcard", Vector2(544, 344), 38, "", "", "postcard_market")
 
 	# 32x32 Summer Plains perimeter trees (keeping roads & canal clear)

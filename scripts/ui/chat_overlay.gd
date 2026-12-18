@@ -17,9 +17,10 @@ var status_label: Label
 var report_btn: Button
 var line: LineEdit
 var chips_box: HFlowContainer
+var chat_scroll: ScrollContainer
 var _last_reply: String = ""
 var _close_timer: float = -1.0
-var _panel_h: float = 360.0
+var _panel_h: float = 400.0
 var _dots_t: float = 0.0
 var _thinking: bool = false
 var _kb_last: float = 0.0
@@ -39,9 +40,17 @@ func _ready() -> void:
 	var vb: VBoxContainer = VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 10)
 	panel.add_child(vb)
+	chat_scroll = ScrollContainer.new()
+	chat_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	chat_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_child(chat_scroll)
+	var conversation: VBoxContainer = VBoxContainer.new()
+	conversation.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	conversation.add_theme_constant_override("separation", 10)
+	chat_scroll.add_child(conversation)
 	var head: HBoxContainer = HBoxContainer.new()
 	head.add_theme_constant_override("separation", 16)
-	vb.add_child(head)
+	conversation.add_child(head)
 	portrait = TextureRect.new()
 	portrait.custom_minimum_size = Vector2(64, 96)
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -57,8 +66,8 @@ func _ready() -> void:
 	nrow.add_child(name_label)
 	stats_label = TVUITheme.label("", 18, TVUITheme.BROWN_SOFT)
 	stats_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stats_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	nrow.add_child(stats_label)
+	stats_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.add_child(stats_label)
 	report_btn = TVUITheme.button("Report", Vector2(100, 48))
 	report_btn.tooltip_text = "Report this reply"
 	report_btn.pressed.connect(_report)
@@ -75,7 +84,7 @@ func _ready() -> void:
 	chips_box = HFlowContainer.new()
 	chips_box.add_theme_constant_override("h_separation", 10)
 	chips_box.add_theme_constant_override("v_separation", 8)
-	vb.add_child(chips_box)
+	conversation.add_child(chips_box)
 	for c in CHIPS:
 		var b: Button = TVUITheme.button(str(c[0]), Vector2(0, 56))
 		b.pressed.connect(_on_chip.bind(str(c[1])))
@@ -94,6 +103,12 @@ func _ready() -> void:
 	row.add_child(send)
 	EventBus.npc_thinking.connect(_on_thinking)
 	_layout(0.0)
+	resized.connect(_on_resized)
+
+
+func _on_resized() -> void:
+	if visible:
+		_layout(_kb_last)
 
 
 func _layout(kb_px: float) -> void:
@@ -102,9 +117,12 @@ func _layout(kb_px: float) -> void:
 	var m: float = 36.0
 	var ml: float = m + float(ins["left"])
 	var mr: float = m + float(ins["right"])
-	var h: float = maxf(_panel_h, panel.get_combined_minimum_size().y)
-	panel.position = Vector2(ml, maxf(8.0, vs.y - h - m * 0.5 - float(ins["bottom"]) - kb_px))
-	panel.size = Vector2(vs.x - ml - mr, h)
+	var top: float = 8.0 + float(ins["top"])
+	var min_h: float = panel.get_combined_minimum_size().y
+	var bottom: float = maxf(top + min_h, vs.y - m * 0.5 - float(ins["bottom"]) - kb_px)
+	var h: float = clampf(_panel_h, min_h, bottom - top)
+	panel.size = Vector2(maxf(vs.x - ml - mr, 1.0), h)
+	panel.position = Vector2(ml, bottom - h)
 
 
 func open(p_npc: TVNPC) -> void:
@@ -125,6 +143,7 @@ func open(p_npc: TVNPC) -> void:
 	_refresh_status()
 	visible = true
 	_kb_last = 0.0
+	chat_scroll.scroll_vertical = 0
 	_layout(0.0)
 	var target_y: float = panel.position.y
 	panel.position.y = get_viewport_rect().size.y
@@ -145,7 +164,8 @@ func close() -> void:
 	npc.in_chat = false
 	npc = null
 	line.release_focus()
-	DisplayServer.virtual_keyboard_hide()
+	if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
+		DisplayServer.virtual_keyboard_hide()
 	visible = false
 	TimeManager.resume("chat")
 	InputRouter.unblock("chat")
@@ -223,7 +243,9 @@ func _process(delta: float) -> void:
 	if _thinking:
 		_dots_t += delta
 		reply_label.text = "\"" + ".".repeat(1 + int(_dots_t * 3.0) % 3) + "\""
-	var kb: int = DisplayServer.virtual_keyboard_get_height()
+	var kb: int = 0
+	if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
+		kb = DisplayServer.virtual_keyboard_get_height()
 	var kb_px: float = 0.0
 	if kb > 0:
 		var win_h: float = float(DisplayServer.window_get_size().y)

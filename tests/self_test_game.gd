@@ -333,6 +333,16 @@ func t_npcs() -> void:
 	var rc: Rect2 = main.chat.panel.get_global_rect()
 	ok(_inside(rc), "chat panel fits on screen", str(rc))
 	ok(main.chat.chips_box.get_child_count() == 6, "chat shows 6 chips")
+	main.chat.reply_label.text = "The wheat by the river is ready to harvest. ".repeat(80)
+	var keyboard_height: float = vr.size.y * 0.42
+	main.chat._layout(keyboard_height)
+	await wait(3)
+	var keyboard_top: float = vr.end.y - keyboard_height
+	var compact_rect: Rect2 = main.chat.panel.get_global_rect()
+	ok(_inside(compact_rect) and compact_rect.end.y <= keyboard_top, "chat fits above a simulated keyboard with a long reply")
+	ok(main.chat.line.get_global_rect().end.y <= keyboard_top, "chat input remains above the keyboard")
+	ok(main.chat.chat_scroll.get_v_scroll_bar().visible, "long replies can scroll")
+
 	ok(TimeManager.is_paused() and not main.hud.visible, "chat pauses time and hides the HUD")
 	main.chat.close()
 	await wait(2)

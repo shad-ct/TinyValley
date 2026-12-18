@@ -33,6 +33,8 @@ var _toasts: Array[String] = []
 var _toast_time: float = 0.0
 var _refresh_t: float = 0.0
 var _toast_y: float = 84.0
+var _interact_verb: String = ""
+var _interact_kind: String = ""
 var _interact_full: String = ""
 
 
@@ -63,6 +65,7 @@ func _ready() -> void:
 	interact_hint_panel.visible = false
 	add_child(interact_hint_panel)
 	interact_hint_label = TVUITheme.label("", 18)
+	interact_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	interact_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	interact_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	interact_hint_panel.add_child(interact_hint_label)
@@ -95,7 +98,10 @@ func _ready() -> void:
 	EventBus.crop_changed.connect(func(_cell: Vector2i) -> void: refresh_story_hint())
 	EventBus.tile_changed.connect(func(_cell: Vector2i) -> void: refresh_story_hint())
 	EventBus.day_started.connect(func(_d: int) -> void: refresh_story_hint())
-	EventBus.zone_changed.connect(func(_z: String) -> void: refresh_story_hint())
+	EventBus.zone_changed.connect(func(_z: String) -> void:
+		clear_interact()
+		refresh_story_hint())
+	EventBus.chat_opened.connect(func(_id: String) -> void: clear_interact())
 	EventBus.settings_changed.connect(apply_layout)
 	resized.connect(apply_layout)
 	refresh_hotbar()
@@ -110,7 +116,9 @@ func _build_top_bar() -> void:
 	top_bar.add_theme_constant_override("separation", 14)
 	add_child(top_bar)
 	var menu: Button = TVUITheme.button("Menu", Vector2(96, 56))
-	menu.pressed.connect(func() -> void: menu_pressed.emit())
+	menu.pressed.connect(func() -> void:
+		clear_interact()
+		menu_pressed.emit())
 	top_bar.add_child(menu)
 	var info: PanelContainer = PanelContainer.new()
 	info.add_theme_stylebox_override("panel", TVUITheme.box(Color(0.99, 0.95, 0.84, 0.9), 14, TVUITheme.BROWN_SOFT, 3, 12))
@@ -133,13 +141,19 @@ func _build_top_bar() -> void:
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_bar.add_child(spacer)
 	var bag: Button = TVUITheme.button("Bag", Vector2(80, 56))
-	bag.pressed.connect(func() -> void: bag_pressed.emit())
+	bag.pressed.connect(func() -> void:
+		clear_interact()
+		bag_pressed.emit())
 	top_bar.add_child(bag)
 	var journal: Button = TVUITheme.button("Journal", Vector2(104, 56))
-	journal.pressed.connect(func() -> void: journal_pressed.emit())
+	journal.pressed.connect(func() -> void:
+		clear_interact()
+		journal_pressed.emit())
 	top_bar.add_child(journal)
 	var goals: Button = TVUITheme.button("Goals", Vector2(88, 56))
-	goals.pressed.connect(func() -> void: goals_pressed.emit())
+	goals.pressed.connect(func() -> void:
+		clear_interact()
+		goals_pressed.emit())
 	top_bar.add_child(goals)
 	forecast_label = TVUITheme.label("", 16, TVUITheme.BROWN_SOFT)
 	forecast_label.visible = false
@@ -302,52 +316,39 @@ func pulse_slot(i: int) -> void:
 		slots[k].queue_redraw()
 
 
-func _short_interact_verb(label_text: String) -> String:
-	var low: String = label_text.to_lower().strip_edges()
-	if low == "":
-		return ""
-	if low.begins_with("enter"):
-		return "Enter"
-	if low.begins_with("exit"):
-		return "Exit"
-	if low.begins_with("to "):
-		return "Go"
-	if low.begins_with("talk"):
-		return "Talk"
-	if low.begins_with("pet"):
-		return "Pet"
-	if low.begins_with("sleep"):
-		return "Sleep"
-	if low.begins_with("ship"):
-		return "Ship"
-	if low.begins_with("buy") or low.begins_with("shop") or low.contains("stall") or low.contains("goods"):
-		return "Shop"
-	if low.begins_with("help board"):
-		return "Board"
-	if low.begins_with("read"):
-		return "Read"
-	if low.begins_with("take"):
-		return "Snap"
-	if low.begins_with("search"):
-		return "Look"
-	if low.begins_with("ring"):
-		return "Ring"
-	if low.begins_with("whistling"):
-		return "Listen"
-	var parts: PackedStringArray = label_text.split(" ", false)
-	return str(parts[0]).left(7) if not parts.is_empty() else "Use"
+func clear_interact() -> void:
+	set_interact("", "", "")
 
 
-func set_interact(label_text: String) -> void:
-	interact_btn.visible = label_text != ""
-	interact_hint_panel.visible = label_text != ""
-	if label_text != "" and _interact_full != label_text:
-		_interact_full = label_text
-		interact_btn.set_props(_short_interact_verb(label_text))
-		interact_hint_label.text = label_text
-		_layout_interact_hint()
-	elif label_text == "":
+## Updates the circular interact button with one short verb, showing a separate destination
+## hint pill ONLY for navigation targets (`door` / `portal`) that carry a non-empty destination (QA-03).
+func set_interact(verb_text: String, kind: String = "", destination: String = "") -> void:
+	var verb: String = verb_text.strip_edges()
+	var dest: String = destination.strip_edges()
+	var k: String = kind.strip_edges()
+	if verb == "":
+		interact_btn.visible = false
+		interact_hint_panel.visible = false
+		interact_hint_label.text = ""
+		_interact_verb = ""
+		_interact_kind = ""
 		_interact_full = ""
+		return
+	interact_btn.visible = true
+	if _interact_verb != verb:
+		_interact_verb = verb
+		interact_btn.set_props(verb)
+	_interact_kind = k
+	var show_dest: bool = k in ["door", "portal"] and dest != ""
+	interact_hint_panel.visible = show_dest
+	if show_dest:
+		if _interact_full != dest:
+			_interact_full = dest
+			interact_hint_label.text = dest
+		_layout_interact_hint()
+	else:
+		_interact_full = ""
+		interact_hint_label.text = ""
 
 
 func show_toast(msg: String) -> void:

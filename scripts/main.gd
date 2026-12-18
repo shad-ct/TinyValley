@@ -661,12 +661,63 @@ func _nearest_interactable() -> Node2D:
 	return best if best != null else best_cat
 
 
+func _interact_prompt(n: Node2D) -> Dictionary:
+	if n == null:
+		return {"verb": "", "kind": "", "dest": ""}
+	if n is TVNPC or n is TVAmbientNPC or n is TVHelperActor:
+		return {"verb": "Talk", "kind": "talk", "dest": ""}
+	if n is TVPorchCat:
+		return {"verb": "Pet", "kind": "pet", "dest": ""}
+	var it: TVInteractable = n as TVInteractable
+	if it == null:
+		return {"verb": "Use", "kind": "prop", "dest": ""}
+	match it.kind:
+		"door":
+			if it.payload == "interior":
+				var rm: String = TVWorldInterior.room_for_spawn(it.spawn_marker)
+				var rm_title: String = str((TVWorldInterior.ROOM_SPECS.get(rm, {}) as Dictionary).get("title", "Inside"))
+				return {"verb": "Enter", "kind": "door", "dest": rm_title}
+			return {"verb": "Exit", "kind": "door", "dest": ZoneManager.display_name(it.payload)}
+		"portal":
+			return {"verb": "Go", "kind": "portal", "dest": ZoneManager.display_name(it.payload)}
+		"help_board":
+			return {"verb": "Board", "kind": it.kind, "dest": ""}
+		"sleep":
+			return {"verb": "Sleep", "kind": it.kind, "dest": ""}
+		"ship":
+			return {"verb": "Ship", "kind": it.kind, "dest": ""}
+		"shop", "home_goods", "highgate_decor":
+			return {"verb": "Shop", "kind": it.kind, "dest": ""}
+		"bell":
+			return {"verb": "Ring", "kind": it.kind, "dest": ""}
+		"mailbox":
+			return {"verb": "Mail", "kind": it.kind, "dest": ""}
+		"bookshelf", "sticky_note", "remember_book":
+			return {"verb": "Read", "kind": it.kind, "dest": ""}
+		"recipe_box", "keepsakes":
+			return {"verb": "Open", "kind": it.kind, "dest": ""}
+		"forage":
+			return {"verb": "Pick", "kind": it.kind, "dest": ""}
+		"nook":
+			return {"verb": "Listen" if it.prop_id == "whistling_bridge" else "Inspect", "kind": it.kind, "dest": ""}
+		"prop":
+			if it.prop_id.begins_with("postcard_"):
+				return {"verb": "Snap", "kind": it.kind, "dest": ""}
+			if it.prop_id == "trailhead_invite":
+				return {"verb": "Ask", "kind": it.kind, "dest": ""}
+			if it.prop_id == "smoky_pie":
+				return {"verb": "Taste", "kind": it.kind, "dest": ""}
+			return {"verb": "Inspect", "kind": it.kind, "dest": ""}
+	return {"verb": "Use", "kind": it.kind, "dest": ""}
+
+
 func _interact() -> void:
 	if not _in_game or chat.visible or cutscene.visible or ambient_dialog.visible:
 		return
 	var n: Node2D = _nearest_interactable()
 	if n == null:
 		return
+	hud.clear_interact()
 	if n is TVNPC:
 		player.face_towards(n.global_position)
 		chat.open(n as TVNPC)
@@ -958,8 +1009,12 @@ func _process(delta: float) -> void:
 	_hint_t -= delta
 	if _hint_t <= 0.0:
 		_hint_t = 0.1
-		var n: Node2D = _nearest_interactable()
-		hud.set_interact("" if n == null or chat.visible else str(n.call("get_interact_label")))
+		if not InputRouter.enabled or chat.visible or cutscene.visible or ambient_dialog.visible or help_board.visible or goods_panel.visible or shop.visible or bag.visible or journal.visible or goals_panel.visible or settings_panel.visible or menu.visible or message.visible:
+			hud.clear_interact()
+		else:
+			var n: Node2D = _nearest_interactable()
+			var pr: Dictionary = _interact_prompt(n)
+			hud.set_interact(str(pr["verb"]), str(pr["kind"]), str(pr["dest"]))
 	highlight.visible = player.zone == "farm" and not chat.visible
 	if highlight.visible:
 		var cell: Vector2i = player.target_cell()

@@ -129,7 +129,7 @@ func t_hud_layout() -> void:
 		Settings.data["text_large"] = lg
 		for lh in [false, true]:
 			Settings.data["left_handed"] = lh
-			hud.set_interact("Exit to Pebblebrook Square")
+			hud.set_interact("Exit", "door", "Pebblebrook Square")
 			for s in sizes:
 				hud.size = s
 				hud.apply_layout()
@@ -1078,17 +1078,74 @@ func t_qa_regressions() -> void:
 	main.settings_panel.close()
 	await wait(1)
 
-	# QA-03: Interactive button short verb vs wrapped full destination
-	main.hud.set_interact("Whistling Bridge")
-	ok(main.hud.interact_btn.text == "Listen" and main.hud.interact_hint_label.text == "Whistling Bridge",
-		"QA-03 Whistling Bridge shows short verb inside circle and full text in pill")
-	main.hud.set_interact("To Meadow Outskirts")
-	ok(main.hud.interact_btn.text == "Go" and main.hud.interact_hint_label.text == "To Meadow Outskirts",
-		"QA-03 portal shows Go verb inside circle and destination in pill")
-	main.hud.set_interact("Exit to Pebblebrook Square")
-	ok(main.hud.interact_btn.text == "Exit" and main.hud.interact_hint_label.text == "Exit to Pebblebrook Square",
-		"QA-03 door shows Exit verb inside circle and destination in pill")
-	main.hud.set_interact("")
+	# QA-03: Structured interact labels from target metadata; ordinary actions show 1 label only
+	var door_node: TVInteractable = TVInteractable.new()
+	door_node.kind = "door"
+	door_node.payload = "interior"
+	door_node.spawn_marker = "home_kitchen"
+	door_node.label = "Enter House"
+	var p_door: Dictionary = main._interact_prompt(door_node)
+	main.hud.set_interact(str(p_door["verb"]), str(p_door["kind"]), str(p_door["dest"]))
+	ok(main.hud.interact_btn.text == "Enter" and main.hud.interact_hint_panel.visible and main.hud.interact_hint_label.text == "Gran's House",
+		"QA-03 doorway shows Enter in circle and clean 'Gran's House' destination without repeating Enter")
+	# Switching rapidly from doorway -> NPC -> Help Board -> no target clears stale hint cleanly
+	var npc_t: TVNPC = main.npcs.get("mira")
+	var p_npc: Dictionary = main._interact_prompt(npc_t)
+	main.hud.set_interact(str(p_npc["verb"]), str(p_npc["kind"]), str(p_npc["dest"]))
+	ok(main.hud.interact_btn.text == "Talk" and not main.hud.interact_hint_panel.visible and main.hud.interact_hint_label.text == "",
+		"QA-03 switching doorway -> NPC shows only 'Talk' circle and clears stale destination pill")
+	var board_node: TVInteractable = TVInteractable.new()
+	board_node.kind = "help_board"
+	board_node.label = "Help Board"
+	var p_board: Dictionary = main._interact_prompt(board_node)
+	main.hud.set_interact(str(p_board["verb"]), str(p_board["kind"]), str(p_board["dest"]))
+	ok(main.hud.interact_btn.text == "Board" and not main.hud.interact_hint_panel.visible and main.help_board.title_text == "Help Board",
+		"QA-03 switching -> Help Board shows only 'Board' circle, no bubble, keeping panel title Help Board")
+	main.hud.set_interact("", "", "")
+	ok(not main.hud.interact_btn.visible and not main.hud.interact_hint_panel.visible and main.hud.interact_hint_label.text == "",
+		"QA-03 walking away hides button & destination hint cleanly")
+	# Ordinary interactions: Read, Pet, Inspect show one label and zero extra bubble
+	var note_node: TVInteractable = TVInteractable.new()
+	note_node.kind = "sticky_note"
+	note_node.label = "Read Note"
+	var p_note: Dictionary = main._interact_prompt(note_node)
+	main.hud.set_interact(str(p_note["verb"]), str(p_note["kind"]), str(p_note["dest"]))
+	ok(main.hud.interact_btn.text == "Read" and not main.hud.interact_hint_panel.visible,
+		"QA-03 Read shows one short label with no extra bubble")
+	var cat_node: TVPorchCat = TVPorchCat.new()
+	var p_cat: Dictionary = main._interact_prompt(cat_node)
+	main.hud.set_interact(str(p_cat["verb"]), str(p_cat["kind"]), str(p_cat["dest"]))
+	ok(main.hud.interact_btn.text == "Pet" and not main.hud.interact_hint_panel.visible,
+		"QA-03 Pet shows one short label with no extra bubble")
+	cat_node.free()
+	var bridge_node: TVInteractable = TVInteractable.new()
+	bridge_node.kind = "nook"
+	bridge_node.prop_id = "whistling_bridge"
+	bridge_node.label = "Whistling Bridge"
+	var p_bridge: Dictionary = main._interact_prompt(bridge_node)
+	main.hud.set_interact(str(p_bridge["verb"]), str(p_bridge["kind"]), str(p_bridge["dest"]))
+	ok(main.hud.interact_btn.text == "Listen" and not main.hud.interact_hint_panel.visible,
+		"QA-03 Whistling Bridge shows one short verb (Listen) with no extra bubble")
+	var portal_node: TVInteractable = TVInteractable.new()
+	portal_node.kind = "portal"
+	portal_node.payload = "village_b"
+	portal_node.label = "To Meadow"
+	var p_portal: Dictionary = main._interact_prompt(portal_node)
+	main.hud.set_interact(str(p_portal["verb"]), str(p_portal["kind"]), str(p_portal["dest"]))
+	ok(main.hud.interact_btn.text == "Go" and main.hud.interact_hint_panel.visible and main.hud.interact_hint_label.text == "Meadow Outskirts",
+		"QA-03 portal shows Go in circle and clean zone destination 'Meadow Outskirts'")
+	# Opening a modal/menu clears active portal hint
+	main.settings_panel.open()
+	await wait(1)
+	ok(not main.hud.interact_btn.visible and not main.hud.interact_hint_panel.visible,
+		"QA-03 opening a menu clears active interact button and destination pill")
+	main.settings_panel.close()
+	door_node.free()
+	board_node.free()
+	note_node.free()
+	bridge_node.free()
+	portal_node.free()
+	main.hud.clear_interact()
 
 	# QA-02: Meadow Outskirts Whistling Bridge alignment & full water blocking
 	main._travel_to("village_b", "arrive_village_b")

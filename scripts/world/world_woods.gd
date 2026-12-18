@@ -177,3 +177,4 @@ func _spawn_forage() -> void:
 		var sp: Sprite2D = prop(TVArt.tex(sp_path), fpos)
 		var it: TVInteractable = interactable("forage", "Pick " + GameData.item_name(item_id), fpos, 24, item_id, fid, fid)
 		it.set_meta("sprite", sp)
+

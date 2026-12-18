@@ -155,3 +155,4 @@ func _spawn_ambient() -> void:
 		var a: TVAmbientNPC = TVAmbientNPC.new()
 		a.setup(str(entry[0]), zone_id, entry[1])
 		track_entity(a)
+

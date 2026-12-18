@@ -10,7 +10,7 @@ var vr: Rect2 = Rect2()
 func steps() -> Array:
 	return [["t_data", 8000], ["t_boot", 10000], ["t_menu_layout", 8000], ["t_hud_layout", 10000],
 		["t_farming", 15000], ["t_panels_layout", 15000], ["t_economy", 10000], ["t_save", 10000],
-		["t_validator", 10000], ["t_story_foundation", 12000], ["t_early_slice", 20000], ["t_full_story_and_world", 25000], ["t_npcs", 45000], ["t_helpers", 25000], ["t_character_chat", 15000], ["t_porch_cat", 12000], ["t_portal", 12000], ["t_qa_regressions", 15000], ["t_qa_shops_and_story", 20000], ["t_qa_cats_and_bubbles", 18000], ["t_day_one_flow", 18000]]
+		["t_validator", 10000], ["t_story_foundation", 12000], ["t_early_slice", 20000], ["t_full_story_and_world", 25000], ["t_npcs", 45000], ["t_helpers", 25000], ["t_character_chat", 15000], ["t_porch_cat", 12000], ["t_portal", 12000], ["t_qa_regressions", 15000], ["t_qa_shops_and_story", 20000], ["t_qa_cats_and_bubbles", 18000], ["t_day_one_flow", 18000], ["t_helper_full_plot", 15000]]
 
 
 func ok(cond: bool, what: String, detail: String = "") -> void:
@@ -1727,4 +1727,59 @@ func t_day_one_flow() -> void:
 		"Day 2 post-Mira objective clearly displays Tobi story timing gate (Day 3+)")
 	HelperManager.reset()
 	mira.cancel_task()
+	step_finished = true
+
+
+func t_helper_full_plot() -> void:
+	WorldState.new_game()
+	HelperManager.reset()
+	main._travel_to("farm", "player_start")
+	StoryManager.set_flag("met_tobi")
+	WorldState.stats["harvested"] = 1
+	WorldState.gold = 300
+	WorldState.add_item("seed_wheat", 80)
+	TimeManager.time_minutes = 480.0
+	var cells: Array[Vector2i] = HelperManager.plot_cells("main_plot")
+	ok(cells.size() == 48, "Main Farm Plot includes both 24-tile beds")
+	for cell in cells:
+		WorldState.till(cell)
+	var ripe: Vector2i = Vector2i(12, 9)
+	var across: Vector2i = Vector2i(19, 14)
+	for cell in [ripe, across]:
+		WorldState.plant(cell, "wheat")
+	WorldState.crop_at(ripe)["stage"] = WorldState.crop_at(ripe)["max_stage"]
+	HelperManager.hire_helper("bram", "fieldhand", {"plot": "main_plot", "crop_id": "wheat"})
+	var bram: TVHelperActor = main.helper_actors.get("bram")
+	if bram == null:
+		ok(false, "Live fieldhand spawned")
+		step_finished = true
+		return
+	ok(str(HelperManager.next_fieldhand_target("bram").get("action")) == "water", "Existing dry crop in far bed precedes planting; old order does not harvest")
+	# Exercise the same live state machine used on the farm, without advancing the real-time clock.
+	for i in 1400:
+		bram._step_fieldhand(0.25, HelperManager.get_contract("bram"))
+	var watered: int = 0
+	for cell in cells:
+		if bool(WorldState.crop_at(cell).get("watered_today", false)):
+			watered += 1
+	ok(watered == 47 and WorldState.is_ripe(ripe), "Live fieldhand fills and waters all eligible tiles across both beds", str(watered))
+	HelperManager.update_order("bram", {"plot": "main_plot", "crop_id": "wheat", "harvest_enabled": true})
+	var restored_order: Dictionary = HelperManager.to_dict()
+	HelperManager.from_dict(restored_order)
+	ok(bool((HelperManager.get_contract("bram")["order"] as Dictionary).get("harvest_enabled", false)), "Harvest toggle survives contract reload")
+	WorldState.add_item("wheat", 99)
+	var blocked: Dictionary = HelperManager.next_fieldhand_target("bram")
+	ok(not bool(blocked.get("ok", false)) and str(blocked.get("reason", "")) == "Bag full for ripe produce", "Full inventory blocks helper harvest without deleting the crop")
+	WorldState.remove_item("wheat", 2)
+	var before: int = WorldState.count("wheat")
+	ok(HelperManager.reserve_cell(ripe, "other"), "Reserve ripe test crop for another worker")
+	ok(not HelperManager.commit_fieldhand_action("bram", "harvest", ripe) and WorldState.is_ripe(ripe), "Other worker claim blocks duplicate harvest")
+	HelperManager.release_worker("other")
+	main._travel_to("village_a", "seed_stall")
+	for i in 5:
+		HelperManager.step_offzone(2.0)
+	ok(WorldState.count("wheat") == before + 1 and WorldState.has_crop(ripe) and not WorldState.is_ripe(ripe) and bool(WorldState.crop_at(ripe).get("watered_today", false)), "Off-zone fieldhand harvests once into the bag, replants, and waters")
+	ok(HelperManager.today_wages == 10, "Harvest and reload do not add a second daily wage")
+	HelperManager.reset()
+	main._sync_helper_actors()
 	step_finished = true

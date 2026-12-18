@@ -131,6 +131,7 @@ func sanitize_order(role_id: String, raw: Dictionary) -> Dictionary:
 		"crop_id": crop_id,
 		"plant_enabled": plant_enabled,
 		"water_enabled": water_enabled,
+		"harvest_enabled": bool(raw.get("harvest_enabled", false)),
 		"daily_plant_cap": daily_plant_cap,
 	}
 
@@ -306,7 +307,8 @@ func plot_cells(plot_id: String) -> Array[Vector2i]:
 	var sy: int = int(sz[1]) if sz.size() >= 2 else 6
 	var out: Array[Vector2i] = []
 	for y in range(oy, oy + sy):
-		for x in range(ox, ox + sx):
+		for i in range(sx):
+			var x: int = ox + (i if (y - oy) % 2 == 0 else sx - 1 - i)
 			out.append(Vector2i(x, y))
 	return out
 
@@ -331,18 +333,22 @@ func order_summary(contract: Dictionary) -> String:
 			shop_name(str(order.get("shop", "seed_stall"))), int(order.get("daily_cap", 40))]
 	var crop_nm: String = str(GameData.crop(str(order.get("crop_id", "wheat"))).get("name", "Wheat"))
 	var acts: Array[String] = []
+	if bool(order.get("harvest_enabled", false)):
+		acts.append("harvest ripe crops")
 	if bool(order.get("plant_enabled", true)):
 		acts.append("plant %s" % crop_nm.to_lower())
 	if bool(order.get("water_enabled", true)):
 		acts.append("water dry crops")
 	if acts.is_empty():
 		acts.append("stand by")
-	return "%s on %s" % [" then ".join(PackedStringArray(acts)).capitalize(), plot_name(str(order.get("plot", "main_plot")))]
+	return "%s on %s" % [", ".join(PackedStringArray(acts)).capitalize(), plot_name(str(order.get("plot", "main_plot")))]
 
 
 func next_action_label(role_id: String, order: Dictionary) -> String:
 	if role_id == "runner":
 		return "Buy %s up to %d" % [GameData.item_name(str(order.get("seed_item", "seed_wheat"))), int(order.get("target_stock", 8))]
+	if bool(order.get("harvest_enabled", false)):
+		return order_summary({"role": role_id, "order": order})
 	if bool(order.get("plant_enabled", true)) and bool(order.get("water_enabled", true)):
 		return "Plant & water %s" % plot_name(str(order.get("plot", "main_plot")))
 	if bool(order.get("plant_enabled", true)):
@@ -576,6 +582,27 @@ func next_fieldhand_target(helper_id: String) -> Dictionary:
 	var plant_cap: int = maxi(0, int(order.get("daily_plant_cap", 0)))
 	var planted_today: int = int(st.get("day_planted_count", 0))
 	var plant_blocked_reason: String = ""
+	var harvest_blocked: bool = false
+	var pending_claims: bool = false
+	if bool(order.get("harvest_enabled", false)):
+		for cell in cells:
+			if not WorldState.is_ripe(cell):
+				continue
+			if is_cell_claimed(cell, helper_id):
+				pending_claims = true
+			elif WorldState.can_add_item(_produce_at(cell)):
+				return {"ok": true, "action": "harvest", "cell": cell}
+			else:
+				harvest_blocked = true
+	# Water existing crops before using shift time to plant more.
+	if bool(order.get("water_enabled", true)):
+		var dry: Array[Vector2i] = WorldState.get_dry_planted()
+		for cell in cells:
+			if not dry.has(cell):
+				continue
+			if not is_cell_claimed(cell, helper_id):
+				return {"ok": true, "action": "water", "cell": cell}
+			pending_claims = true
 	if bool(order.get("plant_enabled", true)):
 		if plant_cap > 0 and planted_today >= plant_cap:
 			plant_blocked_reason = "Daily plant cap reached (%d/%d)" % [planted_today, plant_cap]
@@ -583,22 +610,29 @@ func next_fieldhand_target(helper_id: String) -> Dictionary:
 			plant_blocked_reason = "Out of %s" % GameData.item_name(seed_item)
 		else:
 			for cell in cells:
-				if not is_cell_claimed(cell, helper_id) and WorldState.can_plant(cell, crop_id):
+				if not WorldState.can_plant(cell, crop_id):
+					continue
+				if not is_cell_claimed(cell, helper_id):
 					return {"ok": true, "action": "plant", "cell": cell, "crop_id": crop_id}
-	if bool(order.get("water_enabled", true)):
-		var dry_list: Array[Vector2i] = WorldState.get_dry_planted()
-		var dry_set: Dictionary = {}
-		for dc in dry_list:
-			dry_set[dc] = true
-		for cell in cells:
-			if dry_set.has(cell) and not is_cell_claimed(cell, helper_id):
-				return {"ok": true, "action": "water", "cell": cell, "crop_id": crop_id}
-	var reason: String = plant_blocked_reason if plant_blocked_reason != "" else "Plot %s is all tended" % plot_name(plot_id)
-	return {"ok": false, "status": "done", "reason": reason}
+				pending_claims = true
+	if pending_claims:
+		return {"ok": false, "status": "ready", "reason": "Waiting for another worker"}
+	if harvest_blocked:
+		return {"ok": false, "status": "blocked", "reason": "Bag full for ripe produce"}
+	if plant_blocked_reason != "":
+		return {"ok": false, "status": "blocked", "reason": plant_blocked_reason}
+	return {"ok": false, "status": "done", "reason": "No more assigned work on %s" % plot_name(plot_id)}
+
+
+func _produce_at(cell: Vector2i) -> String:
+	return str(GameData.crop(str(WorldState.crop_at(cell).get("crop_id", ""))).get("produce_item", ""))
 
 
 func commit_fieldhand_action(helper_id: String, action: String, cell: Vector2i) -> bool:
+	var claimed_by_other: bool = is_cell_claimed(cell, helper_id)
 	release_worker(helper_id)
+	if claimed_by_other:
+		return false
 	var c: Dictionary = get_contract(helper_id)
 	if c.is_empty() or bool(c.get("paused", false)) or not is_in_shift():
 		return false
@@ -615,7 +649,7 @@ func commit_fieldhand_action(helper_id: String, action: String, cell: Vector2i) 
 		return false
 	var acted: bool = false
 	var desc: String = ""
-	if action == "plant":
+	if action == "plant" and bool(order.get("plant_enabled", true)):
 		var plant_cap: int = maxi(0, int(order.get("daily_plant_cap", 0)))
 		if plant_cap > 0 and int(st.get("day_planted_count", 0)) >= plant_cap:
 			return false
@@ -625,12 +659,17 @@ func commit_fieldhand_action(helper_id: String, action: String, cell: Vector2i) 
 			if acted:
 				st["day_planted_count"] = int(st.get("day_planted_count", 0)) + 1
 				desc = "Planted %s at (%d,%d)" % [str(GameData.crop(crop_id).get("name", crop_id)), cell.x, cell.y]
-	elif action == "water":
+	elif action == "water" and bool(order.get("water_enabled", true)):
 		var dry_list: Array[Vector2i] = WorldState.get_dry_planted()
 		if dry_list.has(cell):
 			acted = WorldState.water(cell)
 			if acted:
 				desc = "Watered crop at (%d,%d)" % [cell.x, cell.y]
+	elif action == "harvest" and bool(order.get("harvest_enabled", false)):
+		if WorldState.is_ripe(cell) and WorldState.can_add_item(_produce_at(cell)):
+			var produce: String = WorldState.harvest(cell)
+			acted = produce != ""
+			desc = "Harvested %s at (%d,%d)" % [GameData.item_name(produce), cell.x, cell.y]
 	if not acted:
 		return false
 	if not _charge_wage_once(c):
@@ -653,7 +692,7 @@ func step_offzone(dt: float) -> void:
 		return
 	var cur_zone: String = ZoneManager.current_zone
 	var ordered: Array[String] = []
-	# Priority: runners first (purchase -> delivery), then fieldhands (plant -> water)
+	# Priority: runners first (purchase -> delivery), then fieldhands
 	for role_pass in ["runner", "fieldhand"]:
 		var ids: Array = contracts.keys()
 		ids.sort()

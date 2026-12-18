@@ -32,7 +32,7 @@
  "roles": {
   "fieldhand": {
    "name": "Fieldhand",
-   "summary": "Plants chosen seeds in an assigned bed, then waters dry planted crops.",
+   "summary": "Tends the assigned plot: harvests if enabled, waters dry crops, then plants on tilled soil.",
    "work_speed": 1.15,
    "walk_speed": 52
   },
@@ -81,6 +81,7 @@
    "crop_id": "wheat",
    "plant_enabled": true,
    "water_enabled": true,
+   "harvest_enabled": false,
    "daily_plant_cap": 0
   }
  },

@@ -264,10 +264,10 @@ func _render_order_editor(role_id: String, order: Dictionary) -> void:
 		var plot_row: HFlowContainer = HFlowContainer.new()
 		plot_row.add_theme_constant_override("h_separation", 8)
 		_body.add_child(plot_row)
-		plot_row.add_child(TVUITheme.label("Bed:", 18))
+		plot_row.add_child(TVUITheme.label("Work area:", 18))
 		var cur_plot: String = str(order.get("plot", "main_plot"))
 		for pid in HelperManager.available_plots():
-			var pb: Button = TVUITheme.button(HelperManager.plot_name(pid) + (" *" if cur_plot == pid else ""), Vector2(0, 48))
+			var pb: Button = TVUITheme.button("%s (%d tiles)%s" % [HelperManager.plot_name(pid), HelperManager.plot_cells(pid).size(), " *" if cur_plot == pid else ""], Vector2(0, 48))
 			pb.pressed.connect(func() -> void:
 				order["plot"] = pid
 				refresh())
@@ -289,8 +289,8 @@ func _render_order_editor(role_id: String, order: Dictionary) -> void:
 				refresh())
 			crop_row.add_child(cb)
 
-		var act_row: HBoxContainer = HBoxContainer.new()
-		act_row.add_theme_constant_override("separation", 10)
+		var act_row: HFlowContainer = HFlowContainer.new()
+		act_row.add_theme_constant_override("h_separation", 10)
 		_body.add_child(act_row)
 		var pe: bool = bool(order.get("plant_enabled", true))
 		var we: bool = bool(order.get("water_enabled", true))
@@ -304,6 +304,15 @@ func _render_order_editor(role_id: String, order: Dictionary) -> void:
 			order["water_enabled"] = not we
 			refresh())
 		act_row.add_child(w_btn)
+		var he: bool = bool(order.get("harvest_enabled", false))
+		var h_btn: Button = TVUITheme.button("Harvest: " + ("ON" if he else "OFF"), Vector2(150, 48))
+		h_btn.pressed.connect(func() -> void:
+			order["harvest_enabled"] = not he
+			refresh())
+		act_row.add_child(h_btn)
+		var note: Label = TVUITheme.label("Main Farm Plot covers both beds. Planting needs tilled soil and seeds. Harvest puts ripe crops in your bag.", 16)
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_body.add_child(note)
 
 
 func _render_confirm_hire(terms: Dictionary) -> void:

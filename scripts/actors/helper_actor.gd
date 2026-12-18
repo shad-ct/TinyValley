@@ -119,6 +119,9 @@ func _refresh_icon(c: Dictionary) -> void:
 	elif _target_action == "water":
 		task_icon.texture = TVArt.tex("res://assets/icons/watering_can.png")
 		task_icon.visible = true
+	elif _target_action == "harvest":
+		task_icon.texture = TVArt.tex("res://assets/icons/basket.png")
+		task_icon.visible = true
 	elif _target_action == "plant":
 		task_icon.texture = TVArt.frame(["sl_plants", 0, 0])
 		task_icon.visible = true
@@ -238,7 +241,7 @@ func _step_fieldhand(delta: float, c: Dictionary) -> void:
 			_dest_zone = "farm"
 			_step = "WALK"
 			st["status"] = "working"
-			st["status_reason"] = "%s (%d,%d)" % ["Planting" if _target_action == "plant" else "Watering", cell.x, cell.y]
+			st["status_reason"] = "%s (%d,%d)" % [str({"plant": "Planting", "water": "Watering", "harvest": "Harvesting"}.get(_target_action, "Tending")), cell.x, cell.y]
 		"WALK":
 			if _travel(delta, _walk_speed("fieldhand")):
 				_step = "ACT"
@@ -257,6 +260,9 @@ func _step_fieldhand(delta: float, c: Dictionary) -> void:
 						EventBus.float_text.emit(wp, "~", Color(0.6, 0.8, 1.0))
 					elif _target_action == "plant":
 						AudioManager.play_sfx("plant")
+					elif _target_action == "harvest":
+						AudioManager.play_sfx("harvest")
+						EventBus.float_text.emit(wp, "Picked", Color(1, 0.95, 0.6))
 				_target_action = ""
 				_step = "PLAN"
 				_wait_timer = 0.15

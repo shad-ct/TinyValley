@@ -208,12 +208,23 @@ func _sync_helper_actors() -> void:
 
 
 func _on_chat_helper_requested(helper_id: String) -> void:
-	var c: Dictionary = HelperManager.get_contract(helper_id)
-	if c.is_empty():
-		return
-	var prof: Dictionary = GameData.helper_profile(helper_id)
-	var st: Dictionary = c.get("state", {})
-	EventBus.toast.emit("%s: %s" % [str(prof.get("name", helper_id)), str(st.get("status_reason", "Ready"))])
+	if helper_actors.has(helper_id) and is_instance_valid(helper_actors[helper_id]):
+		(helper_actors[helper_id] as TVHelperActor).in_chat = true
+	chat.open_helper(helper_id)
+
+
+func _on_manage_jobs_requested() -> void:
+	if HelperManager.is_unlocked():
+		help_board.open()
+	else:
+		EventBus.toast.emit(HelperManager.unlock_reason())
+
+
+func _on_chat_closed() -> void:
+	for hid in helper_actors.keys():
+		if is_instance_valid(helper_actors[hid]):
+			(helper_actors[hid] as TVHelperActor).in_chat = false
+	hud.visible = _in_game
 
 
 func _build_ui() -> void:
@@ -294,8 +305,9 @@ func _connect_signals() -> void:
 	settings_panel.main_menu_requested.connect(_show_menu)
 	tutorial.hint_slot.connect(hud.pulse_slot)
 	tutorial.finished.connect(_on_tutorial_finished)
-	chat.closed_chat.connect(func() -> void: hud.visible = _in_game)
+	chat.closed_chat.connect(_on_chat_closed)
 	chat.trigger_scene.connect(_play_scene_safe)
+	chat.manage_jobs_requested.connect(_on_manage_jobs_requested)
 	cutscene.scene_done.connect(_on_scene_done)
 	EventBus.chat_opened.connect(func(_id: String) -> void: hud.visible = false)
 	EventBus.day_ended.connect(_on_day_ended)

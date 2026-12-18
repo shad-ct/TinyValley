@@ -212,14 +212,48 @@ func _clean_player_text(t: String) -> String:
 
 
 func _state_line(npc_id: String) -> String:
-	var st: Dictionary = WorldState.npc(npc_id)
-	return "State: %s, %s, %d dry crops, %d ripe, mood %d/10, likes you %d/10." % [
-		TimeManager.clock_string(), WorldState.weather, WorldState.get_dry_planted().size(),
-		WorldState.get_ripe().size(), int(st.get("mood", 5)), int(st.get("affinity", 0))]
+	var hp: Dictionary = GameData.helper_profile(npc_id)
+	if not hp.is_empty():
+		var c: Dictionary = HelperManager.get_contract(npc_id)
+		var st: Dictionary = c.get("state", {})
+		var role_nm: String = str(c.get("role", hp.get("default_role", "fieldhand")))
+		var ord_str: String = HelperManager.order_summary(c) if not c.is_empty() else "unassigned"
+		var did_str: String = str(st.get("last_action", "no work completed today")) if bool(st.get("worked_today", false)) else "no work completed today"
+		return "State: %s, %s, zone %s, role %s, order '%s', did today: %s." % [
+			TimeManager.clock_string(), WorldState.weather, ZoneManager.display_name(ZoneManager.current_zone),
+			role_nm, ord_str, did_str]
+	var st_v: Dictionary = WorldState.npc(npc_id)
+	var tier: String = WorldState.affinity_tier(int(st_v.get("affinity", 0)))
+	return "State: %s, %s, zone %s, %d dry crops, %d ripe, mood %d/10, relation %s." % [
+		TimeManager.clock_string(), WorldState.weather, ZoneManager.display_name(ZoneManager.current_zone),
+		WorldState.get_dry_planted().size(), WorldState.get_ripe().size(), int(st_v.get("mood", 5)), tier]
+
+
+func _knowledge_line(npc_id: String) -> String:
+	var hp: Dictionary = GameData.helper_profile(npc_id)
+	if not hp.is_empty():
+		var lk: Array = hp.get("local_knowledge", [])
+		if not lk.is_empty():
+			return "Known: " + str(lk[0]).left(80)
+		return "Known: Pebblebrook Valley and Marigold Acre."
+	if npc_id == "mira":
+		return "Known: Marigold Acre crops; %s." % ("the Hushwood is open" if StoryManager.is_flag_set("woods_open") else "Pebblebrook is east")
+	if npc_id == "tobi":
+		return "Known: Tobi's Seed Stall; %s." % ("Highgate Market road is open" if StoryManager.is_flag_set("market_open") else "Highgate road is overgrown")
+	if npc_id == "wren":
+		if StoryManager.is_flag_set("wren_h6"):
+			return "Known: speaks plainly when needed; watches the valley stones."
+		return "Known: speaks softly in nature images and short riddles."
+	return ""
 
 
 func _memory_line(npc_id: String) -> String:
-	var mems: Array = WorldState.npc(npc_id).get("memories", [])
+	var hp: Dictionary = GameData.helper_profile(npc_id)
+	var mems: Array = []
+	if not hp.is_empty():
+		mems = (HelperManager.get_contract(npc_id).get("state", {}) as Dictionary).get("memories", [])
+	else:
+		mems = WorldState.npc(npc_id).get("memories", [])
 	var a: String = str(mems[mems.size() - 1]) if mems.size() >= 1 else "none"
 	var b: String = str(mems[mems.size() - 2]) if mems.size() >= 2 else "none"
 	return "Memory: %s | %s" % [b, a]
@@ -230,11 +264,16 @@ func _wrap(system: String, user: String) -> String:
 	return "<|im_start|>system\n" + system + "<|im_end|>\n<|im_start|>user\n" + user + " /no_think<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
 
 
-func build_chat_prompt(npc_id: String, player_text: String) -> String:
-	var persona: String = str(GameData.villager(npc_id).get("persona", "a villager."))
-	var system: String = "You are %s Reply as JSON only: {\"reply\":\"...\",\"action\":\"NONE\",\"target\":\"\",\"mood_delta\":0,\"emote\":\"none\"}. Keep reply under 80 characters.\n" % persona
-	system += _state_line(npc_id) + "\n" + _memory_line(npc_id) + "\n"
-	system += "Allowed actions: WATER_CROPS, HARVEST_CROPS, PLANT_SEEDS, FOLLOW_PLAYER, GO_TO, WANDER, SLEEP, NONE"
+func build_chat_prompt(npc_id: String, player_text: String, chat_only: bool = false) -> String:
+	var hp: Dictionary = GameData.helper_profile(npc_id)
+	var persona: String = str(hp.get("persona", "")) if not hp.is_empty() else str(GameData.villager(npc_id).get("persona", "a villager."))
+	var system: String = "You are %s Reply in character as JSON only: {\"reply\":\"...\",\"action\":\"NONE\",\"target\":\"\",\"mood_delta\":0,\"emote\":\"none\"}. Keep reply under 80 characters. Never invent work or reveal secrets.\n" % persona
+	var kl: String = _knowledge_line(npc_id)
+	system += _state_line(npc_id) + "\n" + (kl + "\n" if kl != "" else "") + _memory_line(npc_id) + "\n"
+	if chat_only or not hp.is_empty():
+		system += "Allowed actions: NONE"
+	else:
+		system += "Allowed actions: WATER_CROPS, HARVEST_CROPS, PLANT_SEEDS, FOLLOW_PLAYER, GO_TO, WANDER, SLEEP, NONE"
 	return _wrap(system, "Player: " + _clean_player_text(player_text))
 
 

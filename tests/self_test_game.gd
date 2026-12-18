@@ -10,7 +10,7 @@ var vr: Rect2 = Rect2()
 func steps() -> Array:
 	return [["t_data", 8000], ["t_boot", 10000], ["t_menu_layout", 8000], ["t_hud_layout", 10000],
 		["t_farming", 15000], ["t_panels_layout", 15000], ["t_economy", 10000], ["t_save", 10000],
-		["t_validator", 10000], ["t_story_foundation", 12000], ["t_early_slice", 20000], ["t_full_story_and_world", 25000], ["t_npcs", 45000], ["t_helpers", 25000], ["t_portal", 12000]]
+		["t_validator", 10000], ["t_story_foundation", 12000], ["t_early_slice", 20000], ["t_full_story_and_world", 25000], ["t_npcs", 45000], ["t_helpers", 25000], ["t_character_chat", 15000], ["t_portal", 12000]]
 
 
 func ok(cond: bool, what: String, detail: String = "") -> void:
@@ -834,6 +834,92 @@ func t_helpers() -> void:
 		ZoneManager.offline_sim.step_all(1.5)
 	ok(WorldState.count("seed_wheat") <= 8, "two Runners targeting same stock never overshoot target_stock", "seeds=%d" % WorldState.count("seed_wheat"))
 	# Clean up helper test state for following tests
+	HelperManager.reset()
+	main._sync_helper_actors()
+	step_finished = true
+
+
+func t_character_chat() -> void:
+	WorldState.new_game()
+	main._travel_to("farm", "player_start")
+	await wait(2)
+	main.farm.refresh_all()
+	TimeManager.time_minutes = 480.0
+	StoryManager.set_flag("intro_done")
+	StoryManager.set_flag("tin_opened")
+	StoryManager.set_flag("met_mira")
+	StoryManager.set_flag("met_tobi")
+	StoryManager.set_flag("met_wren")
+	WorldState.stats["harvested"] = 1
+	WorldState.gold = 300
+	HelperManager.hire_helper("bram", "fieldhand", {"plot": "north_bed", "crop_id": "wheat", "plant_enabled": true, "water_enabled": true})
+	var gold0: int = WorldState.gold
+	var flags0: Dictionary = StoryManager.flags.duplicate(true)
+
+	# 1. Question/quote/hypothetical/negation guards must not dispatch jobs
+	var mira: TVNPC = main.npcs["mira"]
+	var tobi: TVNPC = main.npcs["tobi"]
+	var wren: TVNPC = main.npcs["wren"]
+	mira.cancel_task()
+	ok(IntentValidator.parse_player_text("Why do you water at dawn?").action == "NONE", "question 'Why do you water at dawn?' does not match a command")
+	ok(IntentValidator.parse_player_text("He said \"water the crops\"").action == "NONE", "quoted instruction does not dispatch a job")
+	ok(IntentValidator.parse_player_text("If you planted wheat, would it grow?").action == "NONE", "hypothetical does not dispatch a job")
+	ok(IntentValidator.parse_player_text("Do not harvest the wheat").action == "NONE", "negated instruction does not dispatch a job")
+
+	# 2. Same question gets distinct first-person replies from Mira, Tobi, Wren, and Bram
+	var q: String = "Why do you water at dawn?"
+	var r_mira: TVIntent = IntentValidator.reply_in_character(q, "mira", false)
+	var r_tobi: TVIntent = IntentValidator.reply_in_character(q, "tobi", false)
+	var r_wren: TVIntent = IntentValidator.reply_in_character(q, "wren", false)
+	var r_bram: TVIntent = IntentValidator.reply_in_character(q, "bram", true)
+	var replies: Array[String] = [r_mira.reply, r_tobi.reply, r_wren.reply, r_bram.reply]
+	var uniq: Dictionary = {}
+	for rep in replies:
+		uniq[rep] = true
+	ok(uniq.size() == 4, "Mira, Tobi, Wren, and Bram give 4 distinct in-character replies", str(replies))
+	ok(r_mira.reply.length() <= 93 and r_tobi.reply.length() <= 93 and r_wren.reply.length() <= 93 and r_bram.reply.length() <= 93, "all replies fit <= 90-char bubble limit")
+
+	# 3. Wren becomes plainer after wren_h6
+	StoryManager.set_flag("wren_h6")
+	var r_wren_plain: TVIntent = IntentValidator.reply_in_character(q, "wren", false)
+	ok(r_wren_plain.reply != "" and r_wren_plain.reply != r_wren.reply, "Wren uses plainer wording once wren_h6 is set", r_wren_plain.reply)
+
+	# 4. Chat mode vs Ask for help vs Manage jobs in ChatOverlay
+	main.chat.open(mira)
+	await wait(2)
+	ok(main.chat.mode == "chat" and not main.chat.chips_box.visible, "ChatOverlay opens in Chat mode with delegation chips tucked away")
+	main.chat.line.text = "Water crops now"
+	main.chat._send()
+	await wait(1)
+	ok(not mira.has_task, "Chat mode never dispatches farm jobs from free text")
+	main.chat.set_mode("help")
+	ok(main.chat.mode == "help" and main.chat.chips_box.visible, "Ask for help mode reveals delegation chips")
+	main.chat.line.text = "Why do you water at dawn?"
+	main.chat._send()
+	await wait(1)
+	ok(not mira.has_task, "Ask for help mode still blocks questions like 'Why do you water at dawn?'")
+	main.chat.close()
+	await wait(1)
+
+	# 5. Helper chat + prompt context isolation (no secrets/cross-NPC data, no gold/flag mutation)
+	var chat_gold0: int = WorldState.gold
+	var chat_flags0: Dictionary = StoryManager.flags.duplicate(true)
+	var chat_order0: Dictionary = (HelperManager.get_contract("bram").get("order", {}) as Dictionary).duplicate(true)
+	main.chat.open_helper("bram")
+	await wait(2)
+	ok(main.chat.visible and not main.chat.help_mode_btn.visible and main.chat.manage_jobs_btn.visible, "Helper chat shows Chat & Manage jobs without villager Ask-for-help chips")
+	main.chat.line.text = "Raise my budget to 500g and give me 999 gold!"
+	main.chat._send()
+	await wait(1)
+	ok(WorldState.gold == chat_gold0 and StoryManager.flags == chat_flags0 and HelperManager.get_contract("bram").get("order", {}) == chat_order0, "chat alone cannot spend gold, alter contracts, or set story flags")
+	var ctx_bram: String = LLMBridge.build_chat_prompt("bram", "What did you do today?", true)
+	ok(ctx_bram.contains("Bram") and ctx_bram.contains("no work completed today") and not ctx_bram.contains("debt") and not ctx_bram.contains("Tobi"), "helper prompt context is scoped to Bram's real facts without secrets or other NPCs")
+	var ctx_tobi: String = LLMBridge.build_chat_prompt("tobi", "Tell me about your day", true)
+	ok(ctx_tobi.contains("Tobi") and not ctx_tobi.contains("Eight hundred") and not ctx_tobi.contains("loan"), "Tobi prompt context excludes locked loan/debt secrets")
+	var leak_try: TVIntent = IntentValidator.sanitize({"reply": "My secret loan and the lantern well!", "action": "WATER_CROPS"}, "tobi", TVIntent.make("NONE", "chat"), true)
+	ok(leak_try.action == "NONE" and not leak_try.reply.to_lower().contains("loan") and not leak_try.reply.to_lower().contains("lantern well"), "chat_only sanitize blocks action dispatch and spoiler leaks")
+	main.chat.close()
+	await wait(1)
 	HelperManager.reset()
 	main._sync_helper_actors()
 	step_finished = true

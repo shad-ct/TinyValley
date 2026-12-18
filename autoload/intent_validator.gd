@@ -1,6 +1,6 @@
 extends Node
-## Keyword fast-path, LLM sanitize, feasibility/capability/mood checks and the content filter (04 section 6).
-## Story flags and quest states are NEVER modified here (08 section 1.9).
+## Keyword fast-path, LLM sanitize, feasibility/capability/mood checks, in-character chat templates, and content filter.
+## Story flags, gold, contracts, and quest states are NEVER modified here (08 section 1.9, doc 11).
 
 const ACTIONS: Array = ["WATER_CROPS", "HARVEST_CROPS", "PLANT_SEEDS", "FOLLOW_PLAYER", "GO_TO", "WANDER", "SLEEP", "NONE"]
 const EMOTES: Array = ["happy", "sweat", "anger", "heart", "sleep", "question", "none"]
@@ -11,6 +11,7 @@ var _punct: RegEx = RegEx.new()
 var _spaces: RegEx = RegEx.new()
 var _ctrl: RegEx = RegEx.new()
 var _md: RegEx = RegEx.new()
+var _single_quote_span: RegEx = RegEx.new()
 
 
 func _ready() -> void:
@@ -18,6 +19,7 @@ func _ready() -> void:
 	_spaces.compile("\\s+")
 	_ctrl.compile("[\\x00-\\x1f\\x7f]")
 	_md.compile("[*_`#>\\[\\]{}|~]")
+	_single_quote_span.compile("(^|\\s)'[^']+'(\\s|$|[.?!,])")
 	for pat in GameData.blocklist.get("patterns", []):
 		var r: RegEx = RegEx.new()
 		if r.compile("(?i)" + str(pat)) == OK:
@@ -60,13 +62,40 @@ func find_place(norm: String) -> String:
 	return ""
 
 
-## Fast-path parse of free text (04 section 6.1). Never touches the model.
+## True when the utterance is a question, quote, or hypothetical that must NOT dispatch a job (doc 11).
+func is_non_command_utterance(raw_text: String) -> bool:
+	var raw_trim: String = raw_text.strip_edges()
+	if raw_trim.contains("\"") or _single_quote_span.search(raw_trim) != null:
+		return true
+	var norm: String = normalize(raw_text.left(140))
+	if norm == "":
+		return false
+	for q_attr in ["said ", "told me to", "asked me to", "wrote ", "quote "]:
+		if norm.contains(q_attr):
+			return true
+	for hyp in ["if ", "suppose", "imagine", "pretend", "what if", "would you ever", "hypothetically", "in theory", "maybe someday", "used to "]:
+		if (" " + norm + " ").contains(" " + hyp.strip_edges() + " "):
+			return true
+	for qw in ["why", "how", "when", "where", "what", "who", "which", "do you", "did you", "have you", "are you", "were you", "does ", "is it"]:
+		if _has_phrase(norm, qw, false):
+			return true
+	if raw_trim.ends_with("?"):
+		var is_polite_req: bool = norm.begins_with("can you ") or norm.begins_with("could you ") \
+			or norm.begins_with("will you ") or norm.begins_with("would you ") or norm.begins_with("u mind ")
+		if not is_polite_req:
+			return true
+	return false
+
+
+## Fast-path parse of free text (04 section 6.1, doc 11). Never touches the model.
 func parse_player_text(text: String) -> TVIntent:
 	var norm: String = normalize(text.left(120))
 	var acts: Dictionary = GameData.synonyms.get("actions", {})
 	var it: TVIntent = TVIntent.make("NONE", "keyword")
 	it.matched = false
 	if norm == "":
+		return it
+	if is_non_command_utterance(text):
 		return it
 	var negated: bool = _any(norm, GameData.synonyms.get("negations", []), false)
 	if _any(norm, acts.get("CANCEL", []), false):
@@ -102,7 +131,18 @@ func is_greeting(text: String) -> bool:
 
 func is_off_topic(text: String) -> bool:
 	var n: String = normalize(text)
-	return text.contains("?") or _any(n, GameData.synonyms.get("off_topic", []), false)
+	return _any(n, GameData.synonyms.get("off_topic", []), false)
+
+
+## Suggests using the Help Board when a player types order-like phrasing in Chat (never mutates state).
+func suggest_order_from_text(text: String) -> String:
+	var norm: String = normalize(text)
+	if norm == "" or is_non_command_utterance(text):
+		return ""
+	for cue in ["keep ", "standing order", "daily cap", "hire ", "budget", "target stock", "plant ", "water ", "buy "]:
+		if (" " + norm + " ").contains(" " + cue.strip_edges() + " "):
+			return "Suggested action: use Manage jobs / Help Board to review and confirm paid orders."
+	return ""
 
 
 func resolve_target(it: TVIntent, npc_id: String) -> void:
@@ -122,6 +162,11 @@ func resolve_target(it: TVIntent, npc_id: String) -> void:
 ## Feasibility, capability and mood gates (04 section 6.2 steps 3-6, 08 section 5.1/9.6).
 func check(src: TVIntent, npc_id: String) -> TVIntent:
 	var it: TVIntent = src.copy()
+	var is_helper: bool = not GameData.helper_profile(npc_id).is_empty()
+	if is_helper:
+		it.action = "NONE"
+		it.target = ""
+		return it
 	var v: Dictionary = GameData.villager(npc_id)
 	var st: Dictionary = WorldState.npc(npc_id)
 	var refusal: String = ""
@@ -172,18 +217,89 @@ func place_label(marker: String) -> String:
 	return marker.replace("_", " ")
 
 
+func _match_topic(text: String) -> String:
+	var norm: String = normalize(text)
+	if norm == "":
+		return ""
+	for entry in GameData.chat_topics.get("topics", []):
+		var d: Dictionary = entry
+		if _any(norm, d.get("keywords", []), false):
+			return str(d.get("id", ""))
+	return ""
+
+
+## Distinct first-person offline reply in the speaker's own voice (doc 11).
+func reply_in_character(text: String, speaker_id: String, is_helper: bool = false) -> TVIntent:
+	var it: TVIntent = TVIntent.make("NONE", "template")
+	var off_topic: bool = is_off_topic(text)
+	if is_helper:
+		var prof: Dictionary = GameData.helper_profile(speaker_id)
+		var samples: Dictionary = prof.get("sample_lines", {})
+		var c: Dictionary = HelperManager.get_contract(speaker_id)
+		var st: Dictionary = c.get("state", {})
+		var norm: String = normalize(text)
+		var pool: Array = []
+		if off_topic:
+			it.family = "deflect"
+			pool = samples.get("deflect", [])
+		elif _any(norm, ["did", "work", "done", "today", "status", "doing"], false) and not c.is_empty():
+			it.family = "work_status"
+			if bool(st.get("worked_today", false)) and str(st.get("last_action", "")) != "":
+				it.reply = clean_reply("%s. %s" % [str(st["last_action"]), str(st.get("status_reason", ""))])
+				return it
+			pool = samples.get("no_gold", []) if str(st.get("status", "")) == "resting_no_gold" else samples.get("chitchat", [])
+		else:
+			var topic: String = _match_topic(text)
+			if topic != "":
+				it.family = "topic_" + topic
+				pool = (GameData.chat_topics.get("helpers", {}) as Dictionary).get(speaker_id, {}).get(topic, [])
+			elif is_greeting(text):
+				it.family = "greeting"
+				pool = samples.get("greeting", [])
+			else:
+				it.family = "chitchat"
+				pool = samples.get("chitchat", [])
+		if pool.is_empty():
+			pool = samples.get("chitchat", ["Steady at it."])
+		it.reply = clean_reply(StoryManager.format_text(GameData.pick_no_repeat("chat:%s:%s" % [speaker_id, it.family], pool)))
+		if not is_safe(it.reply) or has_spoiler_or_banned(it.reply):
+			it.reply = clean_reply(GameData.pick_no_repeat("chat:%s:safe" % speaker_id, samples.get("deflect", ["Keeping my head down and my hands steady."])))
+		return it
+
+	if off_topic:
+		it.family = "deflect"
+		it.reply = clean_reply(StoryManager.format_text(GameData.line(speaker_id, "deflect")))
+		it.emote = "none"
+		return it
+	var v_topics: Dictionary = (GameData.chat_topics.get("villagers", {}) as Dictionary).get(speaker_id, {})
+	var topic_id: String = _match_topic(text)
+	var chosen: Array = []
+	if topic_id != "":
+		it.family = "topic_" + topic_id
+		if speaker_id == "wren" and (StoryManager.is_flag_set("wren_h6") or int(WorldState.npc("wren").get("affinity", 0)) >= 6):
+			chosen = v_topics.get(topic_id + "_plain", [])
+		if chosen.is_empty():
+			chosen = v_topics.get(topic_id, [])
+	elif is_greeting(text):
+		it.family = "chitchat"
+		it.reply = clean_reply(StoryManager.format_text(GameData.line(speaker_id, "chitchat")))
+		return it
+	else:
+		it.family = "fallback"
+		chosen = v_topics.get("fallback", [])
+	if chosen.is_empty():
+		it.reply = clean_reply(StoryManager.format_text(GameData.line(speaker_id, "deflect" if text.contains("?") else "chitchat")))
+	else:
+		it.reply = clean_reply(StoryManager.format_text(GameData.pick_no_repeat("chat:%s:%s" % [speaker_id, it.family], chosen)))
+	if not is_safe(it.reply) or has_spoiler_or_banned(it.reply):
+		it.reply = clean_reply(StoryManager.format_text(GameData.line(speaker_id, "deflect")))
+	return it
+
+
 ## Backend C reply for free text that the fast-path could not map to an action.
 func template_for_unmatched(text: String, npc_id: String) -> TVIntent:
-	var it: TVIntent = TVIntent.make("NONE", "template")
-	if is_greeting(text):
-		it.family = "chitchat"
-	elif is_off_topic(text):
-		it.family = "deflect"
-	else:
-		it.family = "confused"
-	it.reply = GameData.line(npc_id, it.family)
-	it.emote = "question" if it.family == "confused" else "none"
-	return it
+	var is_helper: bool = not GameData.helper_profile(npc_id).is_empty()
+	return reply_in_character(text, npc_id, is_helper)
 
 
 ## Pulls a JSON object out of raw model text (handles markdown fences and chatter).
@@ -201,22 +317,23 @@ func parse_llm_text(text: String) -> Dictionary:
 
 
 ## Post-LLM sanitize (04 section 6.2 & 08 section 10). The model never reaches the Body without passing here.
-func sanitize(raw: Dictionary, npc_id: String, fast: TVIntent) -> TVIntent:
+func sanitize(raw: Dictionary, npc_id: String, fast: TVIntent, chat_only: bool = false) -> TVIntent:
+	var is_helper: bool = not GameData.helper_profile(npc_id).is_empty()
 	if raw.is_empty():
-		return _fallback(fast, npc_id)
+		return _fallback(fast, npc_id, is_helper, chat_only)
 	var it: TVIntent = TVIntent.make("NONE", "llm")
 	var act: String = str(raw.get("action", "NONE")).to_upper().strip_edges()
-	it.action = act if ACTIONS.has(act) else "NONE"
-	it.target = str(raw.get("target", "")).left(40)
+	it.action = "NONE" if (chat_only or is_helper) else (act if ACTIONS.has(act) else "NONE")
+	it.target = "" if (chat_only or is_helper) else str(raw.get("target", "")).left(40)
 	var md: int = int(raw.get("mood_delta", 0)) if (raw.get("mood_delta", 0) is int or raw.get("mood_delta", 0) is float) else 0
-	it.mood_delta = clampi(md, -2, 2)
+	it.mood_delta = 0 if is_helper else clampi(md, -2, 2)
 	var em: String = str(raw.get("emote", "none")).to_lower()
 	it.emote = em if EMOTES.has(em) else "none"
 	it.reply = clean_reply(str(raw.get("reply", "")))
 	if it.reply != "" and (not is_safe(it.reply) or has_spoiler_or_banned(it.reply)):
 		Log.w("filter", "blocked reply from %s" % npc_id)
 		it.reply = ""
-	if fast.matched and (it.action == "NONE" or fast.action != it.action):
+	if not chat_only and not is_helper and fast.matched and (it.action == "NONE" or fast.action != it.action):
 		it.action = fast.action
 		it.target = fast.target
 	if it.action != "GO_TO" and it.action != "NONE":
@@ -227,14 +344,14 @@ func sanitize(raw: Dictionary, npc_id: String, fast: TVIntent) -> TVIntent:
 	if it.reply != "":
 		checked.reply = it.reply
 	elif checked.reply == "":
-		checked.reply = GameData.line(npc_id, "chitchat")
+		checked.reply = reply_in_character(str(raw.get("_player_text", "")), npc_id, is_helper).reply
 	return checked
 
 
-func _fallback(fast: TVIntent, npc_id: String) -> TVIntent:
-	if fast.matched:
+func _fallback(fast: TVIntent, npc_id: String, is_helper: bool = false, chat_only: bool = false) -> TVIntent:
+	if not chat_only and not is_helper and fast != null and fast.matched:
 		return check(fast, npc_id)
-	return template_for_unmatched("", npc_id)
+	return reply_in_character("", npc_id, is_helper)
 
 
 func clean_reply(s: String) -> String:

@@ -1,0 +1,228 @@
+{
+ "topics": [
+  {
+   "id": "dawn_water",
+   "keywords": ["dawn", "morning", "water", "watering", "crop", "crops", "wheat", "carrot", "pumpkin", "plant", "seed", "seeds", "soil", "grow", "harvest"]
+  },
+  {
+   "id": "rain",
+   "keywords": ["rain", "rainy", "weather", "sunny", "sun", "cloud", "clouds", "storm", "wet"]
+  },
+  {
+   "id": "trade",
+   "keywords": ["shop", "stall", "price", "prices", "gold", "coin", "buy", "sell", "market", "budget", "ledger", "deliver", "errand"]
+  },
+  {
+   "id": "valley",
+   "keywords": ["valley", "pebblebrook", "marigold", "gran", "mari", "lantern", "woods", "hushwood", "highgate", "quill", "well"]
+  },
+  {
+   "id": "self",
+   "keywords": ["you", "your", "favorite", "like", "tea", "stew", "poem", "stone", "stones", "rest", "hobby", "feel"]
+  }
+ ],
+ "villagers": {
+  "mira": {
+   "dawn_water": [
+    "Dawn water soaks straight to the root before noon sun steals it.",
+    "Early rows stay cool. Four dry tiles take half the effort at sunrise.",
+    "Soil drinks best when the dew's still sitting on the leaves."
+   ],
+   "rain": [
+    "Free watering! Every raindrop saves twenty trips to the pond.",
+    "I count rain as a holiday for the bucket. Boots get muddy though.",
+    "Best sound on the farm: rain on dry carrot tops."
+   ],
+   "trade": [
+    "Ask Tobi about prices. I just count what grows and keep rows straight.",
+    "Wheat pays steady, carrots pay better, pumpkins test your patience.",
+    "Good seeds beat fancy signs every day of the week."
+   ],
+   "valley": [
+    "Marigold Acre's been home since Gran Mari handed me a spade.",
+    "Pebblebrook's quiet, but folks show up when a fence needs mending.",
+    "No rush out here—just good ground and neighbors who care."
+   ],
+   "self": [
+    "Me? Give me crisp carrots, tidy rows, and hot tea after work.",
+    "I count things when I'm busy. Keeps my hands and head moving steady.",
+    "Right now? Feeling good—just keeping an eye on the plot."
+   ],
+   "fallback": [
+    "Huh. Stick to dirt and daylight and I've usually got an answer.",
+    "Can't say I've thought much past the fence line today.",
+    "You sound like you're pondering! Want to talk crops or tea?"
+   ]
+  },
+  "tobi": {
+   "dawn_water": [
+    "Dawn watering? Minimal evaporation, maximum yield! Smart overhead.",
+    "Water early, harvest on time, ship by nightfall. Simple arithmetic!",
+    "A watered sprout at sunrise is practically gold in a future ledger."
+   ],
+   "rain": [
+    "Rain is nature's clearance sale—free water, slow foot traffic!",
+    "Customers hide indoors in the rain, which gives me time to count.",
+    "Wet boots aside, rain keeps the valley's shelves stocked later."
+   ],
+   "trade": [
+    "Between you and me and the ledger, honest stock beats flashy discounts.",
+    "Prices end in zero or five—easier to tally without squinting.",
+    "Buy what your rows can hold, sell when the bin's brimming!"
+   ],
+   "valley": [
+    "Pebblebrook has heart, even if the square could use more footsteps.",
+    "Mari taught me half of what I know about fair trade. Mostly patience.",
+    "Small town, big sky, and plenty of room for honest business."
+   ],
+   "self": [
+    "I appreciate a clean counter, a good stew, and a lively bit of gossip.",
+    "Between you and me, I jot down rhymes on scrap paper. Very secret.",
+    "Always looking out for the next bright morning at the stall!"
+   ],
+   "fallback": [
+    "Interesting angle! Not quite on my price list, though.",
+    "Between you and me and the ledger, that's a mystery even to me.",
+    "A lively question! Let's stick to seeds, trade, or valley news."
+   ]
+  },
+  "wren": {
+   "dawn_water": [
+    "Dew and dawn know each other's names. The root drinks gently then. ...mm.",
+    "Before noon heats the stone, a small drop goes deep. ...mm.",
+    "Morning water is quiet kindness to a waking seed."
+   ],
+   "dawn_water_plain": [
+    "I water early because the cool soil holds moisture much longer.",
+    "Dawn is gentle on young leaves—the midday sun can scorch wet stems."
+   ],
+   "rain": [
+    "The sky opens its hand, and the valley drinks without hurrying.",
+    "Rain remembers every dry root we missed. Listen to the roof. ...mm.",
+    "Clouds bring quiet company to the garden."
+   ],
+   "rain_plain": [
+    "I like the rain—it softens the earth and lets everyone slow down.",
+    "Rainy days give the farm a rest, and I enjoy the quiet sound."
+   ],
+   "trade": [
+    "Gold is heavy in a pocket; a ripe pumpkin is warm in both hands.",
+    "Tobi counts coins; the soil counts seasons. Both mean well. ...mm.",
+    "Take what you need for today, and leave room for tomorrow."
+   ],
+   "valley": [
+    "Pebblebrook stays warm because people keep showing up. ...mm.",
+    "Mari loved this hill in every weather. The stones still remember.",
+    "Walk slowly here, and the valley opens like a hand."
+   ],
+   "valley_plain": [
+    "Gran Mari and I kept the valley's traditions alive for years together.",
+    "Pebblebrook is gentle—it waits for people when they take their time."
+   ],
+   "self": [
+    "I like still water, smooth stones on the sill, and quiet tea. ...mm.",
+    "Old bones move slowly, so I notice the small things others pass.",
+    "Sit a spell whenever the road feels loud."
+   ],
+   "self_plain": [
+    "I enjoy quiet mornings, pumpkins on the sill, and plain company.",
+    "Thank you for asking kindly. I'm feeling peaceful today."
+   ],
+   "fallback": [
+    "That river runs beyond my sight. Walk gently anyway. ...mm.",
+    "Some questions are mist over the grass—let them drift.",
+    "I only keep small true things in this pocket. ...mm."
+   ]
+  }
+ },
+ "helpers": {
+  "bram": {
+   "dawn_water": [
+    "Dawn's cool, soil's firm, and the bucket feels lighter before noon.",
+    "Water early and straight—saves your back and keeps the leaves crisp."
+   ],
+   "rain": [
+    "Rain skips my watering arm cleanly. Good excuse for a hot mug of tea.",
+    "Damp earth already holds enough—no sense pouring over rain."
+   ],
+   "trade": [
+    "Give me a plot and a crop; I'll leave the coin counting to the runners.",
+    "Ten or twenty-five a day, I only take pay when real work gets done."
+   ],
+   "valley": [
+    "Driven wagons up and down this ridge for years. Glad to stay on flat beds now.",
+    "Pebblebrook's soil treats folks fair if you don't rush it."
+   ],
+   "self": [
+    "Steady pace, dry socks, and a kettle on the stove. That's my list.",
+    "Used to haul hay; tending your beds is a nice quiet trade."
+   ]
+  },
+  "pip": {
+   "dawn_water": [
+    "Dawn's great for planting—and even faster for dashing to the stall!",
+    "Fresh seeds in fresh soil! Ninety-four paces from stall to bin."
+   ],
+   "rain": [
+    "Rain keeps the dust down on the road! Just gotta mind the puddles.",
+    "Splish-splash deliveries—my boots are built for it!"
+   ],
+   "trade": [
+    "I only buy the exact shortfall and never a copper past your cap!",
+    "Closed stall? Locked gate? I wait cleanly—no wasted coin."
+   ],
+   "valley": [
+    "I know every shortcut between the bakery crates and Marigold Acre!",
+    "Pebblebrook's busier since you got here—fun watching the square wake up."
+   ],
+   "self": [
+    "Counting paces, keeping receipts tidy, and staying ahead of the sun!",
+    "Nothing beats a crisp list and exact change in the satchel."
+   ]
+  },
+  "rowan": {
+   "dawn_water": [
+    "At dawn the leaves aren't thirsty-stressed yet, so water reaches deeper.",
+    "I check every cell carefully—dry sprouts get watered, damp ones rest."
+   ],
+   "rain": [
+    "Rain-watered leaves shine differently. I never double-water after rain.",
+    "Soft rain is the gentlest gardener in the valley."
+   ],
+   "trade": [
+    "Clean seed stock matters. Healthy roots start with honest care.",
+    "I only ask for my wage on days my hands actually tend the bed."
+   ],
+   "valley": [
+    "The valley's air smells of thyme and wet clover after a shower.",
+    "Marigold Acre's beds are laid out kindly—easy to keep tidy."
+   ],
+   "self": [
+    "Chamomile tea and watching new green shoots unfurl—that's my joy.",
+    "I keep little notes on leaf color so nothing gets overlooked."
+   ]
+  },
+  "tess": {
+   "dawn_water": [
+    "Two rules for morning work: clear targets first, tidy rows second.",
+    "Early shifts keep stock steady before the afternoon rush."
+   ],
+   "rain": [
+    "Rain does two good things: waters the beds and keeps the square calm.",
+    "Wet weather or dry, the ledger stays balanced."
+   ],
+   "trade": [
+    "Rule one: buy only the shortfall. Rule two: respect the daily gold cap.",
+    "I never swap seed types or enter locked markets—by the book, always."
+   ],
+   "valley": [
+    "Used to tally ridge manifests; Pebblebrook's pace suits me better.",
+    "Everything here runs cleaner when expectations are written down."
+   ],
+   "self": [
+    "Two favorites: neat twine and crisp morning air. Simple enough.",
+    "If the numbers match and the bin's stocked, I'm having a great day."
+   ]
+  }
+ }
+}

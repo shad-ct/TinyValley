@@ -9,6 +9,7 @@ var npc: TVNPC
 var _pending_id: int = -1
 var _pending_fast: TVIntent = null
 var _pending_text: String = ""
+var _pending_chat_only: bool = false
 var _fallback_timer: float = -1.0
 var _fallback_used: bool = false
 var _idle_id: int = -1
@@ -76,13 +77,26 @@ func handle_chip(action: String) -> void:
 	_apply(checked)
 
 
-func handle_text(text: String) -> void:
+func handle_text(text: String, chat_only: bool = false) -> void:
 	_cancel_pending()
+	_pending_chat_only = chat_only
+	if chat_only:
+		var rid_chat: int = LLMBridge.request(npc.id, LLMBridge.build_chat_prompt(npc.id, text, true), LLMBridge.PRIORITY_HIGH, text)
+		if rid_chat < 0:
+			_apply(IntentValidator.reply_in_character(text, npc.id, false))
+			return
+		_pending_id = rid_chat
+		_pending_fast = TVIntent.make("NONE", "chat")
+		_pending_text = text
+		_fallback_used = false
+		_fallback_timer = float(GameData.model_cfg.get("fallback_sec", 6.0))
+		EventBus.npc_thinking.emit(npc.id, true)
+		return
 	var fast: TVIntent = IntentValidator.parse_player_text(text)
 	if fast.matched:
 		_apply(IntentValidator.check(fast, npc.id))
 		return
-	var rid: int = LLMBridge.request(npc.id, LLMBridge.build_chat_prompt(npc.id, text), LLMBridge.PRIORITY_HIGH, text)
+	var rid: int = LLMBridge.request(npc.id, LLMBridge.build_chat_prompt(npc.id, text, false), LLMBridge.PRIORITY_HIGH, text)
 	if rid < 0:
 		_apply(IntentValidator.template_for_unmatched(text, npc.id))
 		return
@@ -116,9 +130,9 @@ func _process(delta: float) -> void:
 
 
 func _template(fast: TVIntent, text: String) -> TVIntent:
-	if fast != null and fast.matched:
+	if not _pending_chat_only and fast != null and fast.matched:
 		return IntentValidator.check(fast, npc.id)
-	return IntentValidator.template_for_unmatched(text, npc.id)
+	return IntentValidator.reply_in_character(text, npc.id, false)
 
 
 func _on_response(npc_id: String, request_id: int, data: Dictionary) -> void:
@@ -137,7 +151,7 @@ func _on_response(npc_id: String, request_id: int, data: Dictionary) -> void:
 		return
 	EventBus.npc_thinking.emit(npc.id, false)
 	var fast: TVIntent = _pending_fast if _pending_fast != null else TVIntent.make("NONE", "keyword")
-	_apply(IntentValidator.sanitize(data, npc.id, fast))
+	_apply(IntentValidator.sanitize(data, npc.id, fast, _pending_chat_only))
 
 
 func _on_failed(npc_id: String, request_id: int, _reason: String) -> void:

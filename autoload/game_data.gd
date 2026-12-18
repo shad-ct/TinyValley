@@ -21,6 +21,7 @@ var quests: Array = []
 var ambient: Dictionary = {}
 var scenes: Dictionary = {}
 var helpers_cfg: Dictionary = {}
+var chat_topics: Dictionary = {}
 
 var _last_pick: Dictionary = {}
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -43,6 +44,7 @@ func _ready() -> void:
 	keepsakes = _load_dict("res://data/story/keepsakes.json")
 	ambient = _load_dict("res://data/story/ambient.json")
 	helpers_cfg = _load_dict("res://data/helpers.json")
+	chat_topics = _load_dict("res://data/chat_topics.json")
 	var g: Variant = _load_json("res://data/goals.json")
 	if g is Array:
 		goals = g

@@ -1,14 +1,17 @@
 class_name TVChatOverlay
 extends Control
-## Talk to a villager (03 section 4): chips act instantly, free text goes through validator -> (optional) LLM.
+## Talk to a villager or hired helper (03 section 4, doc 11):
+## Keeps Chat (first-person conversation) distinct from Ask for help (delegation) and Manage jobs (Help Board).
 
 signal closed_chat
 signal trigger_scene(scene_id: String)
+signal manage_jobs_requested
 
 const CHIPS: Array = [["Water crops", "WATER_CROPS"], ["Harvest", "HARVEST_CROPS"], ["Plant seeds", "PLANT_SEEDS"],
 	["Follow me", "FOLLOW_PLAYER"], ["Rest", "SLEEP"], ["Stop", "CANCEL"]]
 
 var npc: TVNPC = null
+var mode: String = "chat" # "chat" | "help"
 var panel: PanelContainer
 var portrait: TextureRect
 var name_label: Label
@@ -16,6 +19,10 @@ var stats_label: Label
 var reply_label: Label
 var status_label: Label
 var report_btn: Button
+var chat_mode_btn: Button
+var help_mode_btn: Button
+var manage_jobs_btn: Button
+var mode_bar: HBoxContainer
 var line: LineEdit
 var chips_box: HFlowContainer
 var story_chips_box: HFlowContainer
@@ -23,10 +30,13 @@ var gift_box: HFlowContainer
 var chat_scroll: ScrollContainer
 var _last_reply: String = ""
 var _close_timer: float = -1.0
-var _panel_h: float = 400.0
+var _panel_h: float = 420.0
 var _dots_t: float = 0.0
 var _thinking: bool = false
 var _kb_last: float = 0.0
+var _helper_id: String = ""
+var _helper_req_id: int = -1
+var _helper_last_text: String = ""
 
 
 func _ready() -> void:
@@ -83,7 +93,22 @@ func _ready() -> void:
 	reply_label.custom_minimum_size = Vector2(0, 64)
 	info.add_child(reply_label)
 	status_label = TVUITheme.label("", 16, TVUITheme.BROWN_SOFT)
+	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.add_child(status_label)
+
+	mode_bar = HBoxContainer.new()
+	mode_bar.add_theme_constant_override("separation", 8)
+	conversation.add_child(mode_bar)
+	chat_mode_btn = TVUITheme.button("Chat", Vector2(110, 46))
+	chat_mode_btn.pressed.connect(func() -> void: set_mode("chat"))
+	mode_bar.add_child(chat_mode_btn)
+	help_mode_btn = TVUITheme.button("Ask for help", Vector2(160, 46))
+	help_mode_btn.pressed.connect(func() -> void: set_mode("help"))
+	mode_bar.add_child(help_mode_btn)
+	manage_jobs_btn = TVUITheme.button("Manage jobs", Vector2(160, 46))
+	manage_jobs_btn.pressed.connect(_on_manage_jobs)
+	mode_bar.add_child(manage_jobs_btn)
+
 	chips_box = HFlowContainer.new()
 	chips_box.add_theme_constant_override("h_separation", 10)
 	chips_box.add_theme_constant_override("v_separation", 8)
@@ -114,6 +139,8 @@ func _ready() -> void:
 	send.pressed.connect(_send)
 	row.add_child(send)
 	EventBus.npc_thinking.connect(_on_thinking)
+	LLMBridge.response_ready.connect(_on_helper_llm_response)
+	LLMBridge.request_failed.connect(_on_helper_llm_failed)
 	_layout(0.0)
 	resized.connect(_on_resized)
 
@@ -137,7 +164,17 @@ func _layout(kb_px: float) -> void:
 	panel.position = Vector2(ml, bottom - h)
 
 
+func set_mode(new_mode: String) -> void:
+	mode = "help" if (new_mode == "help" and _helper_id == "") else "chat"
+	chat_mode_btn.text = "Chat *" if mode == "chat" else "Chat"
+	help_mode_btn.text = "Ask for help *" if mode == "help" else "Ask for help"
+	chips_box.visible = (mode == "help" and _helper_id == "")
+	_refresh_status()
+
+
 func open(p_npc: TVNPC) -> void:
+	_helper_id = ""
+	_helper_req_id = -1
 	npc = p_npc
 	npc.in_chat = true
 	npc.face_player()
@@ -145,17 +182,53 @@ func open(p_npc: TVNPC) -> void:
 		npc.brain.replied.connect(_on_replied)
 	portrait.texture = TVArt.portrait(str(npc.def.get("sheet", "")))
 	name_label.text = npc.display_name()
-	line.placeholder_text = "Type to %s..." % npc.display_name()
+	line.placeholder_text = "Chat with %s..." % npc.display_name()
 	line.text = ""
 	_close_timer = -1.0
 	_thinking = false
+	help_mode_btn.visible = true
+	manage_jobs_btn.visible = true
+	story_chips_box.visible = true
 	WorldState.daily_chat(npc.id)
 	_refresh_stats()
 	_refresh_story_chips()
 	gift_box.visible = false
 	var nudge: String = QuestManager.nudge_for_npc(npc.id)
 	_show_reply(nudge if nudge != "" else npc.brain.greeting())
-	_refresh_status()
+	set_mode("chat")
+	_present_panel(npc.id, "talk")
+
+
+func open_helper(helper_id: String) -> void:
+	var prof: Dictionary = GameData.helper_profile(helper_id)
+	if prof.is_empty():
+		return
+	if npc != null:
+		if npc.brain.replied.is_connected(_on_replied):
+			npc.brain.replied.disconnect(_on_replied)
+		npc.in_chat = false
+		npc = null
+	_helper_id = helper_id
+	_helper_req_id = -1
+	portrait.texture = TVArt.portrait(str(prof.get("sheet", "")))
+	name_label.text = str(prof.get("name", helper_id.capitalize()))
+	line.placeholder_text = "Chat with %s..." % name_label.text
+	line.text = ""
+	_close_timer = -1.0
+	_thinking = false
+	help_mode_btn.visible = false
+	manage_jobs_btn.visible = true
+	chips_box.visible = false
+	story_chips_box.visible = false
+	gift_box.visible = false
+	_refresh_stats()
+	var samples: Array = (prof.get("sample_lines", {}) as Dictionary).get("greeting", ["Ready when you are."])
+	_show_reply(StoryManager.format_text(GameData.pick_no_repeat("helper_greet:" + helper_id, samples)))
+	set_mode("chat")
+	_present_panel(helper_id, "talk")
+
+
+func _present_panel(speaker_id: String, action_name: String) -> void:
 	visible = true
 	_kb_last = 0.0
 	chat_scroll.scroll_vertical = 0
@@ -165,19 +238,24 @@ func open(p_npc: TVNPC) -> void:
 	create_tween().tween_property(panel, "position:y", target_y, 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	TimeManager.pause("chat")
 	InputRouter.block("chat")
-	EventBus.chat_opened.emit(npc.id)
-	EventBus.player_action.emit("talk")
+	EventBus.chat_opened.emit(speaker_id)
+	EventBus.player_action.emit(action_name)
 
 
 func close() -> void:
-	if npc == null:
+	if npc == null and _helper_id == "":
 		visible = false
 		return
-	var id: String = npc.id
-	if npc.brain.replied.is_connected(_on_replied):
-		npc.brain.replied.disconnect(_on_replied)
-	npc.in_chat = false
-	npc = null
+	var id: String = _helper_id if _helper_id != "" else npc.id
+	if _helper_req_id >= 0:
+		LLMBridge.cancel_for(_helper_id)
+		_helper_req_id = -1
+	if npc != null:
+		if npc.brain.replied.is_connected(_on_replied):
+			npc.brain.replied.disconnect(_on_replied)
+		npc.in_chat = false
+		npc = null
+	_helper_id = ""
 	line.release_focus()
 	if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
 		DisplayServer.virtual_keyboard_hide()
@@ -188,7 +266,25 @@ func close() -> void:
 	closed_chat.emit()
 
 
+func _active_speaker_name() -> String:
+	if _helper_id != "":
+		return str(GameData.helper_profile(_helper_id).get("name", _helper_id.capitalize()))
+	if npc != null:
+		return npc.display_name()
+	return ""
+
+
 func _refresh_stats() -> void:
+	if _helper_id != "":
+		var c: Dictionary = HelperManager.get_contract(_helper_id)
+		if c.is_empty():
+			stats_label.text = "   Available Helper"
+			return
+		var role_id: String = str(c.get("role", "fieldhand"))
+		var role_nm: String = str((GameData.helpers_cfg.get("roles", {}) as Dictionary).get(role_id, {}).get("name", role_id.capitalize()))
+		var st: Dictionary = c.get("state", {})
+		stats_label.text = "   %s (%dg/day)  -  %s" % [role_nm, int(c.get("daily_wage", 10)), str(st.get("status_reason", "Ready"))]
+		return
 	if npc == null:
 		return
 	var st: Dictionary = WorldState.npc(npc.id)
@@ -196,12 +292,23 @@ func _refresh_stats() -> void:
 
 
 func _refresh_status() -> void:
-	if not Settings.b("ai_enabled"):
+	var nm: String = _active_speaker_name()
+	if nm == "":
 		status_label.text = ""
-	elif LLMBridge.backend() == LLMBridge.Backend.C:
-		status_label.text = GameData.line("common", "keeping_simple", {"name": npc.display_name()})
+		return
+	var mode_note: String = ""
+	if _helper_id != "":
+		mode_note = "Chatting with helper. Use Manage jobs to change orders or pay."
+	elif mode == "chat":
+		mode_note = "Chat mode: conversation only (use Ask for help for chores)."
 	else:
-		status_label.text = "AI brain on. Replies are made on this phone and may be imperfect."
+		mode_note = "Ask for help mode: tap a chip or ask for a farm chore."
+	if not Settings.b("ai_enabled"):
+		status_label.text = mode_note
+	elif LLMBridge.backend() == LLMBridge.Backend.C:
+		status_label.text = "%s  %s" % [GameData.line("common", "keeping_simple", {"name": nm}), mode_note]
+	else:
+		status_label.text = "AI brain on (on-device). %s" % mode_note
 
 
 func _show_reply(text: String) -> void:
@@ -212,20 +319,68 @@ func _show_reply(text: String) -> void:
 
 
 func _on_chip(action: String) -> void:
-	if npc == null:
+	if npc == null or _helper_id != "":
 		return
 	EventBus.player_action.emit("chip")
 	npc.brain.handle_chip(action)
 
 
+func _on_manage_jobs() -> void:
+	close()
+	manage_jobs_requested.emit()
+
+
 func _send() -> void:
-	if npc == null:
-		return
 	var t: String = line.text.strip_edges()
 	if t == "":
 		return
 	line.text = ""
-	npc.brain.handle_text(t)
+	if _helper_id != "":
+		_send_helper(t)
+		return
+	if npc == null:
+		return
+	var is_chat: bool = (mode == "chat")
+	npc.brain.handle_text(t, is_chat)
+	if is_chat:
+		var tip: String = IntentValidator.suggest_order_from_text(t)
+		if tip != "":
+			status_label.text = tip
+
+
+func _send_helper(t: String) -> void:
+	_helper_last_text = t
+	var rid: int = LLMBridge.request(_helper_id, LLMBridge.build_chat_prompt(_helper_id, t, true), LLMBridge.PRIORITY_HIGH, t)
+	if rid < 0:
+		var it: TVIntent = IntentValidator.reply_in_character(t, _helper_id, true)
+		_show_reply(it.reply)
+		var tip: String = IntentValidator.suggest_order_from_text(t)
+		if tip != "":
+			status_label.text = tip
+		return
+	_helper_req_id = rid
+	_thinking = true
+	_dots_t = 0.0
+
+
+func _on_helper_llm_response(speaker_id: String, req_id: int, data: Dictionary) -> void:
+	if _helper_id == "" or speaker_id != _helper_id or req_id != _helper_req_id:
+		return
+	_helper_req_id = -1
+	_thinking = false
+	var it: TVIntent = IntentValidator.sanitize(data, _helper_id, TVIntent.make("NONE", "chat"), true)
+	_show_reply(it.reply)
+	var tip: String = IntentValidator.suggest_order_from_text(_helper_last_text)
+	if tip != "":
+		status_label.text = tip
+
+
+func _on_helper_llm_failed(speaker_id: String, req_id: int, _reason: String) -> void:
+	if _helper_id == "" or speaker_id != _helper_id or req_id != _helper_req_id:
+		return
+	_helper_req_id = -1
+	_thinking = false
+	_show_reply(IntentValidator.reply_in_character(_helper_last_text, _helper_id, true).reply)
 
 
 func _on_replied(it: TVIntent) -> void:
@@ -244,10 +399,11 @@ func _on_thinking(id: String, on: bool) -> void:
 
 
 func _report() -> void:
-	if npc == null or _last_reply == "":
+	var speaker_id: String = _helper_id if _helper_id != "" else (npc.id if npc != null else "")
+	if speaker_id == "" or _last_reply == "":
 		return
-	SaveManager.append_report(npc.id, _last_reply)
-	EventBus.reply_reported.emit(npc.id, _last_reply)
+	SaveManager.append_report(speaker_id, _last_reply)
+	EventBus.reply_reported.emit(speaker_id, _last_reply)
 	EventBus.toast.emit(GameData.line("common", "report_thanks"))
 	report_btn.disabled = true
 

@@ -152,4 +152,19 @@ func _spawn_ambient() -> void:
 		var q: TVAmbientNPC = TVAmbientNPC.new()
 		q.setup("quill", zone_id, Vector2(320, 280))
 		track_entity(q)
+	var sq_spots: Array[Vector2] = [
+		Vector2(468.0, 296.0),
+		Vector2(484.0, 294.0),
+		Vector2(496.0, 304.0),
+		Vector2(474.0, 306.0),
+	]
+	spawn_cat(
+		"square_calico_cat",
+		Rect2(464.0, 290.0, 34.0, 20.0),
+		Vector2(482.0, 298.0),
+		Vector2(470.0, 308.0),
+		sq_spots,
+		"res://assets/farm/cat_square.png",
+		20.0
+	)
 

@@ -51,6 +51,18 @@ func track_entity(n: Node) -> Node:
 	return n
 
 
+func spawn_cat(cat_id: String, safe: Rect2, nap: Vector2, shelter: Vector2, spots: Array[Vector2], sheet: String, walk_speed: float = 22.0) -> TVPorchCat:
+	var tree: SceneTree = get_tree()
+	if tree != null:
+		for existing in tree.get_nodes_in_group("porch_cats"):
+			if is_instance_valid(existing) and not existing.is_queued_for_deletion() and str(existing.get("id")) == cat_id:
+				return existing as TVPorchCat
+	var cat: TVPorchCat = TVPorchCat.new()
+	cat.configure(cat_id, zone_id, safe, nap, shelter, spots, sheet, walk_speed)
+	track_entity(cat)
+	return cat
+
+
 func prop(texture: Texture2D, local: Vector2, collide: Vector2 = Vector2.ZERO, collide_offset: Vector2 = Vector2.ZERO) -> Sprite2D:
 	var s: Sprite2D = Sprite2D.new()
 	s.texture = texture

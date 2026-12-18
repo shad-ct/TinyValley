@@ -137,4 +137,19 @@ func _spawn_ambient() -> void:
 		var s: TVAmbientNPC = TVAmbientNPC.new()
 		s.setup("sable", zone_id, Vector2(170, 276))
 		track_entity(s)
+	var md_spots: Array[Vector2] = [
+		Vector2(124.0, 154.0),
+		Vector2(138.0, 152.0),
+		Vector2(148.0, 166.0),
+		Vector2(130.0, 168.0),
+	]
+	spawn_cat(
+		"meadow_tuxedo_cat",
+		Rect2(122.0, 146.0, 30.0, 26.0),
+		Vector2(138.0, 156.0),
+		Vector2(126.0, 148.0),
+		md_spots,
+		"res://assets/farm/cat_meadow.png",
+		24.0
+	)
 

@@ -10,7 +10,7 @@ var vr: Rect2 = Rect2()
 func steps() -> Array:
 	return [["t_data", 8000], ["t_boot", 10000], ["t_menu_layout", 8000], ["t_hud_layout", 10000],
 		["t_farming", 15000], ["t_panels_layout", 15000], ["t_economy", 10000], ["t_save", 10000],
-		["t_validator", 10000], ["t_story_foundation", 12000], ["t_early_slice", 20000], ["t_full_story_and_world", 25000], ["t_npcs", 45000], ["t_helpers", 25000], ["t_character_chat", 15000], ["t_porch_cat", 12000], ["t_portal", 12000], ["t_qa_regressions", 15000], ["t_qa_shops_and_story", 20000]]
+		["t_validator", 10000], ["t_story_foundation", 12000], ["t_early_slice", 20000], ["t_full_story_and_world", 25000], ["t_npcs", 45000], ["t_helpers", 25000], ["t_character_chat", 15000], ["t_porch_cat", 12000], ["t_portal", 12000], ["t_qa_regressions", 15000], ["t_qa_shops_and_story", 20000], ["t_qa_cats_and_bubbles", 18000]]
 
 
 func ok(cond: bool, what: String, detail: String = "") -> void:
@@ -1472,4 +1472,156 @@ func t_qa_shops_and_story() -> void:
 	ok(main.entities.get_node_or_null("PorchDecorLantern") != null and not StoryManager.is_flag_set("shards_all") and not StoryManager.is_flag_set("festival_done"),
 		"QA-05 Highgate porch lantern renders on porch and never triggers Wayfinder Lantern/shards")
 	main.goods_panel.close()
+	step_finished = true
+
+
+func t_qa_cats_and_bubbles() -> void:
+	# ---- QA-07: Complete 6-frame sprites for all 3 cats, non-walking while stationary, safe spots & no duplicates ----
+	for sheet_name in ["cat_porch.png", "cat_square.png", "cat_meadow.png"]:
+		var img: Image = TVArt.tex("res://assets/farm/" + sheet_name).get_image()
+		ok(img != null and img.get_width() == 144 and img.get_height() == 24,
+			"QA-07 %s is complete 144x24 (6x 24x24 frames) sheet" % sheet_name)
+		var all_whole: bool = true
+		for fi in 6:
+			var opaque_px: int = 0
+			var min_y: int = 24
+			var max_y: int = -1
+			for yy in 24:
+				for xx in 24:
+					if img.get_pixel(fi * 24 + xx, yy).a > 0.5:
+						opaque_px += 1
+						min_y = mini(min_y, yy)
+						max_y = maxi(max_y, yy)
+			if opaque_px < 90 or (max_y - min_y) < 6:
+				all_whole = false
+		ok(all_whole, "QA-07 every idle/nap/walk frame in %s draws a complete cat pose" % sheet_name)
+
+	# Visit farm, village_a, and village_b and verify each has exactly 1 unique pettable cat with complete animation states
+	var cat_cases: Array = [
+		["farm", "gran_porch_cat", "cat_porch.png"],
+		["village_a", "square_calico_cat", "cat_square.png"],
+		["village_b", "meadow_tuxedo_cat", "cat_meadow.png"],
+	]
+	WorldState.weather = "sunny"
+	TimeManager.running = true
+	for cc in cat_cases:
+		var z: String = str(cc[0])
+		var expected_id: String = str(cc[1])
+		var expected_sheet: String = str(cc[2])
+		main._travel_to(z)
+		await wait(2)
+		var found: Array = []
+		for node in get_tree().get_nodes_in_group("porch_cats"):
+			if is_instance_valid(node) and not node.is_queued_for_deletion():
+				found.append(node)
+		ok(found.size() == 1, "QA-07 %s has exactly 1 active cat" % z, "count=%d" % found.size())
+		var cnode: TVPorchCat = found[0] as TVPorchCat
+		ok(cnode != null and cnode.id == expected_id and expected_sheet in cnode.sheet_path,
+			"QA-07 %s cat has expected ID %s and distinct coat %s" % [z, expected_id, expected_sheet])
+		ok(cnode.safe_rect.encloses(Rect2(cnode.position, Vector2.ONE)),
+			"QA-07 %s cat stays inside safe zone bounds" % z)
+		ok(cnode.sprite.animation != "walk",
+			"QA-07 %s cat never plays walk animation while napping/stationary" % z)
+		# Trigger wander movement and verify walk animation activates only while moving
+		cnode.state = "WANDER"
+		cnode._dest = cnode.wander_spots[0] if cnode.position.distance_to(cnode.wander_spots[0]) > 4.0 else cnode.wander_spots[1]
+		cnode._process(0.05)
+		ok(cnode.sprite.animation == "walk",
+			"QA-07 %s cat plays walk animation only while moving between safe spots" % z)
+		# Petting works via Interact and switches off walk to happy upright idle + heart reaction
+		main.player.teleport(cnode.position + Vector2(0, 8), z)
+		await wait(2)
+		var near_cat: Node2D = main._nearest_interactable()
+		ok(near_cat == cnode and str(near_cat.call("get_interact_label")) == "Pet",
+			"QA-07 approaching %s cat selects Pet" % expected_id)
+		InputRouter.press_interact()
+		await wait(1)
+		ok(cnode.state == "PETTED" and cnode.heart_fx.visible and cnode.sprite.animation == "idle",
+			"QA-07 petting %s stops walking, holds idle pose, and shows heart" % expected_id)
+		# Revisit zone + save/reload never duplicates
+		SaveManager.save_game()
+		main._travel_to("woods")
+		await wait(1)
+		SaveManager.load_game()
+		main._travel_to(z)
+		await wait(2)
+		var after_count: int = 0
+		for node in get_tree().get_nodes_in_group("porch_cats"):
+			if is_instance_valid(node) and not node.is_queued_for_deletion():
+				after_count += 1
+		ok(after_count == 1, "QA-07 %s has no duplicate cats after zone revisit and save reload" % z)
+
+	# Verify meadow cat stays clear of stream water (x=240..288) and Meadow Bench postcard spot (180, 146)
+	var meadow_cat: TVPorchCat = get_tree().get_nodes_in_group("porch_cats")[0] as TVPorchCat
+	ok(not meadow_cat.safe_rect.intersects(Rect2(240, 0, 48, 352)) and meadow_cat.position.distance_to(Vector2(180, 146)) > 30.0,
+		"QA-07 Meadow cat stays out of stream water and Meadow Bench interaction")
+
+	# ---- QA-08: Floating NPC speech bubbles stay compact, never stretch tall from stale state ----
+	main._travel_to("farm", "player_start")
+	await wait(2)
+	var bl: TVBubbleLayer = main.bubbles
+	var mira_npc: TVNPC = main.npcs["mira"]
+	var tobi_npc: TVNPC = main.npcs["tobi"]
+	mira_npc.zone = "farm"
+	mira_npc.visible = true
+	mira_npc.sleeping = false
+	mira_npc.global_position = Vector2(180, 170)
+	tobi_npc.zone = "farm"
+	tobi_npc.visible = true
+	tobi_npc.sleeping = false
+	tobi_npc.global_position = Vector2(280, 170)
+	main.camera.global_position = Vector2(230, 170)
+	await wait(2)
+
+	var orig_large: Variant = Settings.data.get("text_large", false)
+	for lg in [false, true]:
+		Settings.data["text_large"] = lg
+		for sz in [Vector2(1280, 720), Vector2(1024, 768), Vector2(1560, 720)]:
+			bl.size = sz
+			# 1. Very long message -> <= 3 lines with ellipsis
+			var long_msg: String = "This is a much longer village update covering morning wheat sprouts, rainwater in the bucket, and stories from the Square that spans well beyond three lines when wrapped."
+			EventBus.npc_said.emit("mira", long_msg, "")
+			await wait(1)
+			var mp: PanelContainer = bl._bubbles["mira"]["panel"]
+			var ml: Label = bl._bubbles["mira"]["label"]
+			ok(mp.visible and mp.size.y <= 140.0 and ml.text.ends_with("..."),
+				"QA-08 long reply caps at <= 3 lines with ellipsis (%dx%d%s)" % [int(sz.x), int(sz.y), " large" if lg else ""],
+				"vis=%s size=%s txt=%s" % [mp.visible, mp.size, ml.text])
+
+			# 2. Switch long -> short "On it! Heading to the crops now."
+			EventBus.npc_said.emit("mira", "On it! Heading to the crops now.", "")
+			await wait(1)
+			var font_m: Font = ml.get_theme_font("font")
+			if font_m == null:
+				font_m = ThemeDB.fallback_font
+			var line_h: float = ceilf(font_m.get_height(int(round(18.0 * Settings.text_scale()))))
+			ok(mp.visible and mp.size.y <= line_h + 24.0 and mp.size.x <= 390.0 and mp.mouse_filter == Control.MOUSE_FILTER_IGNORE,
+				"QA-08 long -> short exact phrase gets compact one-line bubble (%dx%d%s)" % [int(sz.x), int(sz.y), " large" if lg else ""],
+				"size=%s line_h=%f" % [mp.size, line_h])
+
+			# 3. Thinking dots "..." -> short reply must not inherit narrow width / tall wrapped height
+			EventBus.npc_thinking.emit("mira", true)
+			await wait(2)
+			EventBus.npc_said.emit("mira", "On it! Heading to the crops now.", "")
+			await wait(1)
+			ok(mp.visible and mp.size.y <= line_h + 24.0 and mp.size.x > 120.0,
+				"QA-08 thinking -> short resets dimensions to compact one-line box (%dx%d%s)" % [int(sz.x), int(sz.y), " large" if lg else ""],
+				"size=%s" % [mp.size])
+
+	Settings.data["text_large"] = orig_large
+	bl.size = vr.size
+	# Simultaneous speakers & edge clamping
+	EventBus.npc_said.emit("mira", "On it! Heading to the crops now.", "happy")
+	EventBus.npc_said.emit("tobi", "Fresh seeds in stock today.", "")
+	mira_npc.global_position = main.camera.global_position - Vector2(150, 0) # near left edge
+	await wait(2)
+	var tp: PanelContainer = bl._bubbles["tobi"]["panel"]
+	var mp2: PanelContainer = bl._bubbles["mira"]["panel"]
+	ok(mp2.visible and tp.visible and Rect2(Vector2.ZERO, bl.size).encloses(Rect2(mp2.position, mp2.size)),
+		"QA-08 two simultaneous speakers & screen-edge NPC bubble stay clamped inside viewport")
+	# Travelling to another zone clears floating bubbles
+	main._travel_to("village_a")
+	await wait(1)
+	ok(not mp2.visible and not tp.visible, "QA-08 changing zones clears active floating bubbles cleanly")
+	bl.clear_all()
 	step_finished = true

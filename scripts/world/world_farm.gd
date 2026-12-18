@@ -178,13 +178,15 @@ func _place_props() -> void:
 
 
 func _spawn_porch_cat() -> void:
-	var tree: SceneTree = get_tree()
-	if tree != null:
-		for existing in tree.get_nodes_in_group("porch_cats"):
-			if is_instance_valid(existing) and not existing.is_queued_for_deletion() and str(existing.get("id")) == TVPorchCat.STABLE_ID:
-				return
-	var cat: TVPorchCat = TVPorchCat.new()
-	track_entity(cat)
+	spawn_cat(
+		TVPorchCat.STABLE_ID,
+		TVPorchCat.SAFE_RECT,
+		TVPorchCat.NAP_POS,
+		TVPorchCat.SHELTER_POS,
+		TVPorchCat.WANDER_SPOTS,
+		"res://assets/farm/cat_porch.png",
+		22.0
+	)
 
 
 func refresh_all() -> void:

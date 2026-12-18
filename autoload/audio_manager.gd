@@ -22,6 +22,7 @@ func _ready() -> void:
 	_sfx["pop"] = _tone(700.0, 900.0, 0.06, 0.0, 0.3)
 	_sfx["door"] = _tone(220.0, 160.0, 0.2, 0.3, 0.35)
 	_sfx["bad"] = _tone(220.0, 180.0, 0.12, 0.0, 0.3)
+	_sfx["purr"] = _purr_tone()
 	_music = AudioStreamPlayer.new()
 	add_child(_music)
 	_music.stream = _music_loop()
@@ -71,6 +72,27 @@ func _tone(f0: float, f1: float, dur: float, noise: float, vol: float) -> AudioS
 		var s: float = sin(phase) * (1.0 - noise) + randf_range(-1.0, 1.0) * noise
 		var env: float = minf(1.0, t * 25.0) * (1.0 - t)
 		data.encode_s16(i * 2, int(clampf(s * env * vol, -1.0, 1.0) * 32767.0))
+	var w: AudioStreamWAV = AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = rate
+	w.stereo = false
+	w.data = data
+	return w
+
+
+func _purr_tone() -> AudioStreamWAV:
+	var rate: int = 22050
+	var dur: float = 0.36
+	var n: int = int(rate * dur)
+	var data: PackedByteArray = PackedByteArray()
+	data.resize(n * 2)
+	for i in n:
+		var t: float = float(i) / float(n)
+		var sec: float = float(i) / float(rate)
+		var mod: float = 0.5 + 0.5 * sin(TAU * 24.0 * sec)
+		var s: float = sin(TAU * 105.0 * sec) * mod * 0.22
+		var env: float = minf(1.0, t * 8.0) * (1.0 - t)
+		data.encode_s16(i * 2, int(clampf(s * env, -1.0, 1.0) * 32767.0))
 	var w: AudioStreamWAV = AudioStreamWAV.new()
 	w.format = AudioStreamWAV.FORMAT_16_BITS
 	w.mix_rate = rate

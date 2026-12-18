@@ -19,7 +19,7 @@ func _build() -> void:
 		"Art (baseline non-commercial/unverified packs, see LICENSES.md):",
 		"  - Cozy Town Free by Spaceyyy (non-commercial; player/Mira/Tobi & village baseline).",
 		"  - Sprout Lands Basic by Cup Nooble (non-commercial; crops/chest baseline).",
-		"  - Cozy Valley Basic 1.0 (crops) & Main Characters Home by CraftPix (farmhouse).",
+		"  - Cozy Valley Basic 1.0 (crops) & Main Characters Home by CraftPix (farmhouse, porch cat).",
 		"Sound and music: synthesized in code at runtime.",
 		"Optional AI brain: Qwen3-0.6B (Qwen team, Apache-2.0) via llama.cpp (MIT) / godot_llama.",
 		"",

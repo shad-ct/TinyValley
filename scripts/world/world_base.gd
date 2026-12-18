@@ -23,6 +23,8 @@ func setup(p_entities: Node2D) -> void:
 func cleanup_entities() -> void:
 	for n in _created_entities:
 		if is_instance_valid(n):
+			if n.get_parent() != null:
+				n.get_parent().remove_child(n)
 			n.queue_free()
 	_created_entities.clear()
 

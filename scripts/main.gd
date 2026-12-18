@@ -611,18 +611,28 @@ func _use_tool(silent: bool) -> void:
 func _nearest_interactable() -> Node2D:
 	var best: Node2D = null
 	var best_d: float = INF
+	var best_cat: Node2D = null
+	var best_cat_d: float = INF
 	var cands: Array = get_tree().get_nodes_in_group("interactable")
 	for id in npcs.keys():
 		cands.append(npcs[id])
 	for n in cands:
 		var node: Node2D = n as Node2D
-		if node == null or str(node.get("zone")) != player.zone or not bool(node.call("can_interact")):
+		if node == null or not is_instance_valid(node) or node.is_queued_for_deletion():
+			continue
+		if str(node.get("zone")) != player.zone or not bool(node.call("can_interact")):
 			continue
 		var d: float = node.global_position.distance_to(player.global_position)
-		if d <= float(node.get("radius")) and d < best_d:
+		if d > float(node.get("radius")):
+			continue
+		if node is TVPorchCat:
+			if d < best_cat_d:
+				best_cat_d = d
+				best_cat = node
+		elif d < best_d:
 			best_d = d
 			best = node
-	return best
+	return best if best != null else best_cat
 
 
 func _interact() -> void:
@@ -644,6 +654,10 @@ func _interact() -> void:
 		player.face_towards(ha.global_position)
 		ha.face_player(player.global_position)
 		_on_chat_helper_requested(ha.id)
+		return
+	if n is TVPorchCat:
+		player.face_towards(n.global_position)
+		(n as TVPorchCat).pet()
 		return
 	var it: TVInteractable = n as TVInteractable
 	match it.kind:

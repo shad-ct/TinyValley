@@ -96,6 +96,8 @@ func _place_props() -> void:
 	interactable("mailbox", "Mailbox", Vector2(182, 168), 24)
 	marker("mailbox", Vector2(182, 168))
 
+	_spawn_porch_cat()
+
 	prop(TVArt.tex("res://assets/original/old_pump.png"), Vector2(80, 112), Vector2(12, 8))
 	interactable("prop", "Old Pump", Vector2(80, 118), 24, "", "", "old_pump", 12)
 	marker("old_pump", Vector2(80, 118))
@@ -168,6 +170,16 @@ func _place_props() -> void:
 	marker("arrive_farm", Vector2(604, 280))
 	marker("player_start", Vector2(124, 178))
 	interactable("portal", "To Pebblebrook", Vector2(628, 280), 30, "village_a", "arrive_village_a")
+
+
+func _spawn_porch_cat() -> void:
+	var tree: SceneTree = get_tree()
+	if tree != null:
+		for existing in tree.get_nodes_in_group("porch_cats"):
+			if is_instance_valid(existing) and not existing.is_queued_for_deletion() and str(existing.get("id")) == TVPorchCat.STABLE_ID:
+				return
+	var cat: TVPorchCat = TVPorchCat.new()
+	track_entity(cat)
 
 
 func refresh_all() -> void:

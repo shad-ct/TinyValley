@@ -13,6 +13,7 @@
 | `assets/farm/sl_plants.png`, `assets/farm/chest.png` | Sprout Lands Basic (`Basic Plants.png`, `Chest.png`) | Sprout Lands Basic License (Cup Nooble) | **NO (non-commercial only)** | Credit required (`Cup Nooble`); commercial release requires commercial license or replacement. |
 | `assets/farm/cv_crops.png` | Cozy Valley Basic 1.0 (`BASIC_crops.png`) | Unverified (`README.txt` only, no commercial grant in archive) | **UNVERIFIED** | Verify creator itch.io terms or replace before commercial release. |
 | `assets/farm/house.png`, `assets/farm/soil_watered.png`, `assets/fx/rain.png` | Unmatched hash in raw ZIPs (`soil_watered.png` appears tinted from Honeyfield `fill_dirt.png`; `house.png` likely edited/cropped) | Unverified | **UNVERIFIED** | Provenance not confirmed against raw archive hashes. |
+| `assets/farm/cat_porch.png` | CraftPix `main-characters-home-free-top-down-pixel-art-asset.zip` (`PNG/cat_animation.png`, 4 frames extracted) | No license file in archive | **UNVERIFIED** | Verify CraftPix free license or replace before commercial release. |
 | `assets/farm/*` (22 files), `assets/fx/butterfly_strip.png`, `assets/fx/duck_right_strip.png`, `assets/fx/water_shimmer_strip.png`, `assets/icons/*` (10 files), `assets/village/stall.png` | Honeyfield Free Cozy Farm Starter (Lowbit Lab) | **CC0 1.0 Universal** | **YES** | Verified commercial-OK public domain. |
 
 ---

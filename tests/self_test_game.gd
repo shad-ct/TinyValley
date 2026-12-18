@@ -10,7 +10,7 @@ var vr: Rect2 = Rect2()
 func steps() -> Array:
 	return [["t_data", 8000], ["t_boot", 10000], ["t_menu_layout", 8000], ["t_hud_layout", 10000],
 		["t_farming", 15000], ["t_panels_layout", 15000], ["t_economy", 10000], ["t_save", 10000],
-		["t_validator", 10000], ["t_story_foundation", 12000], ["t_early_slice", 20000], ["t_full_story_and_world", 25000], ["t_npcs", 45000], ["t_helpers", 25000], ["t_character_chat", 15000], ["t_portal", 12000]]
+		["t_validator", 10000], ["t_story_foundation", 12000], ["t_early_slice", 20000], ["t_full_story_and_world", 25000], ["t_npcs", 45000], ["t_helpers", 25000], ["t_character_chat", 15000], ["t_porch_cat", 12000], ["t_portal", 12000]]
 
 
 func ok(cond: bool, what: String, detail: String = "") -> void:
@@ -925,6 +925,63 @@ func t_character_chat() -> void:
 	step_finished = true
 
 
+func t_porch_cat() -> void:
+	main._travel_to("farm", "player_start")
+	await wait(2)
+	var cats: Array = get_tree().get_nodes_in_group("porch_cats")
+	ok(cats.size() == 1, "one porch cat spawns on Marigold Acre", "count=%d" % cats.size())
+	var cat: TVPorchCat = cats[0] as TVPorchCat
+	ok(cat.id == TVPorchCat.STABLE_ID and TVPorchCat.SAFE_RECT.encloses(Rect2(cat.position, Vector2.ONE)), "cat has stable ID and stays inside safe porch bounds")
+	var crop_rect: Rect2 = Rect2(Vector2(WorldState.PLOT_ORIGIN * 16), Vector2(WorldState.PLOT_SIZE * 16))
+	ok(not crop_rect.intersects(TVPorchCat.SAFE_RECT) and cat.position.distance_to(Vector2(124, 160)) > 35.0, "cat safe area stays clear of crops and house door")
+
+	# Touch/keyboard interact shows Pet and triggers heart reaction without mutating quests/flags/gold
+	var gold0: int = WorldState.gold
+	var flags0: Dictionary = StoryManager.flags.duplicate(true)
+	main.player.teleport(cat.position + Vector2(0, 10), "farm")
+	await wait(3)
+	var nearest: Node2D = main._nearest_interactable()
+	ok(nearest == cat and str(nearest.call("get_interact_label")) == "Pet", "approaching porch cat shows 'Pet' interact prompt")
+	InputRouter.press_interact()
+	await wait(1)
+	ok(cat.state == "PETTED" and cat.heart_fx.visible, "Pet stops cat briefly and displays heart reaction")
+	ok(not cat.pet(), "repeat petting respects short cooldown without getting stuck")
+	ok(WorldState.gold == gold0 and StoryManager.flags == flags0 and InputRouter.enabled, "petting never alters gold/flags or blocks player movement")
+
+	# Door and NPC priority: standing near house door or Mira must not be stolen by cat
+	main.player.teleport(Vector2(124, 162), "farm")
+	await wait(2)
+	var door_near: Node2D = main._nearest_interactable()
+	ok(door_near != cat and str(door_near.call("get_interact_label")) == "Enter House", "porch cat never steals nearby house door interaction")
+	var mira: TVNPC = main.npcs["mira"]
+	mira.zone = "farm"
+	mira.visible = true
+	mira.sleeping = false
+	mira.global_position = cat.position + Vector2(8, 0)
+	main.player.teleport(mira.global_position + Vector2(0, 4), "farm")
+	await wait(2)
+	ok(main._nearest_interactable() == mira, "porch cat never steals nearby NPC Talk interaction")
+
+	# Rain shelter behavior
+	WorldState.weather = "rainy"
+	cat.state = "NAP"
+	cat._process(0.1)
+	ok(cat.state == "SHELTER", "rainy weather switches porch cat to SHELTER under house eaves")
+	WorldState.weather = "sunny"
+
+	# Revisiting farm never duplicates the cat
+	main._travel_to("village_a", "arrive_village_a")
+	await wait(2)
+	main._travel_to("farm", "arrive_farm")
+	await wait(2)
+	var cats_after: Array = []
+	for c in get_tree().get_nodes_in_group("porch_cats"):
+		if is_instance_valid(c) and not c.is_queued_for_deletion():
+			cats_after.append(c)
+	ok(cats_after.size() == 1, "revisiting Marigold Acre never duplicates the porch cat", "count=%d" % cats_after.size())
+	step_finished = true
+
+
 func t_portal() -> void:
 	main._travel_to("village_a")
 	await wait(2)
@@ -943,5 +1000,10 @@ func t_portal() -> void:
 	ok(main.player.zone == "village_a", "50 zone round trips succeed cleanly")
 	main._travel_to("farm")
 	await wait(2)
+	var final_cats: Array = []
+	for c in get_tree().get_nodes_in_group("porch_cats"):
+		if is_instance_valid(c) and not c.is_queued_for_deletion():
+			final_cats.append(c)
+	ok(final_cats.size() == 1, "50 zone round trips leave exactly 1 porch cat")
 	ok(main.player.zone == "farm" and main.camera.limit_left == 0, "portal back to Marigold Acre")
 	step_finished = true

@@ -3,6 +3,7 @@ extends Control
 ## Talk to a villager (03 section 4): chips act instantly, free text goes through validator -> (optional) LLM.
 
 signal closed_chat
+signal trigger_scene(scene_id: String)
 
 const CHIPS: Array = [["Water crops", "WATER_CROPS"], ["Harvest", "HARVEST_CROPS"], ["Plant seeds", "PLANT_SEEDS"],
 	["Follow me", "FOLLOW_PLAYER"], ["Rest", "SLEEP"], ["Stop", "CANCEL"]]
@@ -17,6 +18,8 @@ var status_label: Label
 var report_btn: Button
 var line: LineEdit
 var chips_box: HFlowContainer
+var story_chips_box: HFlowContainer
+var gift_box: HFlowContainer
 var chat_scroll: ScrollContainer
 var _last_reply: String = ""
 var _close_timer: float = -1.0
@@ -89,6 +92,15 @@ func _ready() -> void:
 		var b: Button = TVUITheme.button(str(c[0]), Vector2(0, 56))
 		b.pressed.connect(_on_chip.bind(str(c[1])))
 		chips_box.add_child(b)
+	story_chips_box = HFlowContainer.new()
+	story_chips_box.add_theme_constant_override("h_separation", 8)
+	story_chips_box.add_theme_constant_override("v_separation", 6)
+	conversation.add_child(story_chips_box)
+	gift_box = HFlowContainer.new()
+	gift_box.add_theme_constant_override("h_separation", 8)
+	gift_box.add_theme_constant_override("v_separation", 6)
+	gift_box.visible = false
+	conversation.add_child(gift_box)
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	vb.add_child(row)
@@ -139,7 +151,10 @@ func open(p_npc: TVNPC) -> void:
 	_thinking = false
 	WorldState.daily_chat(npc.id)
 	_refresh_stats()
-	_show_reply(npc.brain.greeting())
+	_refresh_story_chips()
+	gift_box.visible = false
+	var nudge: String = QuestManager.nudge_for_npc(npc.id)
+	_show_reply(nudge if nudge != "" else npc.brain.greeting())
 	_refresh_status()
 	visible = true
 	_kb_last = 0.0
@@ -235,6 +250,152 @@ func _report() -> void:
 	EventBus.reply_reported.emit(npc.id, _last_reply)
 	EventBus.toast.emit(GameData.line("common", "report_thanks"))
 	report_btn.disabled = true
+
+
+func _refresh_story_chips() -> void:
+	TVModalPanel.clear_box(story_chips_box)
+	if npc == null:
+		return
+	var gift_btn: Button = TVUITheme.button("Give gift", Vector2(0, 46))
+	gift_btn.pressed.connect(_toggle_gift_picker)
+	story_chips_box.add_child(gift_btn)
+	var news_btn: Button = TVUITheme.button("Any news?", Vector2(0, 46))
+	news_btn.pressed.connect(_on_news_chip)
+	story_chips_box.add_child(news_btn)
+	if npc.id == "wren" and StoryManager.has_perk("plain_chip_wren"):
+		var plain_btn: Button = TVUITheme.button("Say it plainly", Vector2(0, 46))
+		plain_btn.pressed.connect(_on_plain_chip)
+		story_chips_box.add_child(plain_btn)
+	if npc.id == "tobi" and StoryManager.is_flag_set("tobi_h6_coda_pending") and StoryManager.is_flag_set("letter_5"):
+		var coda_btn: Button = TVUITheme.button("Show Gran's Letter 5", Vector2(0, 46))
+		coda_btn.pressed.connect(func() -> void:
+			close()
+			trigger_scene.emit("t_h6_coda"))
+		story_chips_box.add_child(coda_btn)
+	for qid in QuestManager.available_for_npc(npc.id):
+		var qd: Dictionary = _quest_def(qid)
+		var qb: Button = TVUITheme.button("Quest: " + str(qd.get("title", qid)), Vector2(0, 46))
+		qb.pressed.connect(_on_offer_quest.bind(qid))
+		story_chips_box.add_child(qb)
+	var del: Dictionary = QuestManager.active_deliver_info(npc.id)
+	if not del.is_empty():
+		var item_nm: String = GameData.item_name(str(del["item"]))
+		var db: Button = TVUITheme.button("Deliver %s (%d/%d)" % [item_nm, int(del["have"]), int(del["need"])], Vector2(0, 46))
+		db.pressed.connect(_on_deliver_chip)
+		story_chips_box.add_child(db)
+	var tn: Dictionary = QuestManager.active_talk_node_for(npc.id)
+	if not tn.is_empty():
+		var label_t: String = "Tell me something true" if str(tn["node"]).begins_with("sq13_") else "Talk about quest"
+		var tb: Button = TVUITheme.button(label_t, Vector2(0, 46))
+		tb.pressed.connect(_on_talk_node_chip.bind(str(tn["node"])))
+		story_chips_box.add_child(tb)
+
+
+func _quest_def(qid: String) -> Dictionary:
+	for q in GameData.quests:
+		if str((q as Dictionary).get("id", "")) == qid:
+			return q
+	return {}
+
+
+func _toggle_gift_picker() -> void:
+	gift_box.visible = not gift_box.visible
+	if not gift_box.visible:
+		return
+	TVModalPanel.clear_box(gift_box)
+	var any: bool = false
+	var keys: Array = WorldState.inventory.keys()
+	keys.sort()
+	for k in keys:
+		var item: String = str(k)
+		if item.begins_with("seed_") or item.begins_with("shard_") or item == "lost_letter_mari":
+			continue
+		any = true
+		var b: Button = TVUITheme.button("%s (%d)" % [GameData.item_name(item), WorldState.count(item)], Vector2(0, 44))
+		b.pressed.connect(_on_give_gift.bind(item))
+		gift_box.add_child(b)
+	if not any:
+		gift_box.add_child(TVUITheme.label("Nothing giftable in backpack.", 17, TVUITheme.BROWN_SOFT))
+
+
+func _on_give_gift(item_id: String) -> void:
+	if npc == null:
+		return
+	gift_box.visible = false
+	var res: Dictionary = WorldState.give_gift(npc.id, item_id)
+	if not bool(res.get("ok", false)):
+		var msg: String = "Already gave %s a gift today." % npc.display_name() if str(res.get("reason", "")) == "already_today" else "Three gifts is enough for one day."
+		_show_reply(msg)
+		return
+	_show_reply(str(res["reply"]))
+	_refresh_stats()
+	EventBus.npc_emote.emit(npc.id, str(res.get("emote", "happy")))
+
+
+func _on_news_chip() -> void:
+	if npc == null:
+		return
+	for entry in GameData.hidden_places:
+		var d: Dictionary = entry
+		if str(d.get("rumor_source", "")) == npc.id:
+			var nid: int = int(d.get("id", 0))
+			if not StoryManager.has_nook(nid):
+				if not StoryManager.rumors.has(nid):
+					StoryManager.add_rumor(nid)
+					_show_reply(str(d.get("rumor_text", "")))
+				else:
+					_show_reply(str(d.get("rumor_repeat", d.get("rumor_text", ""))))
+				return
+	_show_reply(npc.brain.greeting())
+
+
+func _on_plain_chip() -> void:
+	if not StoryManager.is_flag_set("riddle_1_done"):
+		_show_reply("Walk to the bridge in Meadow Outskirts at dusk (17:00+).")
+	elif not StoryManager.is_flag_set("riddle_2_done"):
+		_show_reply("Visit the Three Stones in the Hushwood at dusk.")
+	elif not StoryManager.is_flag_set("well_found"):
+		_show_reply("Ask someone to follow you, then walk to the Lantern Well.")
+	else:
+		_show_reply("Light is company that stayed. Keep showing up for each other.")
+
+
+func _on_offer_quest(qid: String) -> void:
+	if qid == "MQ01":
+		close()
+		trigger_scene.emit("mq01_cart_start")
+		return
+	QuestManager.start_quest(qid)
+	_show_reply(str(_quest_def(qid).get("start_line", "Thank you!")))
+	_refresh_story_chips()
+
+
+func _on_deliver_chip() -> void:
+	if npc == null:
+		return
+	var res: Dictionary = QuestManager.try_deliver_to_npc(npc.id)
+	if res.is_empty():
+		return
+	if not bool(res.get("ok", false)):
+		_show_reply("Need %d more %s." % [int(res["need"]) - int(res["have"]), GameData.item_name(str(res["item"]))])
+		return
+	var sc: String = str(res.get("scene", ""))
+	if sc != "":
+		close()
+		trigger_scene.emit(sc)
+		return
+	var qd: Dictionary = _quest_def(str(res["quest"]))
+	_show_reply(str(qd.get("finish_line", "Thank you!")) if bool(res.get("done", false)) else "Thank you! One step closer.")
+	_refresh_stats()
+	_refresh_story_chips()
+
+
+func _on_talk_node_chip(node_id: String) -> void:
+	if npc == null:
+		return
+	var rep: String = QuestManager.run_talk_node(npc.id, node_id)
+	_show_reply(rep)
+	_refresh_story_chips()
 
 
 func _process(delta: float) -> void:

@@ -5,6 +5,8 @@ extends Control
 signal menu_pressed
 signal bag_pressed
 signal goals_pressed
+signal journal_pressed
+signal sit_toggled(active: bool)
 
 const TOOL_NAMES: Array = ["Hoe", "Water", "Seeds", "Pick"]
 
@@ -15,8 +17,11 @@ var hotbar: HBoxContainer
 var slots: Array[TVTouchButton] = []
 var day_label: Label
 var gold_label: Label
+var forecast_label: Label
 var toast_label: Label
 var top_bar: HBoxContainer
+var sit_btn: Button
+var sit_active: bool = false
 var selected_tool: int = 0
 var _toasts: Array[String] = []
 var _toast_time: float = 0.0
@@ -103,12 +108,25 @@ func _build_top_bar() -> void:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_bar.add_child(spacer)
-	var bag: Button = TVUITheme.button("Bag", Vector2(88, 56))
+	var bag: Button = TVUITheme.button("Bag", Vector2(80, 56))
 	bag.pressed.connect(func() -> void: bag_pressed.emit())
 	top_bar.add_child(bag)
-	var goals: Button = TVUITheme.button("Goals", Vector2(96, 56))
+	var journal: Button = TVUITheme.button("Journal", Vector2(104, 56))
+	journal.pressed.connect(func() -> void: journal_pressed.emit())
+	top_bar.add_child(journal)
+	var goals: Button = TVUITheme.button("Goals", Vector2(88, 56))
 	goals.pressed.connect(func() -> void: goals_pressed.emit())
 	top_bar.add_child(goals)
+	forecast_label = TVUITheme.label("", 16, TVUITheme.BROWN_SOFT)
+	forecast_label.visible = false
+	ib.add_child(forecast_label)
+	sit_btn = TVUITheme.button("Sit Still", Vector2(140, 52))
+	sit_btn.visible = false
+	sit_btn.pressed.connect(func() -> void:
+		sit_active = not sit_active
+		sit_btn.text = "Sitting..." if sit_active else "Sit Still"
+		sit_toggled.emit(sit_active))
+	add_child(sit_btn)
 
 
 func apply_layout() -> void:
@@ -138,6 +156,8 @@ func apply_layout() -> void:
 	var hb_w: float = 4.0 * 72.0 + 3.0 * 8.0
 	hotbar.position = Vector2((vs.x - hb_w) / 2.0, vs.y - mb - 72.0)
 	hotbar.size = Vector2(hb_w, 72)
+	if sit_btn != null:
+		sit_btn.position = Vector2((vs.x - sit_btn.size.x) / 2.0, hotbar.position.y - 62.0)
 	_layout_toast()
 
 
@@ -213,5 +233,9 @@ func _refresh_top() -> void:
 	if day_label == null:
 		return
 	var w: String = "Rain" if WorldState.weather == "rainy" else "Sunny"
-	day_label.text = "Day %d   %s   %s" % [WorldState.day, w, TimeManager.clock_string()]
+	day_label.text = "Day %d  %s  %s" % [WorldState.day, w, TimeManager.clock_string()]
 	gold_label.text = "%d g" % WorldState.gold
+	if forecast_label != null:
+		forecast_label.visible = StoryManager.has_perk("forecast")
+		if forecast_label.visible:
+			forecast_label.text = "Next: %s" % ("Likely rain" if StoryManager.tomorrow_weather == "rainy" else "Likely sun")

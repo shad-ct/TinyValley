@@ -1,21 +1,21 @@
 class_name TVMain
 extends Node2D
-## TinyValley root. Builds the world (two zones side by side), actors and UI, and routes player intent.
-## Upper layer: it calls down into autoloads and listens to EventBus; nothing below references it.
+## TinyValley root. Mounts one active zone at a time via ZoneManager, owns actors/UI, and routes story/gameplay.
 
-const VILLAGE_OFFSET: Vector2 = Vector2(2000, 0)
 const REPEAT_SEC: float = 0.28
 
 var world_root: Node2D
 var entities: Node2D
-var farm: TVWorldFarm
-var village: TVWorldVillage
-var zones: Dictionary = {}
+var current_world: TVWorldBase = null
+var farm: TVWorldFarm:
+	get:
+		return current_world as TVWorldFarm
 var player: TVPlayer
 var npcs: Dictionary = {}
 var camera: Camera2D
 var modulate_node: CanvasModulate
 var rain: CPUParticles2D
+var fog_rect: ColorRect
 var highlight: TargetHighlight
 
 var ui_root: Control
@@ -26,6 +26,9 @@ var tutorial: TVTutorial
 var shop: TVShopPanel
 var bag: TVBagPanel
 var goals_panel: TVGoalsPanel
+var journal: TVJournalPanel
+var cutscene: TVCutscenePanel
+var ambient_dialog: TVAmbientDialog
 var summary: TVSummaryPanel
 var settings_panel: TVSettingsPanel
 var credits: TVCreditsPanel
@@ -40,8 +43,13 @@ var _gossip_t: float = 3.0
 var _gossip_busy: bool = false
 var _gossip_cd: Dictionary = {}
 var _hint_t: float = 0.0
+var _story_t: float = 0.6
+var _visit_t: float = 0.4
 var _in_game: bool = false
 var _ai_prompt_pending: bool = false
+var _sit_active: bool = false
+var _bell_day: int = -1
+var _e06_parcel_held: bool = false
 
 
 class TargetHighlight extends Node2D:
@@ -90,19 +98,46 @@ func _build_world() -> void:
 	entities = Node2D.new()
 	entities.name = "Entities"
 	entities.y_sort_enabled = true
-	farm = TVWorldFarm.new()
-	farm.name = "WorldFarm"
-	world_root.add_child(farm)
-	village = TVWorldVillage.new()
-	village.name = "WorldVillage"
-	village.position = VILLAGE_OFFSET
-	world_root.add_child(village)
 	highlight = TargetHighlight.new()
 	world_root.add_child(highlight)
 	world_root.add_child(entities)
-	farm.setup(entities)
-	village.setup(entities)
-	zones = {"farm": farm, "village": village}
+	mount_zone("farm")
+
+
+func _make_zone(zone_id: String) -> TVWorldBase:
+	var zid: String = ZoneManager.normalize_zone(zone_id)
+	match zid:
+		"farm":
+			return TVWorldFarm.new()
+		"village_a":
+			return TVWorldVillageA.new()
+		"village_b":
+			return TVWorldVillageB.new()
+		"interior":
+			return TVWorldInterior.new()
+	return TVWorldFarm.new()
+
+
+func mount_zone(zone_id: String) -> void:
+	var zid: String = ZoneManager.normalize_zone(zone_id)
+	if current_world != null and current_world.zone_id == zid:
+		return
+	if current_world != null:
+		current_world.cleanup_entities()
+		world_root.remove_child(current_world)
+		current_world.queue_free()
+		current_world = null
+	var z: TVWorldBase = _make_zone(zid)
+	z.position = Vector2.ZERO
+	world_root.add_child(z)
+	world_root.move_child(z, 0)
+	z.setup(entities)
+	current_world = z
+	ZoneManager.mark_visited(zid)
+	if camera != null:
+		_apply_zone(zid)
+	for id in npcs.keys():
+		(npcs[id] as TVNPC).sync_from_world_state()
 
 
 func _build_actors() -> void:
@@ -110,7 +145,7 @@ func _build_actors() -> void:
 	player.name = "Player"
 	entities.add_child(player)
 	camera = Camera2D.new()
-	camera.zoom = Vector2(3, 3)
+	camera.zoom = ZoneManager.camera_zoom("farm")
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 8.0
 	camera.position = Vector2(0, -10)
@@ -148,6 +183,11 @@ func _build_ui() -> void:
 	ui_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui_root.theme = TVUITheme.build(Settings.text_scale())
 	layer.add_child(ui_root)
+	fog_rect = ColorRect.new()
+	fog_rect.color = Color(0.92, 0.94, 0.96, 0.0)
+	fog_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fog_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui_root.add_child(fog_rect)
 	bubbles = TVBubbleLayer.new()
 	ui_root.add_child(bubbles)
 	for id in npcs.keys():
@@ -158,12 +198,18 @@ func _build_ui() -> void:
 	ui_root.add_child(tutorial)
 	chat = TVChatOverlay.new()
 	ui_root.add_child(chat)
+	ambient_dialog = TVAmbientDialog.new()
+	ui_root.add_child(ambient_dialog)
 	shop = TVShopPanel.new()
 	ui_root.add_child(shop)
 	bag = TVBagPanel.new()
 	ui_root.add_child(bag)
 	goals_panel = TVGoalsPanel.new()
 	ui_root.add_child(goals_panel)
+	journal = TVJournalPanel.new()
+	ui_root.add_child(journal)
+	cutscene = TVCutscenePanel.new()
+	ui_root.add_child(cutscene)
 	summary = TVSummaryPanel.new()
 	ui_root.add_child(summary)
 	message = TVMessagePanel.new()
@@ -191,6 +237,8 @@ func _connect_signals() -> void:
 	hud.menu_pressed.connect(func() -> void: settings_panel.open())
 	hud.bag_pressed.connect(func() -> void: bag.open())
 	hud.goals_pressed.connect(func() -> void: goals_panel.open())
+	hud.journal_pressed.connect(func() -> void: journal.open())
+	hud.sit_toggled.connect(func(active: bool) -> void: _sit_active = active)
 	menu.continue_game.connect(_start_game.bind(true))
 	menu.new_game.connect(_start_game.bind(false))
 	menu.open_settings.connect(func() -> void: settings_panel.open())
@@ -202,11 +250,14 @@ func _connect_signals() -> void:
 	tutorial.hint_slot.connect(hud.pulse_slot)
 	tutorial.finished.connect(_on_tutorial_finished)
 	chat.closed_chat.connect(func() -> void: hud.visible = _in_game)
+	chat.trigger_scene.connect(_play_scene_safe)
+	cutscene.scene_done.connect(_on_scene_done)
 	EventBus.chat_opened.connect(func(_id: String) -> void: hud.visible = false)
 	EventBus.day_ended.connect(_on_day_ended)
 	EventBus.goal_completed.connect(_on_goal)
 	EventBus.all_goals_completed.connect(_on_all_goals)
 	EventBus.settings_changed.connect(_on_settings_changed)
+	summary.closed.connect(_on_summary_closed)
 	message.choice.connect(_on_message_choice)
 
 
@@ -224,6 +275,7 @@ func _show_menu() -> void:
 	menu.refresh()
 	menu.visible = true
 	InputRouter.block("menu")
+	mount_zone("farm")
 	var start: Dictionary = WorldState.markers.get("player_start", {})
 	if not start.is_empty():
 		player.teleport(start["pos"], "farm")
@@ -237,14 +289,16 @@ func _start_game(from_save: bool) -> void:
 	if not loaded:
 		WorldState.new_game()
 		TimeManager.time_minutes = TimeManager.DAY_START
-	farm.refresh_all()
-	var pz: String = str(WorldState.player.get("zone", "farm"))
+	var pz: String = ZoneManager.normalize_zone(str(WorldState.player.get("zone", "interior" if not loaded else "farm")))
 	var pp: Array = WorldState.player.get("pos", [])
-	var start: Dictionary = WorldState.markers.get("player_start", {"pos": Vector2(124, 178)})
-	if loaded and pp.size() >= 2 and zones.has(pz):
+	mount_zone(pz)
+	if farm != null:
+		farm.refresh_all()
+	var start: Dictionary = WorldState.markers.get("home_kitchen" if pz == "interior" else "player_start", {"pos": Vector2(124, 178)})
+	if loaded and pp.size() >= 2:
 		player.teleport(Vector2(float(pp[0]), float(pp[1])), pz)
 	else:
-		player.teleport(start["pos"], "farm")
+		player.teleport(start["pos"], pz)
 	_apply_zone(player.zone)
 	for id in npcs.keys():
 		var n: TVNPC = npcs[id]
@@ -252,6 +306,7 @@ func _start_game(from_save: bool) -> void:
 			n.restore(WorldState.npc(str(id)))
 		else:
 			n.reset_for_new_day()
+		n.sync_from_world_state()
 	tool_index = -1
 	_select_tool(int(WorldState.player.get("tool", 0)))
 	menu.visible = false
@@ -261,11 +316,25 @@ func _start_game(from_save: bool) -> void:
 	_in_game = true
 	SaveManager.game_active = true
 	TimeManager.start()
-	if not Settings.b("tutorial_done"):
-		tutorial.begin()
 	if not loaded:
-		EventBus.toast.emit("Welcome to TinyValley!")
+		EventBus.toast.emit("Welcome to Marigold Acre!")
 		SaveManager.save_game()
+		call_deferred("_check_story_triggers")
+	elif not StoryManager.active_scene.is_empty():
+		var act_id: String = str(StoryManager.active_scene.get("id", ""))
+		var act_idx: int = int(StoryManager.active_scene.get("index", 0))
+		if act_id != "" and not StoryManager.is_scene_seen(act_id):
+			_play_scene_safe(act_id, act_idx)
+
+
+func _on_scene_done(scene_id: String, _skipped: bool) -> void:
+	if scene_id == "s00_intro":
+		_play_scene_safe("s01_tin")
+		return
+	if scene_id == "s01_tin" and not Settings.b("tutorial_done"):
+		tutorial.begin()
+	if scene_id == "s16_lantern_night":
+		_travel_to("farm", "player_start")
 
 
 func _on_day_ended(day: int, s: Dictionary) -> void:
@@ -273,12 +342,17 @@ func _on_day_ended(day: int, s: Dictionary) -> void:
 		chat.close()
 	for id in npcs.keys():
 		(npcs[id] as TVNPC).reset_for_new_day()
+	mount_zone("farm")
 	var start: Dictionary = WorldState.markers.get("player_start", {})
 	if not start.is_empty():
 		player.teleport(start["pos"], "farm")
 	_apply_zone("farm")
 	_flash_fade()
 	summary.show_summary(day, s)
+
+
+func _on_summary_closed() -> void:
+	_story_t = 0.1
 
 
 func _on_goal(id: String) -> void:
@@ -336,26 +410,33 @@ func _on_settings_changed() -> void:
 
 # ---------------------------------------------------------------- zones
 func _apply_zone(zone_id: String) -> void:
-	var z: TVWorldBase = zones.get(zone_id, farm)
+	var zid: String = ZoneManager.normalize_zone(zone_id)
+	if current_world == null or current_world.zone_id != zid:
+		mount_zone(zid)
+	var z: TVWorldBase = current_world
 	var b: Rect2 = z.bounds()
+	camera.zoom = ZoneManager.camera_zoom(zid)
 	camera.limit_left = int(b.position.x)
 	camera.limit_top = int(b.position.y)
 	camera.limit_right = int(b.end.x)
 	camera.limit_bottom = int(b.end.y)
 	camera.reset_smoothing()
-	EventBus.zone_changed.emit(zone_id)
+	EventBus.zone_changed.emit(zid)
 
 
-func _travel_to(zone_id: String) -> void:
-	var m: Dictionary = WorldState.markers.get("arrive_" + zone_id, {})
+func _travel_to(zone_id: String, spawn_marker: String = "") -> void:
+	var zid: String = ZoneManager.normalize_zone(zone_id)
+	mount_zone(zid)
+	var m_key: String = spawn_marker if (spawn_marker != "" and WorldState.markers.has(spawn_marker)) else "arrive_" + zid
+	var m: Dictionary = WorldState.markers.get(m_key, WorldState.markers.get("spawn_default", {}))
 	if m.is_empty():
 		return
 	AudioManager.play_sfx("door")
 	_flash_fade()
-	player.teleport(m["pos"], zone_id)
-	_apply_zone(zone_id)
-	var z: TVWorldBase = zones[zone_id]
-	EventBus.toast.emit(z.display_name)
+	player.teleport(m["pos"], zid)
+	_apply_zone(zid)
+	EventBus.toast.emit(ZoneManager.display_name(zid))
+	_story_t = 0.25
 
 
 func _flash_fade() -> void:
@@ -475,7 +556,7 @@ func _nearest_interactable() -> Node2D:
 
 
 func _interact() -> void:
-	if not _in_game or chat.visible:
+	if not _in_game or chat.visible or cutscene.visible or ambient_dialog.visible:
 		return
 	var n: Node2D = _nearest_interactable()
 	if n == null:
@@ -483,6 +564,10 @@ func _interact() -> void:
 	if n is TVNPC:
 		player.face_towards(n.global_position)
 		chat.open(n as TVNPC)
+		return
+	if n is TVAmbientNPC:
+		player.face_towards(n.global_position)
+		ambient_dialog.open_npc(n as TVAmbientNPC)
 		return
 	var it: TVInteractable = n as TVInteractable
 	match it.kind:
@@ -499,16 +584,198 @@ func _interact() -> void:
 				EventBus.toast.emit("Nothing to ship. Harvest crops first.")
 		"shop":
 			shop.open()
-		"portal":
-			_travel_to(it.payload)
+		"portal", "door":
+			_handle_portal(it)
+		"bell":
+			_ring_bell()
+		"mailbox":
+			_check_mailbox()
+		"bookshelf":
+			if StoryManager.is_flag_set("first_rain_seen") and not StoryManager.is_flag_set("letter_2"):
+				StoryManager.grant_letter(2)
+			else:
+				EventBus.toast.emit("Gran's farming books and almanacs.")
+		"keepsakes":
+			journal._select_tab("cast")
+			journal.open()
+		"recipe_box":
+			if not QuestManager.is_active("SQ14") and not QuestManager.is_done("SQ14"):
+				QuestManager.start_quest("SQ14")
+			else:
+				EventBus.toast.emit("Recipe Box: %d/3 recipes gathered." % _recipe_count())
+		"remember_book":
+			if StoryManager.is_flag_set("wren_h6"):
+				EventBus.toast.emit("Mari, Mira, Tobi, %s — written neatly in ink." % StoryManager.player_name)
+			else:
+				EventBus.toast.emit("A large plain book on Wren's lectern.")
+		"sticky_note":
+			var opts: Array[String] = ["Got it"]
+			message.set_meta("kind", "note")
+			message.show_message("Gran's Sticky Note", it.payload, opts)
+		"nook":
+			_interact_nook(it)
+		"prop":
+			_interact_prop(it)
+		"forage":
+			WorldState.record_forage(it.payload, 1)
+			AudioManager.play_sfx("harvest")
+			EventBus.toast.emit("+1 " + GameData.item_name(it.payload))
+			it.enabled = false
+			it.visible = false
+			if it.has_meta("sprite"):
+				var sp: Node = it.get_meta("sprite")
+				if is_instance_valid(sp):
+					sp.queue_free()
+
+
+func _handle_portal(it: TVInteractable) -> void:
+	var dest: String = ZoneManager.normalize_zone(it.payload)
+	if not ZoneManager.is_zone_unlocked(dest):
+		if dest == "woods" and StoryManager.can_trigger_scene("s08_woods_open", player.zone):
+			_play_scene_safe("s08_woods_open")
+			return
+		if dest == "market" and StoryManager.can_trigger_scene("s11_clear_road", player.zone):
+			_play_scene_safe("s11_clear_road")
+			return
+		if dest == "woods":
+			EventBus.toast.emit("The Hushwood gate is shy. Meet Old Wren and return on Day 8+.")
+		else:
+			EventBus.toast.emit("Brambles block the Highgate road. Help Tobi repair his cart first.")
+		return
+	_travel_to(dest, it.spawn_marker)
+
+
+func _ring_bell() -> void:
+	if not StoryManager.has_perk("bell"):
+		EventBus.toast.emit("Gran's old tin bell hangs by the door.")
+		return
+	AudioManager.play_sfx("coin")
+	if _bell_day != WorldState.day:
+		_bell_day = WorldState.day
+		for id in GameData.villager_ids():
+			WorldState.change_mood(id, 1)
+		EventBus.toast.emit("Three clear notes! Everyone feels a little brighter.")
+	else:
+		EventBus.toast.emit("Three clear notes across Marigold Acre.")
+
+
+func _check_mailbox() -> void:
+	if StoryManager.is_flag_set("mailbox_has_cake"):
+		StoryManager.clear_flag("mailbox_has_cake")
+		WorldState.add_item("cake_slice", 1)
+		EventBus.toast.emit("Mira left a slice of Carrot Cake in the mailbox!")
+		return
+	if StoryManager.active_event == "E06" and not _e06_parcel_held:
+		_e06_parcel_held = true
+		WorldState.add_item("errand_parcel", 1)
+		EventBus.toast.emit("Found Dill's misdelivered parcel! Bring it inside Gran's House.")
+		return
+	EventBus.toast.emit("Mailbox: %s" % ("Daily deliveries active!" if StoryManager.has_perk("mailbox") else "No new parcels."))
+
+
+func _recipe_count() -> int:
+	var c: int = 0
+	for k in ["recipe_carrot_cake", "recipe_stew", "pie_token"]:
+		if StoryManager.has_keepsake(k):
+			c += 1
+	return c
+
+
+func _interact_nook(it: TVInteractable) -> void:
+	var nid: int = it.nook_id
+	var nd: Dictionary = StoryManager.get_nook_data(nid)
+	if nd.is_empty():
+		return
+	# Check Day / flag / window gates
+	if WorldState.day < int(nd.get("day_min", 1)):
+		EventBus.toast.emit("Too dusty to pull yet. Try again after Day %d." % int(nd["day_min"]))
+		return
+	for fl in nd.get("req_flags", []):
+		if not StoryManager.is_flag_set(str(fl)):
+			EventBus.toast.emit("Not quite ready yet.")
+			return
+	var win: String = str(nd.get("window", "any"))
+	if not QuestManager.window_matches(win):
+		var hint: String = "at dusk (17:00+)" if win == "dusk" else ("on a rainy day" if win == "rain" else "between 21:00 and midnight")
+		EventBus.toast.emit("Nothing stirs right now. Try " + hint + ".")
+		return
+	if StoryManager.discover_nook(nid):
+		var opts: Array[String] = ["Lovely"]
+		message.set_meta("kind", "nook")
+		message.show_message(str(nd.get("name", "Hidden Place")), str(nd.get("beat", "")), opts)
+	else:
+		EventBus.toast.emit(str(nd.get("caption", "")))
+	if it.prop_id != "":
+		EventBus.prop_interacted.emit(it.prop_id)
+		EventBus.visited_marker.emit(it.prop_id)
+
+
+func _interact_prop(it: TVInteractable) -> void:
+	if it.prop_id == "postcard_farm_bench" and StoryManager.is_flag_set("lantern_lit") and not StoryManager.is_flag_set("letter_8"):
+		StoryManager.grant_letter(8)
+	if it.prop_id == "smoky_pie":
+		WorldState.add_item("smoky_pie", 1)
+		EventBus.toast.emit("Hobb shared a slice of Smoky Pie!")
+		it.enabled = false
+		return
+	if it.prop_id == "lucky_kettle":
+		if _e06_parcel_held and WorldState.remove_item("errand_parcel", 1):
+			_e06_parcel_held = false
+			WorldState.add_gold(30)
+			EventBus.toast.emit("Returned the parcel! +30g")
+		else:
+			EventBus.toast.emit("Gran's lucky kettle hums softly.")
+		return
+	EventBus.prop_interacted.emit(it.prop_id)
+	if it.prop_id.begins_with("postcard_"):
+		EventBus.toast.emit("Captured postcard view: " + it.prop_id.replace("postcard_", "").replace("_", " ").capitalize())
+
+
+# ---------------------------------------------------------------- story & companion helpers
+func _current_companion_id() -> String:
+	for id in npcs.keys():
+		var n: TVNPC = npcs[id]
+		if n.has_task and n.state == "FOLLOW_PLAYER":
+			return str(id)
+	return ""
+
+
+func _play_scene_safe(scene_id: String, resume_idx: int = 0) -> void:
+	if not _in_game or cutscene.visible or chat.visible or summary.visible or ambient_dialog.visible:
+		StoryManager.queue_scene(scene_id)
+		return
+	cutscene.play(scene_id, _current_companion_id(), resume_idx)
+
+
+func _check_story_triggers() -> void:
+	if not _in_game or cutscene.visible or chat.visible or summary.visible or message.visible or ambient_dialog.visible or settings_panel.visible:
+		return
+	if TimeManager.is_paused():
+		return
+	# Check any queued scenes first if their zone matches or if zone is "any"
+	for qsid in StoryManager.pending_scenes.duplicate():
+		if StoryManager.can_trigger_scene(qsid, player.zone, _current_companion_id()):
+			cutscene.play(qsid, _current_companion_id())
+			return
+	var next_id: String = StoryManager.next_auto_scene(player.zone, _current_companion_id())
+	if next_id != "":
+		cutscene.play(next_id, _current_companion_id())
 
 
 # ---------------------------------------------------------------- frame
 func _process(delta: float) -> void:
-	modulate_node.color = TimeManager.tint()
-	farm.update_time()
-	village.update_time()
-	rain.emitting = WorldState.weather == "rainy" and _in_game
+	var tint_col: Color = TimeManager.tint()
+	if player.zone == "woods":
+		tint_col = tint_col * Color(0.84, 0.90, 0.95)
+	elif player.zone == "interior":
+		tint_col = Color(0.95, 0.91, 0.86)
+	modulate_node.color = tint_col
+	if current_world != null:
+		current_world.update_time()
+	rain.emitting = WorldState.weather == "rainy" and _in_game and player.zone != "interior"
+	if fog_rect != null:
+		var fog_on: bool = _in_game and StoryManager.active_event == "E01" and TimeManager.time_minutes < 540.0 and player.zone != "interior"
+		fog_rect.color.a = 0.16 if fog_on else 0.0
 	if not _in_game:
 		highlight.visible = false
 		return
@@ -526,7 +793,41 @@ func _process(delta: float) -> void:
 		if _repeat_t <= 0.0:
 			_repeat_t = REPEAT_SEC
 			_use_tool(true)
+	_visit_t -= delta
+	if _visit_t <= 0.0:
+		_visit_t = 0.4
+		_check_markers_proximity()
+	_story_t -= delta
+	if _story_t <= 0.0:
+		_story_t = 1.2
+		_check_story_triggers()
 	_gossip_tick(delta)
+
+
+func _check_markers_proximity() -> void:
+	if player.zone == "woods" and WorldState.markers.has("moss_shrine"):
+		var ms: Dictionary = WorldState.markers["moss_shrine"]
+		var near_shrine: bool = player.global_position.distance_to(ms["pos"]) <= 42.0
+		if hud.sit_btn != null:
+			hud.sit_btn.visible = near_shrine and QuestManager.is_active("SQ09") and QuestManager.window_matches("dusk")
+			if not near_shrine or player.velocity.length() > 1.0:
+				_sit_active = false
+				hud.sit_active = false
+				hud.sit_btn.text = "Sit Still"
+			elif _sit_active:
+				var res: Dictionary = QuestManager.add_sit_progress(0.4)
+				if bool(res.get("done", false)):
+					_sit_active = false
+					hud.sit_active = false
+					hud.sit_btn.visible = false
+					EventBus.toast.emit("Three hush-sprites drift softly above the moss!")
+	elif hud.sit_btn != null:
+		hud.sit_btn.visible = false
+	for mname in ["lost_letter_spot", "whistling_bridge", "home_kitchen"]:
+		if WorldState.markers.has(mname):
+			var md: Dictionary = WorldState.markers[mname]
+			if str(md["zone"]) == player.zone and player.global_position.distance_to(md["pos"]) <= 32.0:
+				EventBus.visited_marker.emit(mname)
 
 
 ## Evening gossip between nearby villagers: templates only, 3 min cooldown per pair (04 section 8).
@@ -545,7 +846,7 @@ func _gossip_tick(delta: float) -> void:
 		for j in range(i + 1, ids.size()):
 			var a: TVNPC = npcs[ids[i]]
 			var b: TVNPC = npcs[ids[j]]
-			if a.zone != b.zone or a.has_task or b.has_task or a.sleeping or b.sleeping:
+			if a.zone != ZoneManager.current_zone or a.zone != b.zone or a.has_task or b.has_task or a.sleeping or b.sleeping:
 				continue
 			if a.global_position.distance_to(b.global_position) > 60.0:
 				continue
@@ -575,11 +876,14 @@ func _notification(what: int) -> void:
 
 ## Android back button: close the top-most panel, else open Settings.
 func _on_back() -> void:
-	for p in [debug_panel, credits, settings_panel, shop, bag, goals_panel, message]:
+	for p in [debug_panel, credits, settings_panel, shop, bag, goals_panel, journal, ambient_dialog, message]:
 		var mp: TVModalPanel = p
 		if mp.visible:
 			mp.close()
 			return
+	if cutscene.visible:
+		cutscene.close()
+		return
 	if chat.visible:
 		chat.close()
 		return

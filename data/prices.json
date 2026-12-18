@@ -1,8 +1,6 @@
 {
  "start_gold": 50,
- "start_items": {
-  "seed_wheat": 5
- },
+ "start_items": {},
  "seed_cost": {
   "seed_wheat": 10,
   "seed_carrot": 15,

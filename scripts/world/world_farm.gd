@@ -1,6 +1,6 @@
 class_name TVWorldFarm
 extends TVWorldBase
-## Zone 1: Home Farm. TileMapLayer stack: ground, path, farmland; crops are y-sorted sprites (02 section 4).
+## Zone 1: Marigold Acre (Home Farm). 16x16 tiles, zoom 4.
 
 var ground: TileMapLayer
 var path_layer: TileMapLayer
@@ -19,7 +19,8 @@ class PlotHint extends Node2D:
 
 func build() -> void:
 	zone_id = "farm"
-	display_name = "Home Farm"
+	display_name = "Marigold Acre"
+	tile_px = 16
 	size_tiles = Vector2i(40, 24)
 	_rng.seed = 1234
 	ground = TileMapLayer.new()
@@ -38,11 +39,22 @@ func build() -> void:
 	var hint: PlotHint = PlotHint.new()
 	hint.rect = Rect2(Vector2(WorldState.PLOT_ORIGIN * TILE), Vector2(WorldState.PLOT_SIZE * TILE))
 	add_child(hint)
+	var mira_hint: PlotHint = PlotHint.new()
+	mira_hint.rect = Rect2(Vector2(WorldState.MIRA_ROW_ORIGIN * TILE), Vector2(WorldState.MIRA_ROW_SIZE * TILE))
+	mira_hint.visible = StoryManager.has_perk("mira_row")
+	add_child(mira_hint)
 	_paint_ground()
 	_place_props()
 	EventBus.tile_changed.connect(_refresh_tile)
 	EventBus.crop_changed.connect(_refresh_crop)
 	refresh_all()
+
+
+func _exit_tree() -> void:
+	if EventBus.tile_changed.is_connected(_refresh_tile):
+		EventBus.tile_changed.disconnect(_refresh_tile)
+	if EventBus.crop_changed.is_connected(_refresh_crop):
+		EventBus.crop_changed.disconnect(_refresh_crop)
 
 
 func _paint_ground() -> void:
@@ -67,11 +79,36 @@ func _paint_ground() -> void:
 func _place_props() -> void:
 	var house: Sprite2D = prop(TVArt.tex("res://assets/farm/house.png"), Vector2(88, 150), Vector2(120, 44))
 	house.name = "House"
-	interactable("sleep", "Sleep", Vector2(124, 160), 28)
+	interactable("door", "Enter House", Vector2(124, 160), 28, "interior", "home_kitchen")
 	marker("house", Vector2(124, 168))
+	marker("home_door", Vector2(124, 168))
+
+	prop(TVArt.tex("res://assets/original/tin_bell.png"), Vector2(96, 152))
+	interactable("bell", "Ring Bell", Vector2(96, 160), 22)
+	marker("bell", Vector2(96, 160))
+
+	prop(TVArt.tex("res://assets/original/bench_wood.png"), Vector2(158, 162), Vector2(28, 8))
+	interactable("prop", "Bench / Postcard", Vector2(158, 168), 24, "", "", "postcard_farm_bench")
+	marker("porch_bench", Vector2(158, 168))
+	marker("postcard_farm_bench", Vector2(158, 168))
+
+	prop(TVArt.tex("res://assets/verified/chest_oak.png"), Vector2(182, 162), Vector2(12, 8))
+	interactable("mailbox", "Mailbox", Vector2(182, 168), 24)
+	marker("mailbox", Vector2(182, 168))
+
+	prop(TVArt.tex("res://assets/original/old_pump.png"), Vector2(80, 112), Vector2(12, 8))
+	interactable("prop", "Old Pump", Vector2(80, 118), 24, "", "", "old_pump", 12)
+	marker("old_pump", Vector2(80, 118))
+
 	prop(TVArt.region("res://assets/farm/chest.png", Rect2(16, 16, 16, 16)), Vector2(344, 152), Vector2(14, 8))
 	interactable("ship", "Ship", Vector2(344, 156), 26)
 	marker("bin", Vector2(344, 170))
+
+	# Verified CC0 Honeyfield fences around the Mira row / fence gap
+	for fx in range(328, 376, 16):
+		prop(TVArt.tex("res://assets/verified/fence_h.png"), Vector2(fx, 224))
+	marker("fence_gap", Vector2(344, 232))
+
 	prop(TVArt.region("res://assets/farm/cv_crops.png", Rect2(64, 0, 16, 32)), Vector2(184, 150), Vector2(6, 4))
 	prop(TVArt.tex("res://assets/farm/shed.png"), Vector2(448, 132), Vector2(58, 22))
 	prop(TVArt.tex("res://assets/farm/silo.png"), Vector2(508, 130), Vector2(40, 18))
@@ -113,18 +150,32 @@ func _place_props() -> void:
 		bt.tween_property(bf, "position", base + Vector2(30, -14), 3.0 + i).set_trans(Tween.TRANS_SINE)
 		bt.tween_property(bf, "position", base + Vector2(-20, 8), 3.5 + i).set_trans(Tween.TRANS_SINE)
 		bt.tween_property(bf, "position", base, 2.5).set_trans(Tween.TRANS_SINE)
+
+	# Day 1 Gran's sticky notes (09 section 3.2)
+	if WorldState.day == 1:
+		for sn in [
+			["note_hoe", Vector2(142, 160), "Gran's Note", "Hoe's by the door. It sulks if left outside."],
+			["note_till", Vector2(210, 152), "Gran's Note", "Till behind the house. Soft ground, hard feelings."],
+			["note_pond", Vector2(420, 300), "Gran's Note", "Water twice if nervous. Once if not."],
+			["note_bin", Vector2(362, 160), "Gran's Note", "Things go in, coins come out. I've never understood it either."],
+		]:
+			glint_prop(sn[1])
+			interactable("sticky_note", "Read Note", sn[1], 22, str(sn[3]), "", str(sn[0]))
+
 	marker("farm", Vector2(256, 256))
 	marker("pond", Vector2(420, 312))
 	marker("portal_farm", Vector2(632, 280))
 	marker("arrive_farm", Vector2(604, 280))
 	marker("player_start", Vector2(124, 178))
-	interactable("portal", "To Village", Vector2(628, 280), 30, "village")
+	interactable("portal", "To Pebblebrook", Vector2(628, 280), 30, "village_a", "arrive_village_a")
 
 
 func refresh_all() -> void:
 	farmland.clear()
 	for c in crop_sprites.keys():
-		(crop_sprites[c] as Sprite2D).queue_free()
+		var old: Sprite2D = crop_sprites[c]
+		if is_instance_valid(old):
+			old.queue_free()
 	crop_sprites.clear()
 	for cell in WorldState.tiles.keys():
 		_refresh_tile(cell)
@@ -144,20 +195,22 @@ func _refresh_tile(cell: Vector2i) -> void:
 func _refresh_crop(cell: Vector2i) -> void:
 	if not WorldState.has_crop(cell):
 		if crop_sprites.has(cell):
-			(crop_sprites[cell] as Sprite2D).queue_free()
+			var old: Sprite2D = crop_sprites[cell]
+			if is_instance_valid(old):
+				old.queue_free()
 			crop_sprites.erase(cell)
 		return
 	var c: Dictionary = WorldState.crop_at(cell)
 	var s: Sprite2D
 	var fresh: bool = false
-	if crop_sprites.has(cell):
+	if crop_sprites.has(cell) and is_instance_valid(crop_sprites[cell]):
 		s = crop_sprites[cell]
 	else:
 		s = Sprite2D.new()
 		s.centered = false
 		s.offset = Vector2(-8, -14)
 		s.position = position + Vector2(cell * TILE) + Vector2(8, 14)
-		entities.add_child(s)
+		track_entity(s)
 		crop_sprites[cell] = s
 		fresh = true
 	s.texture = TVArt.crop_texture(str(c.get("crop_id", "")), int(c.get("stage", 0)), int(c.get("max_stage", 1)))

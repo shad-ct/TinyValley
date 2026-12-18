@@ -26,8 +26,10 @@ func refresh() -> void:
 	clear_box(_rows)
 	for id in GameData.crop_ids():
 		var cd: Dictionary = GameData.crop(id)
+		if bool(cd.get("rare", false)) and ZoneManager.current_zone != "market":
+			continue
 		var seed_item: String = str(cd.get("seed_item", ""))
-		var cost: int = GameData.seed_cost(seed_item)
+		var cost: int = WorldState.effective_seed_cost(seed_item)
 		var row: HBoxContainer = HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
 		var icon: TextureRect = TextureRect.new()

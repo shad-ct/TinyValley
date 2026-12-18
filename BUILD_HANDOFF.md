@@ -22,16 +22,24 @@ Updated 2026-12-18. Project: `~/Downloads/TinyValley`. Godot 4.8, GDScript, GL C
 - `07_ASSET_PLAN.md` mapped `Summer Village` to 16x16 Zone 2-B, whereas `summer_village_v1.0/license.txt` specifies 32x32 tiles; kept 32x32 `Summer Village` out of 16x16 Zone 2-B.
 - `10` §1.3 lists `mira_row` from `m_h6 or SQ01`; both call idempotent `unlock_perk("mira_row")`.
 
+- **Checkpoint B (Early playable slice, Zones 1-3):**
+  - Replaced single dual-zone layout with one-zone-loaded `ZoneManager` + `TVNPCOfflineSim` mounting in `TVMain`.
+  - Built `TVWorldVillageA` (Pebblebrook Square), `TVWorldVillageB` (Meadow Outskirts), `TVWorldInterior` (Gran's House, Mira's Cottage, Tobi's Shop + Back Room, Wren's Cottage), and expanded `TVWorldFarm` (tin bell, porch bench, mailbox, old pump, fence gap, Mira's Row, Day 1 sticky notes).
+  - Added `TVJournalPanel` (5 tabs: Story, Quests, Letters, Nooks, Cast + Keepsakes + Cozy Log), `TVAmbientNPC` + `TVAmbientDialog` (Dill, Hobb, Pim, Quill, Sable), `ChatOverlay` gift/quest/news/plain chips (preserving scroll/keyboard fix), and `ZoneManager.portal_between` / `arrive_in`.
+  - Verified prologue (`s00_intro` -> `s01_tin` -> `s02_first_help` -> `s03_tobi_intro`), `SQ06`, `NPCOfflineSim`, `JournalPanel` layout, and 50 zone round trips.
+
 ## What remains, in build order
 
-1. **Checkpoint B — Early playable slice:** Build `TVWorldVillageA`, `TVWorldVillageB`, `TVWorldInterior`, expand `TVWorldFarm`, wire `ZoneManager` + `NPCOfflineSim` one-zone-loaded switching, add `TVJournalPanel`, prologue/sticky notes/early scenes (`s00`..`s07`, `m_h3`, `t_h3`), Gift chip & ambient NPCs in `ChatOverlay`, and end-to-end early quest tests.
-2. **Checkpoint C — Full world & main story:** Build `TVWorldWoods` (16x16) and `TVWorldMarket` (32x32, zoom 2), wire all 30 scenes through Lantern Night + epilogue + post-game, all 20 side quests (`SQ01..20`) + `MQ01`, 12 nooks, 8 letters, 12 daily events, Sit Hold UI, and full progression tests.
-3. **Checkpoint D — Offline polish & Android handback:** Review `llama_adapter.gd` against verified `godot_llama` APIs (keep optional), dynamic `CreditsPanel` from `LICENSES.md`, full headless checks, and local debug APK export attempt.
+1. **Checkpoint C — Full world & main story:** Build `TVWorldWoods` (the Hushwood, 16x16, zoom 4) and `TVWorldMarket` (Highgate Market, 32x32, zoom 2), wire all 30 scenes through Lantern Night + epilogue + post-game, Well + companion non-duplicate Wren check, MQ01 + Letter 5 + Ledger Shard coda, all 20 side quests, 12 nooks, 8 letters, 12 daily events, Sit Hold UI, and full progression tests.
+2. **Checkpoint D — Offline polish & Android handback:** Review `llama_adapter.gd` against verified `godot_llama` APIs (keep optional), dynamic `CreditsPanel` from `LICENSES.md`, full headless checks, and local debug APK export attempt.
 
 ### Checkpoint log
 
-- **2026-12-18, Gemini 4 Hydrogen (High), Checkpoint A (pending commit):**
+- **2026-12-18, Gemini 4 Hydrogen (High), `5fe17f4` (Checkpoint A):**
   - Completed: Asset & license audit (`LICENSES.md`, `assets/ASSET_USAGE.md`, `tools/prepare_assets.py`), story/quest/zone autoloads, `TVCutscenePanel`, full story/quest/letter/nook/event JSON data, Save v2 migration, spoiler filter.
   - Checks actually run: `godot --headless --import` and `godot --headless res://tests/self_test.tscn` in isolated XDG temp dir -> **320 passed, 0 failed**.
-  - Unverified or blocked: Early/late world zones (`village_a`, `village_b`, `interior`, `woods`, `market`) not wired into `TVMain` yet (Checkpoints B/C); real Android phone & on-device `godot_llama` untested.
-  - Next: Commit Checkpoint A, then implement Checkpoint B (Zones 1-3, Journal, early game playable slice).
+- **2026-12-18, Gemini 4 Hydrogen (High), Checkpoint B (pending commit):**
+  - Completed: Zones 1-3 (`farm`, `village_a`, `village_b`, `interior`), one-zone-loaded switching, `TVNPCOfflineSim`, `TVJournalPanel`, `TVAmbientNPC`/`TVAmbientDialog`, Gift/Quest/News chips, prologue & early story triggers.
+  - Checks actually run: `godot --headless --import` and `godot --headless res://tests/self_test.tscn` in isolated XDG temp dir -> **348 passed, 0 failed**.
+  - Unverified or blocked: Zones 4-5 (`woods`, `market`), late main story (`s10`..`s17`), real Android phone & on-device `godot_llama` untested.
+  - Next: Commit Checkpoint B, then implement Checkpoint C (Hushwood, Highgate Market, full main story & side content).

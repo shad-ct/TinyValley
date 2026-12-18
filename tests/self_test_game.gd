@@ -10,7 +10,7 @@ var vr: Rect2 = Rect2()
 func steps() -> Array:
 	return [["t_data", 8000], ["t_boot", 10000], ["t_menu_layout", 8000], ["t_hud_layout", 10000],
 		["t_farming", 15000], ["t_panels_layout", 15000], ["t_economy", 10000], ["t_save", 10000],
-		["t_validator", 10000], ["t_story_foundation", 12000], ["t_npcs", 45000], ["t_portal", 8000]]
+		["t_validator", 10000], ["t_story_foundation", 12000], ["t_early_slice", 20000], ["t_npcs", 45000], ["t_portal", 12000]]
 
 
 func ok(cond: bool, what: String, detail: String = "") -> void:
@@ -157,7 +157,16 @@ func t_hud_layout() -> void:
 
 func t_farming() -> void:
 	main._start_game(false)
-	await wait(3)
+	await wait(4)
+	if main.cutscene.visible:
+		main.cutscene.skip_scene()
+		await wait(2)
+	if main.cutscene.visible:
+		main.cutscene.skip_scene()
+		await wait(2)
+	if main.player.zone != "farm":
+		main._travel_to("farm", "player_start")
+		await wait(2)
 	ok(not main.menu.visible and main.hud.visible, "New Game hides the menu and shows the HUD")
 	ok(InputRouter.enabled, "player can walk after New Game")
 	var target: Vector2i = Vector2i(12, 9)
@@ -197,7 +206,7 @@ func t_farming() -> void:
 
 
 func t_panels_layout() -> void:
-	var panels: Array = [main.shop, main.bag, main.goals_panel, main.settings_panel, main.credits, main.debug_panel]
+	var panels: Array = [main.shop, main.bag, main.goals_panel, main.journal, main.settings_panel, main.credits, main.debug_panel]
 	for p in panels:
 		var mp: TVModalPanel = p
 		mp.open()
@@ -230,7 +239,8 @@ func t_economy() -> void:
 	var expected: int = g0 + GameData.sell_price("wheat")
 	ok(WorldState.gold == expected, "the bin pays out when you sleep", "gold %d, expected %d" % [WorldState.gold, expected])
 	var g1: int = WorldState.gold
-	ok(WorldState.buy("seed_carrot", 1) and WorldState.gold == g1 - GameData.seed_cost("seed_carrot"), "buying carrot seeds costs gold")
+	var cost: int = WorldState.effective_seed_cost("seed_carrot")
+	ok(WorldState.buy("seed_carrot", 1) and WorldState.gold == g1 - cost, "buying carrot seeds costs gold")
 	ok(not WorldState.buy("seed_pumpkin", 99), "can't buy what you can't afford")
 	step_finished = true
 
@@ -340,7 +350,87 @@ func t_story_foundation() -> void:
 	step_finished = true
 
 
+func t_early_slice() -> void:
+	# Test fresh prologue -> seed tin -> farm -> Day 2 Mira intro -> Village Square -> SQ06 -> off-zone NPC sim
+	main._start_game(false)
+	await wait(3)
+	ok(main.player.zone == "interior", "fresh game starts inside Gran's House")
+	ok(main.cutscene.visible, "s00_intro opens automatically on fresh save")
+	main.cutscene.skip_scene()
+	await wait(2)
+	ok(main.cutscene.visible, "s01_tin opens after s00_intro")
+	main.cutscene.skip_scene()
+	await wait(2)
+	ok(StoryManager.is_flag_set("tin_opened") and StoryManager.letters.has(1), "prologue grants tin_opened and Letter 1")
+	main._travel_to("farm", "home_door")
+	await wait(2)
+	ok(main.player.zone == "farm", "exits Gran's House to Marigold Acre")
+	# Advance to Day 2 so s02_first_help triggers
+	await _sleep()
+	main._check_story_triggers()
+	await wait(2)
+	ok(main.cutscene.visible, "Day 2 triggers s02_first_help on the farm")
+	main.cutscene.skip_scene()
+	await wait(2)
+	ok(StoryManager.is_flag_set("met_mira") and StoryManager.is_flag_set("unlock_village_a"), "s02_first_help unlocks met_mira and village_a")
+	# Travel to Village Square on Day 3 and test s03_tobi_intro + SQ06 whisper chain
+	await _sleep()
+	main._travel_to("village_a", "arrive_village_a")
+	await wait(2)
+	main._check_story_triggers()
+	await wait(2)
+	if main.cutscene.visible:
+		main.cutscene.skip_scene()
+		await wait(2)
+	ok(StoryManager.is_flag_set("met_tobi"), "Day 3 in Pebblebrook Square triggers s03_tobi_intro")
+	QuestManager.start_quest("SQ06")
+	QuestManager.run_talk_node("tobi", "sq06_tobi")
+	QuestManager.run_talk_node("mira", "sq06_mira")
+	QuestManager.run_talk_node("wren", "sq06_wren")
+	QuestManager.run_talk_node("pim", "sq06_finish")
+	ok(QuestManager.is_done("SQ06") and StoryManager.rumors.has(11), "SQ06 whisper chain completes and unlocks Nook 11 rumor")
+	# Test off-zone NPC simulation: give Mira WATER_CROPS while player is in village_b (off-zone from both village_a and farm)
+	main._travel_to("farm", "player_start")
+	await wait(2)
+	var dry_cell: Vector2i = Vector2i(13, 10)
+	WorldState.till(dry_cell)
+	WorldState.plant(dry_cell, "wheat")
+	(WorldState.crops[dry_cell] as Dictionary)["watered_today"] = false
+	WorldState.tiles[dry_cell] = WorldState.TILLED
+	var mira: TVNPC = main.npcs["mira"]
+	mira.cancel_task()
+	mira.zone = "village_a"
+	mira.write_state()
+	main._travel_to("village_b", "arrive_village_b")
+	await wait(2)
+	mira.brain.handle_chip("WATER_CROPS")
+	mira.write_state()
+	for _i in 6:
+		ZoneManager.offline_sim.step_all(2.0)
+	ok(WorldState.get_dry_planted().is_empty(), "NPCOfflineSim waters crops while player is in another zone")
+	mira.sync_from_world_state()
+	main._travel_to("farm", "player_start")
+	await wait(2)
+	main.farm.refresh_all()
+	step_finished = true
+
+
 func t_npcs() -> void:
+	main.cutscene.close()
+	for id in main.npcs.keys():
+		var npc_n: TVNPC = main.npcs[id]
+		npc_n.cancel_task()
+		npc_n.reset_for_new_day()
+		npc_n.sync_from_world_state()
+	StoryManager.set_flag("intro_done")
+	StoryManager.set_flag("tin_opened")
+	StoryManager.set_flag("met_mira")
+	StoryManager.set_flag("met_tobi")
+	StoryManager.set_flag("met_wren")
+	StoryManager.seen_scenes["s02_first_help"] = true
+	StoryManager.seen_scenes["s05_first_rain"] = true
+	main._travel_to("farm", "player_start")
+	await wait(2)
 	var mira: TVNPC = main.npcs["mira"]
 	var cell: Vector2i = Vector2i(15, 9)
 	WorldState.till(cell)
@@ -403,11 +493,22 @@ func t_npcs() -> void:
 
 
 func t_portal() -> void:
-	main._travel_to("village")
+	main._travel_to("village_a")
 	await wait(2)
-	ok(main.player.zone == "village", "path portal takes you to the Village Plaza")
-	ok(main.camera.limit_left == int(main.village.bounds().position.x), "camera locks to the plaza")
+	ok(main.player.zone == "village_a", "path portal takes you to Pebblebrook Square")
+	ok(main.camera.limit_right == int(main.current_world.bounds().end.x), "camera locks to Pebblebrook Square")
+	main._travel_to("village_b")
+	await wait(2)
+	ok(main.player.zone == "village_b", "portal takes you to Meadow Outskirts")
+	main._travel_to("interior", "home_kitchen")
+	await wait(2)
+	ok(main.player.zone == "interior", "door takes you inside Gran's House")
+	# 50 zone round trips (Phase 2 Gate check)
+	for _i in 25:
+		main._travel_to("farm", "home_door")
+		main._travel_to("village_a", "arrive_village_a")
+	ok(main.player.zone == "village_a", "50 zone round trips succeed cleanly")
 	main._travel_to("farm")
 	await wait(2)
-	ok(main.player.zone == "farm" and main.camera.limit_left == 0, "portal back to the farm")
+	ok(main.player.zone == "farm" and main.camera.limit_left == 0, "portal back to Marigold Acre")
 	step_finished = true

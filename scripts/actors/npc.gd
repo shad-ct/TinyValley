@@ -162,6 +162,24 @@ func face_player() -> void:
 func _process(delta: float) -> void:
 	if in_chat or not TimeManager.running or TimeManager.is_hard_paused():
 		return
+	var st: Dictionary = WorldState.npc(id)
+	if zone != ZoneManager.current_zone:
+		# Sync from NPCOfflineSim if off-zone simulation moved this NPC
+		var sim_zone: String = ZoneManager.normalize_zone(str(st.get("zone", zone)))
+		if sim_zone == ZoneManager.current_zone:
+			zone = sim_zone
+			var sp: Array = st.get("pos", [])
+			if sp.size() >= 2:
+				global_position = Vector2(float(sp[0]), float(sp[1]))
+		visible = false
+		if not has_task:
+			_run_schedule(delta)
+			return
+		# If task targets current zone (e.g. player in farm asked Mira in village_a to water), walk in via portal
+		if state in ["WATER_CROPS", "HARVEST_CROPS", "PLANT_SEEDS"] and ZoneManager.current_zone == "farm":
+			_run_task(delta)
+		return
+	visible = not sleeping
 	if has_task:
 		_run_task(delta)
 	else:
@@ -424,18 +442,34 @@ func _go(p: Vector2, p_zone: String) -> void:
 
 
 ## Moves toward _dest, walking to the zone portal first if the destination is in another zone.
+func sync_from_world_state() -> void:
+	var st: Dictionary = WorldState.npc(id)
+	zone = ZoneManager.normalize_zone(str(st.get("zone", zone)))
+	var pos: Array = st.get("pos", [])
+	if pos.size() >= 2:
+		global_position = Vector2(float(pos[0]), float(pos[1]))
+	var task_now: String = str(st.get("task", "NONE"))
+	if has_task and task_now == "NONE":
+		has_task = false
+		state = "IDLE"
+		_set_icon("")
+	visible = not sleeping and zone == ZoneManager.current_zone
+
+
 func _travel(delta: float) -> bool:
 	_path_time += delta
 	if _dest_zone != "" and zone != _dest_zone:
-		var portal: Dictionary = WorldState.markers.get("portal_" + zone, {})
-		var arrive: Dictionary = WorldState.markers.get("arrive_" + _dest_zone, {})
+		var portal: Dictionary = ZoneManager.portal_between(zone, _dest_zone)
+		var arrive: Dictionary = ZoneManager.arrive_in(_dest_zone)
 		if portal.is_empty() or arrive.is_empty():
 			global_position = _dest
 			zone = _dest_zone
+			write_state()
 			return true
 		if _step_towards(portal["pos"], delta):
 			global_position = arrive["pos"]
 			zone = _dest_zone
+			write_state()
 		return false
 	return _step_towards(_dest, delta)
 

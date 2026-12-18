@@ -440,3 +440,4 @@ func from_dict(d: Dictionary) -> void:
 		var ps: String = str(p)
 		if not postcards.has(ps):
 			postcards.append(ps)
+

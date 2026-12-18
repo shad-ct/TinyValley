@@ -53,3 +53,4 @@
 | Godot Engine | Engine | godotengine.org | MIT | **YES** | Godot Engine contributors |
 | `godot_llama` / `llama.cpp` | Optional native AI | github.com/mgrigajtis/godot_llama, ggml-org/llama.cpp | MIT | **YES** | Optional runtime only; not bundled in base APK |
 | Qwen3-0.6B (GGUF) | Optional AI model | huggingface.co/unsloth/Qwen3-0.6B-GGUF | Apache-2.0 | **YES** | Qwen team (downloaded optionally by user) |
+

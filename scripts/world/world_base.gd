@@ -1,15 +1,17 @@
 class_name TVWorldBase
 extends Node2D
-## Shared helpers for a zone. Zones live side by side in one world; props go into Main's y-sorted Entities node.
+## Shared helpers for a zone. Only the active zone is mounted at (0, 0); props go into Main's y-sorted Entities node.
 
 const TILE: int = 16
 
 var zone_id: String = ""
 var display_name: String = ""
+var tile_px: int = 16
 var size_tiles: Vector2i = Vector2i(40, 24)
 var entities: Node2D
 var night_swaps: Array[Dictionary] = []
 var _was_night: bool = false
+var _created_entities: Array[Node] = []
 
 
 func setup(p_entities: Node2D) -> void:
@@ -18,20 +20,33 @@ func setup(p_entities: Node2D) -> void:
 	_add_walls()
 
 
+func cleanup_entities() -> void:
+	for n in _created_entities:
+		if is_instance_valid(n):
+			n.queue_free()
+	_created_entities.clear()
+
+
 func build() -> void:
 	pass
 
 
 func bounds() -> Rect2:
-	return Rect2(position, Vector2(size_tiles * TILE))
+	return Rect2(position, Vector2(size_tiles * tile_px))
 
 
 func cell_center(cell: Vector2i) -> Vector2:
-	return position + Vector2(cell * TILE) + Vector2(8, 8)
+	return position + Vector2(cell * tile_px) + Vector2(tile_px * 0.5, tile_px * 0.5)
 
 
 func marker(marker_name: String, local: Vector2) -> void:
 	WorldState.markers[marker_name] = {"zone": zone_id, "pos": position + local}
+
+
+func track_entity(n: Node) -> Node:
+	entities.add_child(n)
+	_created_entities.append(n)
+	return n
 
 
 func prop(texture: Texture2D, local: Vector2, collide: Vector2 = Vector2.ZERO, collide_offset: Vector2 = Vector2.ZERO) -> Sprite2D:
@@ -40,7 +55,7 @@ func prop(texture: Texture2D, local: Vector2, collide: Vector2 = Vector2.ZERO, c
 	s.centered = false
 	s.offset = Vector2(-floorf(texture.get_width() / 2.0), -texture.get_height())
 	s.position = position + local
-	entities.add_child(s)
+	track_entity(s)
 	if collide != Vector2.ZERO:
 		static_box(local + collide_offset + Vector2(0, -collide.y / 2.0), collide)
 	return s
@@ -52,7 +67,7 @@ func anim_prop(frames: SpriteFrames, local: Vector2, frame_size: Vector2, collid
 	a.centered = false
 	a.offset = Vector2(-floorf(frame_size.x / 2.0), -frame_size.y)
 	a.position = position + local
-	entities.add_child(a)
+	track_entity(a)
 	a.play("default")
 	a.frame = randi() % maxi(1, frames.get_frame_count("default"))
 	if collide != Vector2.ZERO:
@@ -73,16 +88,25 @@ func static_box(local_center: Vector2, box_size: Vector2) -> void:
 	add_child(body)
 
 
-func interactable(kind: String, label_text: String, local: Vector2, radius: float = 26.0, payload: String = "") -> TVInteractable:
+func interactable(kind: String, label_text: String, local: Vector2, radius: float = 26.0, payload: String = "", spawn_marker: String = "", prop_id: String = "", nook_id: int = 0) -> TVInteractable:
 	var it: TVInteractable = TVInteractable.new()
 	it.kind = kind
 	it.label = label_text
 	it.zone = zone_id
 	it.radius = radius
 	it.payload = payload
+	it.spawn_marker = spawn_marker
+	it.prop_id = prop_id
+	it.nook_id = nook_id
 	it.position = local
 	add_child(it)
 	return it
+
+
+func glint_prop(local: Vector2) -> Sprite2D:
+	var s: Sprite2D = prop(TVArt.tex("res://assets/original/glint.png"), local)
+	s.z_index = 4
+	return s
 
 
 func swap_at_night(s: Sprite2D, day_tex: Texture2D, night_tex: Texture2D) -> void:
@@ -96,12 +120,13 @@ func update_time() -> void:
 	_was_night = night
 	for d in night_swaps:
 		var s: Sprite2D = d["sprite"]
-		s.texture = d["night"] if night else d["day"]
+		if is_instance_valid(s):
+			s.texture = d["night"] if night else d["day"]
 
 
 func _add_walls() -> void:
-	var w: float = size_tiles.x * TILE
-	var h: float = size_tiles.y * TILE
+	var w: float = size_tiles.x * tile_px
+	var h: float = size_tiles.y * tile_px
 	static_box(Vector2(w / 2.0, -8), Vector2(w, 16))
 	static_box(Vector2(w / 2.0, h + 8), Vector2(w, 16))
 	static_box(Vector2(-8, h / 2.0), Vector2(16, h))
@@ -114,7 +139,7 @@ func scatter(textures: Array[Texture2D], count: int, avoid: Array[Rect2], seed_v
 	rng.seed = seed_value
 	var placed: int = 0
 	var tries: int = 0
-	var area: Vector2 = Vector2(size_tiles * TILE)
+	var area: Vector2 = Vector2(size_tiles * tile_px)
 	while placed < count and tries < count * 20:
 		tries += 1
 		var p: Vector2 = Vector2(rng.randf_range(12, area.x - 12), rng.randf_range(20, area.y - 8))

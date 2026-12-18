@@ -302,3 +302,4 @@ func _finish(skipped: bool) -> void:
 	close()
 	StoryManager.finish_scene(sid, skipped)
 	scene_done.emit(sid, skipped)
+

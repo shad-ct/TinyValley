@@ -60,6 +60,36 @@ func register_all_markers() -> void:
 				WorldState.markers[str(mname)] = {"zone": str(zid), "pos": Vector2(float(arr[0]), float(arr[1]))}
 
 
+func portal_between(from_zone: String, to_zone: String) -> Dictionary:
+	var fz: String = normalize_zone(from_zone)
+	var tz: String = normalize_zone(to_zone)
+	var cfg: Dictionary = zone_cfg(fz)
+	var mk: Dictionary = cfg.get("markers", {})
+	var key: String = "portal_" + tz
+	if mk.has(key):
+		var arr: Array = mk[key]
+		return {"zone": fz, "pos": Vector2(float(arr[0]), float(arr[1]))}
+	for k in mk.keys():
+		if str(k).begins_with("portal_"):
+			var arr2: Array = mk[k]
+			return {"zone": fz, "pos": Vector2(float(arr2[0]), float(arr2[1]))}
+	return {}
+
+
+func arrive_in(to_zone: String) -> Dictionary:
+	var tz: String = normalize_zone(to_zone)
+	var cfg: Dictionary = zone_cfg(tz)
+	var mk: Dictionary = cfg.get("markers", {})
+	var key: String = "arrive_" + tz
+	if mk.has(key):
+		var arr: Array = mk[key]
+		return {"zone": tz, "pos": Vector2(float(arr[0]), float(arr[1]))}
+	if mk.has("spawn_default"):
+		var arr2: Array = mk["spawn_default"]
+		return {"zone": tz, "pos": Vector2(float(arr2[0]), float(arr2[1]))}
+	return {}
+
+
 func mark_visited(zone_id: String) -> void:
 	var zid: String = normalize_zone(zone_id)
 	current_zone = zid

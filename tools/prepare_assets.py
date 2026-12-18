@@ -425,3 +425,4 @@ with open(os.path.join(ASSETS, "ASSET_USAGE.md"), "w") as f:
     f.write("\n".join(lines) + "\n")
 
 print(f"Prepared {len(usage_rows)} verified/original asset entries and wrote assets/ASSET_USAGE.md")
+

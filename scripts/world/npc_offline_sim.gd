@@ -87,3 +87,4 @@ func _step_schedule(id: String, st: Dictionary) -> void:
 					var mp: Vector2 = m["pos"]
 					st["pos"] = [mp.x, mp.y]
 			return
+

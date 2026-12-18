@@ -558,3 +558,4 @@ func from_dict(d: Dictionary) -> void:
 	for pk in pr.keys():
 		pending_reactions[str(pk)] = str(pr[pk])
 	recheck_shards()
+

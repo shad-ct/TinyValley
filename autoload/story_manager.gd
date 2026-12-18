@@ -638,44 +638,61 @@ func current_objective() -> Dictionary:
 			"Gran's House · Marigold Acre"
 		)
 	if not is_flag_set("met_mira"):
-		var has_farm_work: bool = not WorldState.crops.is_empty() or int(WorldState.stats.get("harvested", 0)) > 0
+		var has_watered_crop: bool = int(WorldState.stats.get("harvested", 0)) > 0
+		if not has_watered_crop:
+			for c_cell in WorldState.crops.keys():
+				if bool((WorldState.crops[c_cell] as Dictionary).get("watered_today", false)):
+					has_watered_crop = true
+					break
 		if WorldState.day < 2:
-			if not has_farm_work:
+			if not has_watered_crop:
+				if not WorldState.crops.is_empty():
+					return _objective_dict(
+						"first_wheat",
+						"Act I: First Sprouts",
+						"Water your planted wheat",
+						"You planted Wheat in the Marigold Acre garden plot, and it needs water to grow overnight.",
+						"Select Water in the hotbar, face your planted Wheat, and press Action until the soil turns dark.",
+						"Garden plot east of Gran's House · Marigold Acre",
+						"Only watered crops grow overnight when you sleep"
+					)
+				var indoors_now: bool = ZoneManager.current_zone == "interior"
 				return _objective_dict(
 					"first_wheat",
 					"Act I: First Sprouts",
-					"Plant and water your first wheat",
-					"You inherited Gran Mari's farm and opened her starter seed tin.",
-					"Step behind Gran's House, use the Hoe, plant wheat seeds, and water them before sleeping.",
-					"Garden plot · Marigold Acre",
-					"Step outside, water your patch, then sleep for Day 2"
+					"Exit house & plant wheat" if indoors_now else "Plant & water your first wheat",
+					"You inherited Gran Mari's farm and opened her starter seed tin (5 Wheat seeds).",
+					"Exit through the bottom doorway of Gran's House, then use Hoe, Seeds, and Water on the garden plot east of the house." if indoors_now else "Select Hoe on the outlined garden plot east of Gran's House, plant Wheat seeds with Seeds, and water them with Water.",
+					"Gran's House doorway → Marigold Acre garden plot" if indoors_now else "Garden plot east of Gran's House · Marigold Acre",
+					"Plant and water at least 1 Wheat tile before sleeping"
 				)
 			return _objective_dict(
 				"sleep_day2",
 				"Act I: First Sprouts",
-				"Sleep to welcome Day 2",
+				"Sleep in Gran's House bed",
 				"Your first wheat patch is planted and watered on Marigold Acre.",
-				"Rest in Gran's bed overnight so your neighbors drop by tomorrow.",
-				"Gran's House bed",
-				"Sleep overnight to reach Day 2"
+				"Enter Gran's House (Enter at the front door) and interact with the bed (Sleep) in the northwest corner.",
+				"Gran's House bed · Marigold Acre",
+				"Sleep overnight to grow watered wheat and meet Mira on Day 2"
 			)
 		return _objective_dict(
 			"s02_first_help",
 			"Act I: First Sprouts",
-			"Meet Mira by the farm fence",
+			"Meet Mira on Marigold Acre",
 			"Morning light has reached Day 2 on Marigold Acre.",
-			"Walk out onto Marigold Acre to meet Mira, your next-door farmer.",
+			"Step outside onto Marigold Acre to meet Mira, your next-door farmer.",
 			"Mira · Marigold Acre"
 		)
 	if not is_flag_set("met_tobi"):
+		var day3_ready: bool = WorldState.day >= 3
 		return _objective_dict(
 			"s03_tobi_intro",
 			"Act I: Meeting the Square",
-			"Visit Tobi's seed stall",
+			"Visit Tobi's seed stall" if day3_ready else "Visit Tobi in Square (Day 3+)",
 			"Mira showed you how neighbors lend a hand on Marigold Acre.",
-			"Walk east along the farm path to Pebblebrook Square and meet Tobi at his seed stall.",
+			"Walk east along the farm path past the pond into Pebblebrook Square to meet Tobi at his seed stall." if day3_ready else "Ask Mira for help (Talk → Ask for help), water Day 2 crops, explore Pebblebrook Square east of the pond, and sleep until Day 3 to meet Tobi.",
 			"Tobi · Pebblebrook Square",
-			"" if WorldState.day >= 3 else "Seed stall opens to story on Day 3+ (now Day %d)" % WorldState.day
+			"" if day3_ready else "Tobi's story welcome unlocks on Day 3+ (currently Day %d)" % WorldState.day
 		)
 	if not is_flag_set("met_wren"):
 		var ready_wren: bool = WorldState.day >= 4 and TimeManager.time_minutes >= 1050.0

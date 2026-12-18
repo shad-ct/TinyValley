@@ -10,7 +10,7 @@ var vr: Rect2 = Rect2()
 func steps() -> Array:
 	return [["t_data", 8000], ["t_boot", 10000], ["t_menu_layout", 8000], ["t_hud_layout", 10000],
 		["t_farming", 15000], ["t_panels_layout", 15000], ["t_economy", 10000], ["t_save", 10000],
-		["t_validator", 10000], ["t_story_foundation", 12000], ["t_early_slice", 20000], ["t_full_story_and_world", 25000], ["t_npcs", 45000], ["t_helpers", 25000], ["t_character_chat", 15000], ["t_porch_cat", 12000], ["t_portal", 12000], ["t_qa_regressions", 15000], ["t_qa_shops_and_story", 20000], ["t_qa_cats_and_bubbles", 18000]]
+		["t_validator", 10000], ["t_story_foundation", 12000], ["t_early_slice", 20000], ["t_full_story_and_world", 25000], ["t_npcs", 45000], ["t_helpers", 25000], ["t_character_chat", 15000], ["t_porch_cat", 12000], ["t_portal", 12000], ["t_qa_regressions", 15000], ["t_qa_shops_and_story", 20000], ["t_qa_cats_and_bubbles", 18000], ["t_day_one_flow", 18000]]
 
 
 func ok(cond: bool, what: String, detail: String = "") -> void:
@@ -1624,4 +1624,107 @@ func t_qa_cats_and_bubbles() -> void:
 	await wait(1)
 	ok(not mp2.visible and not tp.visible, "QA-08 changing zones clears active floating bubbles cleanly")
 	bl.clear_all()
+	step_finished = true
+
+
+func t_day_one_flow() -> void:
+	# Clean new save with zero AI model installed/loaded: verify Day 1 -> Sleep -> Day 2 end-to-end
+	ModelManager.delete_model()
+	ModelManager.refresh_state()
+	Settings.set_value("hud_story_hint", true)
+	Settings.set_value("tutorial_done", false)
+	main._start_game(false)
+	await wait(2)
+	ok(LLMBridge.backend() == LLMBridge.Backend.C and not ModelManager.can_run_llm(),
+		"Day1 runs cleanly with no AI model loaded (Backend C offline fallback)")
+	ok(StoryManager.current_objective().get("id", "") == "s00_intro" and main.cutscene.visible,
+		"Day1 opening begins on s00_intro with clear inherited-farm objective")
+	# Play through s00_intro without skipping (default Sprout) -> s01_tin
+	main.cutscene._advance()
+	main.cutscene._advance()
+	main.cutscene._on_name_confirm()
+	main.cutscene._advance()
+	await wait(2)
+	ok(StoryManager.is_flag_set("intro_done") and StoryManager.current_objective().get("id", "") == "s01_tin",
+		"Day1 completing s00_intro sets intro_done and starts s01_tin")
+	main.cutscene.skip_scene()
+	await wait(2)
+	ok(StoryManager.is_flag_set("tin_opened") and WorldState.count("seed_wheat") == 5 and StoryManager.letters.has(1),
+		"Day1 s01_tin grants 5 wheat seeds, tin_opened, and Letter 1")
+	# Indoors after s01_tin: objective mentions exiting house to garden plot
+	var obj_indoors: Dictionary = StoryManager.current_objective()
+	ok(obj_indoors.get("id", "") == "first_wheat" and "exit" in str(obj_indoors.get("hud_text", "")).to_lower(),
+		"Day1 indoors guides player to exit Gran's House toward garden plot")
+	# Exit house -> farm: objective immediately updates to plant & water
+	main._travel_to("farm", "home_door")
+	await wait(2)
+	var obj_farm: Dictionary = StoryManager.current_objective()
+	ok(obj_farm.get("id", "") == "first_wheat" and "east" in str(obj_farm.get("what_now", "")).to_lower(),
+		"Day1 on farm directs player to garden plot east of Gran's House")
+	# Dry plant must NOT advance to sleep_day2 before watering!
+	WorldState.till(Vector2i(12, 9))
+	WorldState.plant(Vector2i(12, 9), "wheat")
+	await wait(1)
+	var obj_dry: Dictionary = StoryManager.current_objective()
+	ok(obj_dry.get("id", "") == "first_wheat" and "water" in str(obj_dry.get("hud_text", "")).to_lower(),
+		"Day1 dry wheat keeps objective on first_wheat ('Water your planted wheat') until watered")
+	# Water wheat -> immediately advances to sleep_day2 inside Gran's House bed
+	WorldState.water(Vector2i(12, 9))
+	await wait(1)
+	var obj_sleep: Dictionary = StoryManager.current_objective()
+	ok(obj_sleep.get("id", "") == "sleep_day2" and "bed" in str(obj_sleep.get("what_now", "")).to_lower() and "Sleep" in main.hud.story_hint_btn.text,
+		"Day1 watering immediately updates HUD + Journal objective to Sleep inside Gran's House bed")
+	# Journal Story reads identical shared state without adding rewards/flags
+	main.journal._select_tab("story")
+	main.journal.open()
+	await wait(1)
+	ok(main.journal.visible and WorldState.count("seed_wheat") == 4 and StoryManager.letters.size() == 1,
+		"Day1 Journal -> Story displays shared objective cleanly")
+	main.journal.close()
+	# Save & reload mid-Day-1 preserves objective and prevents duplicate rewards
+	SaveManager.save_game()
+	WorldState.new_game()
+	StoryManager.reset()
+	SaveManager.load_game()
+	main._travel_to("farm")
+	main.hud.refresh_story_hint()
+	await wait(1)
+	ok(StoryManager.current_objective().get("id", "") == "sleep_day2" and WorldState.count("seed_wheat") == 4 and StoryManager.letters == [1],
+		"Day1 save/reload restores watered wheat and sleep_day2 without duplicate seeds/letters")
+	# Add a 2nd nearly-ripe crop & an active overnight helper contract + overnight villager task to verify sleep summary & preservation
+	WorldState.till(Vector2i(13, 9))
+	WorldState.crops[Vector2i(13, 9)] = {"crop_id": "wheat", "stage": 2, "max_stage": 3, "watered_today": true}
+	var mira: TVNPC = main.npcs["mira"]
+	mira.start_task("WATER_CROPS", "main")
+	mira.write_state()
+	HelperManager.reset()
+	HelperManager.contracts["bram"] = {
+		"id": "bram", "role": "fieldhand", "hire_tier": 0, "upfront_paid": 100, "daily_wage": 10,
+		"paused": false, "hired_day": 1,
+		"order": HelperManager.sanitize_order("fieldhand", {"crop_id": "wheat", "plot": "main_plot"}),
+		"state": {"status": "ready", "status_reason": "Standing order active", "worked_day": 0},
+	}
+	# Sleep -> Summary opens with ripe crop line, active NPC job + helper contract preserved
+	TimeManager.sleep_now()
+	await wait(2)
+	ok(main.summary.visible and "Ready to harvest: Wheat ×1" in main.summary._body.text,
+		"Day Complete displays Ready to harvest crop counts when crops ripen overnight")
+	ok(mira.has_task and mira.state == "WATER_CROPS",
+		"Sleep preserves active overnight villager farming job")
+	var bram_after: Dictionary = HelperManager.get_contract("bram")
+	ok(not bram_after.is_empty() and not bool(bram_after.get("paused", false)) and str((bram_after.get("order", {}) as Dictionary).get("plot", "")) == "main_plot",
+		"Sleep preserves active hired helper standing contract and order")
+	main.summary.close()
+	await wait_sec(0.2)
+	# Day 2 morning automatically triggers s02_first_help -> met_mira -> objective updates to Day 3+ Tobi gate
+	ok(main.cutscene.visible, "Day 2 morning triggers s02_first_help")
+	main.cutscene.skip_scene()
+	await wait(2)
+	ok(StoryManager.is_flag_set("met_mira") and StoryManager.is_flag_set("unlock_village_a"),
+		"Day 2 s02_first_help grants met_mira and unlock_village_a")
+	var obj_d2: Dictionary = StoryManager.current_objective()
+	ok(obj_d2.get("id", "") == "s03_tobi_intro" and "Day 3+" in str(obj_d2.get("hud_text", "")) and "Day 3+" in str(obj_d2.get("condition", "")),
+		"Day 2 post-Mira objective clearly displays Tobi story timing gate (Day 3+)")
+	HelperManager.reset()
+	mira.cancel_task()
 	step_finished = true

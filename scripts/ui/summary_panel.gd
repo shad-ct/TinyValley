@@ -57,5 +57,5 @@ func show_summary(day: int, s: Dictionary) -> void:
 
 
 func close() -> void:
-	super.close()
 	TimeManager.resume("summary")
+	super.close()

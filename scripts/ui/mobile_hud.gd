@@ -93,6 +93,7 @@ func _ready() -> void:
 	EventBus.inventory_changed.connect(refresh_hotbar)
 	EventBus.gold_changed.connect(func(_g: int) -> void: _refresh_top())
 	EventBus.flag_changed.connect(func(_f: String, _v: bool) -> void: refresh_story_hint())
+	EventBus.scene_finished.connect(func(_s: String, _sk: bool) -> void: refresh_story_hint())
 	EventBus.quest_updated.connect(func(_q: String) -> void: refresh_story_hint())
 	EventBus.planted.connect(func(_c: String) -> void: refresh_story_hint())
 	EventBus.crop_changed.connect(func(_cell: Vector2i) -> void: refresh_story_hint())

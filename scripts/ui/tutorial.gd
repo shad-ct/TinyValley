@@ -9,9 +9,9 @@ const STEPS: Array = [
 	{"text": "Tap the Hoe, face the grass inside the plot, and press the big button to till.", "event": "till", "slot": 0},
 	{"text": "Pick the Seeds and plant on the tilled soil.", "event": "plant", "slot": 2},
 	{"text": "Grab the Watering can and water your seedling.", "event": "water", "slot": 1},
-	{"text": "Walk to your front door and tap Sleep to grow your crops.", "event": "sleep", "slot": -1},
+	{"text": "Go inside Gran's House and tap Sleep by the bed to grow your crops.", "event": "sleep", "slot": -1},
 	{"text": "Good morning! Mira is on the farm. Walk up to her and tap Talk.", "event": "talk", "slot": -1},
-	{"text": "Tap 'Water crops' and watch her get to work!", "event": "chip", "slot": -1},
+	{"text": "Tap 'Ask for help' then 'Water crops' and watch her get to work!", "event": "chip", "slot": -1},
 ]
 
 var step: int = -1
@@ -49,10 +49,11 @@ func _show() -> void:
 	if step < 0 or step >= STEPS.size():
 		return
 	var s: Dictionary = STEPS[step]
+	var vs: Vector2 = get_viewport_rect().size
+	_label.custom_minimum_size = Vector2(minf(560.0, maxf(240.0, vs.x - 160.0)), 0)
 	_label.add_theme_font_size_override("font_size", int(22 * Settings.text_scale()))
 	_label.text = str(s["text"])
 	_panel.reset_size()
-	var vs: Vector2 = get_viewport_rect().size
 	_panel.position = Vector2((vs.x - _panel.size.x) / 2.0, float(TVUITheme.safe_insets(vs)["top"]) + 140.0)
 	hint_slot.emit(int(s["slot"]))
 

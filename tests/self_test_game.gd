@@ -10,7 +10,7 @@ var vr: Rect2 = Rect2()
 func steps() -> Array:
 	return [["t_data", 8000], ["t_boot", 10000], ["t_menu_layout", 8000], ["t_hud_layout", 10000],
 		["t_farming", 15000], ["t_panels_layout", 15000], ["t_economy", 10000], ["t_save", 10000],
-		["t_validator", 10000], ["t_story_foundation", 12000], ["t_early_slice", 20000], ["t_full_story_and_world", 25000], ["t_npcs", 45000], ["t_helpers", 25000], ["t_character_chat", 15000], ["t_porch_cat", 12000], ["t_portal", 12000], ["t_qa_regressions", 15000]]
+		["t_validator", 10000], ["t_story_foundation", 12000], ["t_early_slice", 20000], ["t_full_story_and_world", 25000], ["t_npcs", 45000], ["t_helpers", 25000], ["t_character_chat", 15000], ["t_porch_cat", 12000], ["t_portal", 12000], ["t_qa_regressions", 15000], ["t_qa_shops_and_story", 20000]]
 
 
 func ok(cond: bool, what: String, detail: String = "") -> void:
@@ -138,6 +138,7 @@ func t_hud_layout() -> void:
 				var act: Rect2 = Rect2(hud.action_btn.position, hud.action_btn.size)
 				var inter: Rect2 = Rect2(hud.interact_btn.position, hud.interact_btn.size)
 				var hint: Rect2 = Rect2(hud.interact_hint_panel.position, hud.interact_hint_panel.size)
+				var shint: Rect2 = Rect2(hud.story_hint_panel.position, hud.story_hint_panel.size)
 				var bar: Rect2 = Rect2(hud.hotbar.position, hud.hotbar.size)
 				var top: Rect2 = Rect2(hud.top_bar.position, hud.top_bar.size)
 				var j: TVJoystick = hud.joystick
@@ -145,12 +146,13 @@ func t_hud_layout() -> void:
 				var jc: Vector2 = j.position + Vector2(jx, j.size.y - j.base_radius - j.bottom_margin)
 				var joy: Rect2 = Rect2(jc - Vector2.ONE * j.base_radius, Vector2.ONE * j.base_radius * 2.0)
 				var tag: String = "%dx%d%s%s" % [int(s.x), int(s.y), " left-handed" if lh else "", " large" if lg else ""]
-				var all_in: bool = screen.encloses(act) and screen.encloses(inter) and screen.encloses(hint) and screen.encloses(bar) \
+				var all_in: bool = screen.encloses(act) and screen.encloses(inter) and screen.encloses(hint) and screen.encloses(shint) and screen.encloses(bar) \
 					and screen.encloses(top) and screen.encloses(joy)
-				ok(all_in, "HUD controls on screen " + tag, "action %s talk %s hint %s hotbar %s top %s joystick %s" % [act, inter, hint, bar, top, joy])
+				ok(all_in, "HUD controls on screen " + tag, "action %s talk %s hint %s story %s hotbar %s top %s joystick %s" % [act, inter, hint, shint, bar, top, joy])
 				var clear: bool = not act.intersects(bar) and not inter.intersects(bar) and not act.intersects(inter) \
 					and not hint.intersects(bar) and not hint.intersects(top) and not hint.intersects(act) and not hint.intersects(inter) \
-					and not hint.intersects(joy) and not joy.intersects(bar) and not top.intersects(act) and not top.intersects(joy)
+					and not hint.intersects(joy) and not shint.intersects(top) and not shint.intersects(joy) and not shint.intersects(act) \
+					and not shint.intersects(inter) and not shint.intersects(bar) and not joy.intersects(bar) and not top.intersects(act) and not top.intersects(joy)
 				ok(clear, "HUD controls don't overlap " + tag, "action %s talk %s hint %s hotbar %s joystick %s" % [act, inter, hint, bar, joy])
 				ok(hud.top_bar.get_combined_minimum_size().x <= top.size.x + 1.0, "top bar fits " + tag,
 					"needs %d px, has %d" % [int(hud.top_bar.get_combined_minimum_size().x), int(top.size.x)])
@@ -1180,4 +1182,191 @@ func t_qa_regressions() -> void:
 	ok(WorldState.current_interior_room == "gran", "QA-04 unknown legacy interior save falls back safely to Gran's House")
 	main._travel_to("farm")
 	await wait(1)
+	step_finished = true
+
+
+func t_qa_shops_and_story() -> void:
+	# ---- QA-06: Clear premise, HUD objective tracking, Journal -> Story guidance ----
+	Settings.set_value("hud_story_hint", true)
+	main._start_game(false)
+	await wait(2)
+	var intro_scene: Dictionary = GameData.scenes.get("s00_intro", {})
+	ok("inherited" in str(intro_scene.get("recap", "")).to_lower() and not ("wayfinder" in str(intro_scene).to_lower()),
+		"QA-06 intro explains inherited farm without spoiling Lantern story")
+	if main.cutscene.visible:
+		main.cutscene.skip_scene()
+		await wait(1)
+	ok(StoryManager.current_objective().get("id", "") == "s01_tin" and "seed tin" in main.hud.story_hint_btn.text.to_lower(),
+		"QA-06 skipping s00_intro immediately updates HUD hint to open Gran's seed tin")
+	if main.cutscene.visible:
+		main.cutscene.skip_scene()
+		await wait(1)
+	ok(StoryManager.current_objective().get("id", "") == "first_wheat",
+		"QA-06 Day 1 after tin points to planting and watering first wheat")
+	# Hide HUD hint -> HUD hides it, Journal -> Story still displays full Main Story card and awards no flags
+	var before_flags: int = StoryManager.to_dict()["flags"].size()
+	main.hud.story_hide_btn.pressed.emit()
+	await wait(1)
+	ok(not main.hud.story_hint_panel.visible and StoryManager.current_objective().get("id", "") == "first_wheat",
+		"QA-06 hiding HUD story hint does not erase Story objective")
+	main.journal._select_tab("story")
+	main.journal.open()
+	await wait(1)
+	ok(main.journal.visible and StoryManager.to_dict()["flags"].size() == before_flags,
+		"QA-06 reading Journal -> Story never alters story/quest flags")
+	main.journal.close()
+	Settings.set_value("hud_story_hint", true)
+	# Plant & water 1 cell -> objective advances to sleep for Day 2
+	main._travel_to("farm")
+	await wait(1)
+	WorldState.till(Vector2i(12, 9))
+	WorldState.plant(Vector2i(12, 9), "wheat")
+	WorldState.water(Vector2i(12, 9))
+	await wait(1)
+	ok(StoryManager.current_objective().get("id", "") == "sleep_day2",
+		"QA-06 planting & watering updates objective to sleep for Day 2")
+	# Time / day gate checks: Met Tobi on Day 4 morning waits for 5:30 PM, then unlocks at 17:30
+	StoryManager.set_flag("met_mira")
+	StoryManager.set_flag("met_tobi")
+	WorldState.day = 4
+	TimeManager.time_minutes = 600.0
+	var obj_wren_wait: Dictionary = StoryManager.current_objective()
+	ok(obj_wren_wait.get("id", "") == "s04_wren_intro" and "5:30 PM" in str(obj_wren_wait.get("condition", "")),
+		"QA-06 Day 4 morning waits cleanly for Wren 5:30 PM dusk gate")
+	TimeManager.time_minutes = 1055.0
+	main.hud._refresh_top()
+	ok(StoryManager.current_objective().get("condition", "") == "" and "Meet Wren" in main.hud.story_hint_btn.text,
+		"QA-06 reaching 5:30 PM updates HUD hint & removes waiting condition")
+	# Mid/late progression: MQ01 overnight wait keeps Highgate ahead of Letter 5
+	StoryManager.set_flag("met_wren")
+	StoryManager.set_flag("woods_open")
+	StoryManager.set_flag("tobi_h3")
+	StoryManager.set_flag("riddle_1_done")
+	StoryManager.set_flag("riddle_2_done")
+	StoryManager.set_flag("well_found")
+	WorldState.add_item("wood", 6)
+	QuestManager.start_quest("MQ01")
+	StoryManager.set_flag("mq01_started")
+	StoryManager.set_flag("cart_repair_started")
+	StoryManager.set_flag("tobi_h6")
+	StoryManager.set_flag("tobi_h6_coda_pending")
+	QuestManager.quests["MQ01"]["step"] = 2
+	QuestManager.quests["MQ01"]["wait_left"] = 1
+	var obj_mq: Dictionary = StoryManager.current_objective()
+	ok(obj_mq.get("id", "") == "mq01_wait" and not ("letter 5" in str(obj_mq).to_lower()),
+		"QA-06 overnight MQ01 repair wait keeps Highgate objective ahead of Letter 5")
+	# Once Highgate opens, Letter 5 hint unlocks cleanly
+	StoryManager.set_flag("market_open")
+	ok(StoryManager.current_objective().get("id", "") == "highgate_letter_5",
+		"QA-06 Highgate opened unlocks Gatekeeper's Niche / Letter 5 hint")
+	# Postponement check: Day 35 pre-festival does not break guidance
+	StoryManager.set_flag("shard_hearth")
+	StoryManager.set_flag("shard_ledger")
+	StoryManager.set_flag("shard_riddle")
+	WorldState.day = 35
+	ok(StoryManager.current_objective().get("id", "") == "s13_festival_announce",
+		"QA-06 missed-day postponement on Day 35 still points cleanly to festival announcement")
+	# Post-game replaces main story step with optional free-play suggestion
+	StoryManager.set_flag("epilogue_done")
+	StoryManager.set_flag("post_game")
+	main.hud.refresh_story_hint()
+	ok(StoryManager.current_objective().get("id", "") == "post_game" and main.hud.story_hint_btn.text.begins_with("Optional"),
+		"QA-06 post-game replaces main objective with optional free-play suggestion")
+
+	# ---- QA-05: Affordable pre-Highgate purchase, Bakery Bag/Gift use, Tobi Home Goods, Highgate Decor ----
+	StoryManager.reset()
+	WorldState.new_game()
+	HelperManager.reset()
+	StoryManager.set_flag("intro_done")
+	StoryManager.set_flag("tin_opened")
+	StoryManager.set_flag("met_mira")
+	StoryManager.set_flag("met_tobi")
+	WorldState.gold = 90 # Pre-Highgate Pebblebrook purse, >= 60g + 8g + 15g
+	# Hobb's Bakery via GoodsPanel: cancel charges 0g; buy 8g roll & 15g pie slice succeeds & keeps Helper totals 0
+	main.goods_panel.open_shop("bakery")
+	await wait(1)
+	main.goods_panel.request_buy("bakery_roll")
+	main.goods_panel.cancel_purchase()
+	ok(WorldState.gold == 90 and WorldState.count("bakery_roll") == 0,
+		"QA-05 cancelled Bakery purchase charges nothing")
+	main.goods_panel.request_buy("bakery_roll")
+	main.goods_panel.confirm_purchase()
+	main.goods_panel.request_buy("bakery_pie_slice")
+	main.goods_panel.confirm_purchase()
+	ok(WorldState.gold == 67 and WorldState.count("bakery_roll") == 1 and WorldState.count("bakery_pie_slice") == 1,
+		"QA-05 pre-Highgate Hobb's Bakery purchase deducts exact 8g + 15g into bag")
+	ok(HelperManager.today_wages == 0 and HelperManager.today_purchases == 0,
+		"QA-05 personal shop purchases never mix into HelperManager wages or seed budgets")
+	# Explicit Bag use consumes treat and lifts villager mood cleanly
+	var mood_before: int = int(WorldState.npc("mira").get("mood", 5))
+	main.bag.open()
+	await wait(1)
+	main.bag._select_consumable("bakery_roll")
+	main.bag._use_selected()
+	main.bag.close()
+	ok(WorldState.count("bakery_roll") == 0 and int(WorldState.npc("mira").get("mood", 0)) >= mini(10, mood_before + 1),
+		"QA-05 explicit Bag Use eats Hearth Roll and raises villager mood")
+	# Full inventory (12 distinct slots) rejects new Bakery item without deducting gold
+	WorldState.gold = 40
+	WorldState.inventory.clear()
+	for idx in 12:
+		WorldState.inventory["crop_dummy_%d" % idx] = 1
+	var full_res: Dictionary = WorldState.buy_good("bakery_roll", 1)
+	ok(not bool(full_res.get("ok", true)) and str(full_res.get("reason", "")) == "bag_full" and WorldState.gold == 40,
+		"QA-05 full 12-slot inventory rejects Bakery purchase without charging gold")
+	WorldState.inventory.clear()
+	# Insufficient funds rejects without debt
+	WorldState.gold = 5
+	var broke_res: Dictionary = WorldState.buy_good("bakery_roll", 1)
+	ok(not bool(broke_res.get("ok", true)) and WorldState.gold == 5,
+		"QA-05 insufficient gold rejects purchase cleanly")
+	# Tobi's Home Goods: 60g Woven Hearth Rug owned once, rendered inside Gran's House, duplicate blocked, save/reload keeps it
+	WorldState.gold = 65
+	main.goods_panel.open_shop("home_goods")
+	await wait(1)
+	main.goods_panel.request_buy("decor_rug")
+	main.goods_panel.confirm_purchase()
+	ok(WorldState.gold == 5 and StoryManager.is_flag_set("decor_rug_owned") and StoryManager.is_flag_set("decor_rug_placed"),
+		"QA-05 Tobi Home Goods charges 60g once and places rug")
+	var dup_res: Dictionary = WorldState.buy_good("decor_rug", 1)
+	ok(not bool(dup_res.get("ok", true)) and str(dup_res.get("reason", "")) == "already_owned" and WorldState.gold == 5,
+		"QA-05 duplicate Home Goods decor purchase blocked with 0g charge")
+	main._travel_to("interior", "home_kitchen")
+	await wait(1)
+	ok(main.entities.get_node_or_null("DecorRug") != null,
+		"QA-05 owned rug renders visually inside Gran's House")
+	# Toggle off in shop -> disappears when entering Gran's House; Save + Reload keeps ownership & state
+	main._travel_to("interior", "tobi_front")
+	await wait(1)
+	main.goods_panel.toggle_decor("decor_rug")
+	main._travel_to("interior", "home_kitchen")
+	await wait(1)
+	ok(main.entities.get_node_or_null("DecorRug") == null and StoryManager.is_flag_set("decor_rug_owned"),
+		"QA-05 tucking away rug removes visual without losing ownership")
+	main._travel_to("interior", "tobi_front")
+	await wait(1)
+	main.goods_panel.toggle_decor("decor_rug")
+	main._travel_to("interior", "home_kitchen")
+	await wait(1)
+	SaveManager.save_game()
+	main._travel_to("village_a")
+	await wait(1)
+	WorldState.new_game()
+	SaveManager.load_game()
+	main._travel_to("interior", "home_kitchen")
+	main.hud.refresh_story_hint()
+	await wait(1)
+	ok(StoryManager.is_flag_set("decor_rug_owned") and main.entities.get_node_or_null("DecorRug") != null,
+		"QA-05 decor ownership & display survive save/reload cleanly")
+	ok("Story" in main.hud.story_hint_btn.text, "QA-06 HUD story hint refreshes after save reload")
+	# Highgate Market optional porch lantern (240g) never sets shards/festival flags
+	WorldState.gold = 250
+	var lantern_res: Dictionary = WorldState.buy_good("decor_porch_lantern", 1)
+	ok(bool(lantern_res.get("ok", false)) and WorldState.gold == 10,
+		"QA-05 Highgate Brass Porch Lantern costs 240g")
+	main._travel_to("farm")
+	await wait(1)
+	ok(main.entities.get_node_or_null("PorchDecorLantern") != null and not StoryManager.is_flag_set("shards_all") and not StoryManager.is_flag_set("festival_done"),
+		"QA-05 Highgate porch lantern renders on porch and never triggers Wayfinder Lantern/shards")
+	main.goods_panel.close()
 	step_finished = true

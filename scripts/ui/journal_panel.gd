@@ -56,17 +56,36 @@ func _add_line(txt: String, size: int = 19, col: Color = TVUITheme.BROWN) -> voi
 
 
 func _render_story() -> void:
-	_add_line("Heir: %s   |   Day %d   |   %s" % [StoryManager.player_name, WorldState.day, StoryManager.tone_summary()], 20, TVUITheme.BROWN_SOFT)
-	var act: String = "Prologue: Plant First"
-	if StoryManager.is_flag_set("post_game"):
-		act = "Epilogue: Quiet Days"
-	elif StoryManager.is_flag_set("festival_announced"):
-		act = "Act IV: Lantern Night"
-	elif StoryManager.is_flag_set("woods_open"):
-		act = "Act III: Letters & Shards"
-	elif StoryManager.is_flag_set("met_mira"):
-		act = "Act I-II: Roots & Neighbors"
-	_add_line(act, 24)
+	var obj: Dictionary = StoryManager.current_objective()
+	_add_line("Heir: %s   |   Day %d   |   %s" % [StoryManager.player_name, WorldState.day, StoryManager.tone_summary()], 18, TVUITheme.BROWN_SOFT)
+	var is_post: bool = str(obj.get("id", "")) == "post_game"
+	_add_line(("Optional Free Play" if is_post else "Main Story") + " — " + str(obj.get("stage", "Story")), 24)
+	var card: PanelContainer = PanelContainer.new()
+	card.add_theme_stylebox_override("panel", TVUITheme.box(TVUITheme.CREAM_DARK, 12, TVUITheme.BROWN_SOFT, 2, 12))
+	_body.add_child(card)
+	var cv: VBoxContainer = VBoxContainer.new()
+	cv.add_theme_constant_override("separation", 6)
+	card.add_child(cv)
+	for sec in [
+		["What happened", str(obj.get("what_happened", ""))],
+		["What to do now", str(obj.get("what_now", ""))],
+		["Who / where", str(obj.get("who_where", ""))],
+	]:
+		var sl: Label = TVUITheme.label("%s: %s" % [str(sec[0]), str(sec[1])], 18)
+		sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		cv.add_child(sl)
+	var cond: String = str(obj.get("condition", ""))
+	if cond != "":
+		var cl: Label = TVUITheme.label("Timing / gate: " + cond, 17, TVUITheme.HONEY.darkened(0.45))
+		cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		cv.add_child(cl)
+	var hud_shown: bool = Settings.b("hud_story_hint")
+	var tog: Button = TVUITheme.button("Hide HUD Story Hint" if hud_shown else "Show HUD Story Hint", Vector2(240, 44))
+	tog.pressed.connect(func() -> void:
+		Settings.set_value("hud_story_hint", not Settings.b("hud_story_hint"))
+		refresh())
+	cv.add_child(tog)
+	_add_line("Side Quests live under the Quests tab; optional Goals live under the HUD Goals button.", 16, TVUITheme.BROWN_SOFT)
 	var shards: Array[String] = []
 	if StoryManager.is_flag_set("shard_hearth"):
 		shards.append("Hearth")
@@ -75,10 +94,11 @@ func _render_story() -> void:
 	if StoryManager.is_flag_set("shard_riddle"):
 		shards.append("Riddle")
 	_add_line("Wayfinder Shards (%d/3): %s" % [shards.size(), ", ".join(PackedStringArray(shards)) if not shards.is_empty() else "None yet"], 19, TVUITheme.GREEN.darkened(0.25))
+	_add_line("Story Log", 20)
 	if StoryManager.journal_story.is_empty():
-		_add_line("Open the seed tin inside Gran's House to begin.", 19, TVUITheme.BROWN_SOFT)
+		_add_line("Open the seed tin inside Gran's House to begin.", 18, TVUITheme.BROWN_SOFT)
 	for entry in StoryManager.journal_story:
-		_add_line("• " + str(entry), 19)
+		_add_line("• " + str(entry), 18)
 
 
 func _render_quests() -> void:

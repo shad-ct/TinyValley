@@ -31,6 +31,7 @@ var journal: TVJournalPanel
 var cutscene: TVCutscenePanel
 var ambient_dialog: TVAmbientDialog
 var help_board: TVHelpBoardPanel
+var goods_panel: TVGoodsPanel
 var summary: TVSummaryPanel
 var settings_panel: TVSettingsPanel
 var credits: TVCreditsPanel
@@ -259,6 +260,8 @@ func _build_ui() -> void:
 	ui_root.add_child(ambient_dialog)
 	help_board = TVHelpBoardPanel.new()
 	ui_root.add_child(help_board)
+	goods_panel = TVGoodsPanel.new()
+	ui_root.add_child(goods_panel)
 	shop = TVShopPanel.new()
 	ui_root.add_child(shop)
 	bag = TVBagPanel.new()
@@ -297,6 +300,9 @@ func _connect_signals() -> void:
 	hud.bag_pressed.connect(func() -> void: bag.open())
 	hud.goals_pressed.connect(func() -> void: goals_panel.open())
 	hud.journal_pressed.connect(func() -> void: journal.open())
+	hud.story_hint_pressed.connect(func() -> void:
+		journal._select_tab("story")
+		journal.open())
 	hud.sit_toggled.connect(func(active: bool) -> void: _sit_active = active)
 	menu.continue_game.connect(_start_game.bind(true))
 	menu.new_game.connect(_start_game.bind(false))
@@ -319,6 +325,7 @@ func _connect_signals() -> void:
 	EventBus.settings_changed.connect(_on_settings_changed)
 	EventBus.helpers_changed.connect(_sync_helper_actors)
 	help_board.chat_helper_requested.connect(_on_chat_helper_requested)
+	ambient_dialog.open_goods_shop.connect(func(sid: String) -> void: goods_panel.open_shop(sid))
 	summary.closed.connect(_on_summary_closed)
 	message.choice.connect(_on_message_choice)
 
@@ -376,6 +383,7 @@ func _start_game(from_save: bool) -> void:
 	InputRouter.unblock("menu")
 	hud.visible = true
 	hud.refresh_hotbar()
+	hud.refresh_story_hint()
 	_in_game = true
 	SaveManager.game_active = true
 	TimeManager.start()
@@ -692,6 +700,10 @@ func _interact() -> void:
 				EventBus.toast.emit("Nothing to ship. Harvest crops first.")
 		"shop":
 			shop.open()
+		"home_goods":
+			goods_panel.open_shop("home_goods")
+		"highgate_decor":
+			goods_panel.open_shop("highgate_decor")
 		"help_board":
 			if HelperManager.is_unlocked():
 				help_board.open()

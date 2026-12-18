@@ -1,8 +1,12 @@
 class_name TVBagPanel
 extends TVModalPanel
-## Backpack: 12 slots, stack 99. Tap a seed to make it the planting seed.
+## Backpack: 12 slots, stack 99. Tap a seed to plant it, or tap an edible treat to use it explicitly.
 
 var _grid: GridContainer
+var _action_box: HBoxContainer
+var _action_lbl: Label
+var _action_btn: Button
+var _selected_consumable: String = ""
 var _info: Label
 
 
@@ -17,6 +21,17 @@ func _build() -> void:
 	_grid.add_theme_constant_override("h_separation", 10)
 	_grid.add_theme_constant_override("v_separation", 10)
 	content.add_child(_grid)
+	_action_box = HBoxContainer.new()
+	_action_box.visible = false
+	_action_box.add_theme_constant_override("separation", 10)
+	content.add_child(_action_box)
+	_action_lbl = TVUITheme.label("", 17)
+	_action_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_action_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_action_box.add_child(_action_lbl)
+	_action_btn = TVUITheme.button("Eat", Vector2(120, 48))
+	_action_btn.pressed.connect(_use_selected)
+	_action_box.add_child(_action_btn)
 	_info = TVUITheme.label("", 18, TVUITheme.BROWN_SOFT)
 	_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(_info)
@@ -25,6 +40,8 @@ func _build() -> void:
 
 func refresh() -> void:
 	clear_box(_grid)
+	if _selected_consumable != "" and WorldState.count(_selected_consumable) <= 0:
+		_selected_consumable = ""
 	var items: Array = WorldState.inventory.keys()
 	items.sort()
 	for i in 12:
@@ -42,13 +59,40 @@ func refresh() -> void:
 				b.pressed.connect(_select_seed.bind(GameData.crop_for_item(item)))
 				if GameData.crop_for_item(item) == WorldState.selected_seed:
 					b.add_theme_stylebox_override("normal", TVUITheme.box(TVUITheme.GREEN.lightened(0.35), 12, TVUITheme.BROWN, 3, 8))
+			elif WorldState.is_consumable(item):
+				b.pressed.connect(_select_consumable.bind(item))
+				if item == _selected_consumable:
+					b.add_theme_stylebox_override("normal", TVUITheme.box(TVUITheme.HONEY.lightened(0.35), 12, TVUITheme.BROWN, 3, 8))
 		else:
 			b.disabled = true
 		_grid.add_child(b)
-	_info.text = "In the shipping bin: %d (paid when you sleep). Tap seeds to plant them." % WorldState.bin_count()
+	_action_box.visible = _selected_consumable != "" and WorldState.count(_selected_consumable) > 0
+	if _action_box.visible:
+		var nm: String = GameData.item_name(_selected_consumable)
+		var eff: String = str(GameData.good_item(_selected_consumable).get("effect", "Share via Chat → Give gift, or eat now for village cheer."))
+		_action_lbl.text = "%s: %s" % [nm, eff]
+	_info.text = "In the shipping bin: %d (paid when you sleep). Tap seeds to plant or treats to eat." % WorldState.bin_count()
+
+
+func _select_consumable(item_id: String) -> void:
+	_selected_consumable = item_id
+	refresh()
+
+
+func _use_selected() -> void:
+	if _selected_consumable == "":
+		return
+	var res: Dictionary = WorldState.use_consumable(_selected_consumable)
+	if bool(res.get("ok", false)):
+		AudioManager.play_sfx("harvest")
+		EventBus.toast.emit(str(res.get("message", "Shared warmth!")))
+		if WorldState.count(_selected_consumable) <= 0:
+			_selected_consumable = ""
+	refresh()
 
 
 func _select_seed(crop_id: String) -> void:
+	_selected_consumable = ""
 	WorldState.selected_seed = crop_id
 	EventBus.inventory_changed.emit()
 	EventBus.toast.emit("Planting: " + str(GameData.crop(crop_id).get("name", crop_id)))

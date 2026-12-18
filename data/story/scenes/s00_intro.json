@@ -5,10 +5,10 @@
   "priority": 100,
   "when": {"not_flags": ["intro_done"]},
   "skippable": true,
-  "recap": "You arrived at Marigold Acre with Gran Mari's letter and seed tin.",
+  "recap": "You inherited Gran Mari's farm, Marigold Acre. Get it growing and meet the neighbors.",
   "steps": [
-    {"type": "card", "key": "story.s00_intro.1", "text": "Gran Mari left you three things."},
-    {"type": "card", "key": "story.s00_intro.2", "text": "A farm. A seed tin. And a letter that begins: 'Plant first. Unpack later.'"},
+    {"type": "card", "key": "story.s00_intro.1", "text": "You inherited Gran Mari's farm, Marigold Acre."},
+    {"type": "card", "key": "story.s00_intro.2", "text": "Get it growing and meet the neighbors. Her seed tin and note wait in the kitchen: 'Plant first. Unpack later.'"},
     {"type": "name_entry", "key": "story.s00_intro.3", "prompt": "What do they call you in Pebblebrook?", "default": "Sprout"},
     {"type": "card", "key": "story.s00_intro.4", "text": "Welcome home, {player}."}
   ],

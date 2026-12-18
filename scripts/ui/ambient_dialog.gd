@@ -2,6 +2,8 @@ class_name TVAmbientDialog
 extends TVModalPanel
 ## Template-only Talk dialog for ambient villagers and travelers (08 section 6, 10 section 5).
 
+signal open_goods_shop(shop_id: String)
+
 var _npc: TVAmbientNPC = null
 var _portrait: TextureRect
 var _name_lbl: Label
@@ -92,11 +94,20 @@ func _rebuild_buttons() -> void:
 		tb.pressed.connect(_on_talk_node.bind(str(tn["node"])))
 		_actions_box.add_child(tb)
 
-	# Highgate market sell bonus option if in market and npc is marn/juniper
+	# Hobb's Bakery (early affordable non-seed treats, keeps quests separate)
+	if _npc.id == "hobb":
+		var bb: Button = TVUITheme.button("Bakery Treats", Vector2(0, 52))
+		bb.pressed.connect(_on_open_goods.bind("bakery"))
+		_actions_box.add_child(bb)
+
+	# Highgate market sell bonus & optional porch decor counter if in market and npc is marn/juniper
 	if ZoneManager.current_zone == "market" and _npc.id in ["marn", "juniper"]:
 		var sb: Button = TVUITheme.button("Sell crops (+10%)" if not StoryManager.has_perk("market_discount") else "Sell crops (+20%)", Vector2(0, 52))
 		sb.pressed.connect(_on_market_sell)
 		_actions_box.add_child(sb)
+		var db: Button = TVUITheme.button("Porch Goods", Vector2(0, 52))
+		db.pressed.connect(_on_open_goods.bind("highgate_decor"))
+		_actions_box.add_child(db)
 
 
 func _quest_def(qid: String) -> Dictionary:
@@ -138,6 +149,11 @@ func _on_talk_node(node_id: String) -> void:
 	var reply: String = QuestManager.run_talk_node(_npc.id, node_id)
 	_body_lbl.text = "\"" + reply + "\""
 	_rebuild_buttons()
+
+
+func _on_open_goods(shop_id: String) -> void:
+	close()
+	open_goods_shop.emit(shop_id)
 
 
 func _on_market_sell() -> void:

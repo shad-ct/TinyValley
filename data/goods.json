@@ -1,0 +1,72 @@
+{
+ "shops": {
+  "bakery": {
+   "title": "Hobb's Bakery Counter",
+   "subtitle": "Warm, repeatable treats for your bag. Eat for a small boost or gift to neighbors — no hunger meter or spoilage.",
+   "items": ["bakery_roll", "bakery_pie_slice"]
+  },
+  "home_goods": {
+   "title": "Tobi's Home Goods",
+   "subtitle": "Buy once to keep forever, then display or tuck away inside Gran's House.",
+   "items": ["decor_rug", "decor_shelf"]
+  },
+  "highgate_decor": {
+   "title": "Highgate Brass & Porch",
+   "subtitle": "Optional late-valley craftwork for Gran's porch. Purely decorative — never changes the story lantern.",
+   "items": ["decor_porch_lantern"]
+  }
+ },
+ "items": {
+  "bakery_roll": {
+   "shop": "bakery",
+   "kind": "consumable",
+   "name": "Hearth Roll",
+   "price": 8,
+   "effect": "+1 cheer to Mira, Tobi & Wren when eaten, or gift in Chat",
+   "power": 1,
+   "icon": "res://assets/verified/icon_bread.png"
+  },
+  "bakery_pie_slice": {
+   "shop": "bakery",
+   "kind": "consumable",
+   "name": "Spiced Pie Slice",
+   "price": 15,
+   "effect": "+2 cheer to Mira, Tobi & Wren when eaten, or gift in Chat",
+   "power": 2,
+   "icon": "res://assets/verified/icon_cake.png"
+  },
+  "decor_rug": {
+   "shop": "home_goods",
+   "kind": "decor",
+   "location": "Gran's House floor",
+   "name": "Woven Hearth Rug",
+   "price": 60,
+   "effect": "Places a warm woven rug inside Gran's House",
+   "flag_owned": "decor_rug_owned",
+   "flag_placed": "decor_rug_placed",
+   "icon": "res://assets/original/rain_garden.png"
+  },
+  "decor_shelf": {
+   "shop": "home_goods",
+   "kind": "decor",
+   "location": "Gran's House shelf",
+   "name": "Terracotta Planter",
+   "price": 120,
+   "effect": "Adds a bright clay planter by Gran's window",
+   "flag_owned": "decor_shelf_owned",
+   "flag_placed": "decor_shelf_placed",
+   "icon": "res://assets/village/flower_pot_red.png"
+  },
+  "decor_porch_lantern": {
+   "shop": "highgate_decor",
+   "kind": "decor",
+   "location": "Gran's porch",
+   "name": "Brass Porch Lantern",
+   "price": 240,
+   "effect": "Hangs a decorative brass lantern on Gran's porch",
+   "flag_owned": "decor_lantern_owned",
+   "flag_placed": "decor_lantern_placed",
+   "icon": "res://assets/original/paper_lantern.png"
+  }
+ }
+}

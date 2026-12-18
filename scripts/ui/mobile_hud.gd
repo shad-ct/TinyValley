@@ -6,6 +6,7 @@ signal menu_pressed
 signal bag_pressed
 signal goals_pressed
 signal journal_pressed
+signal story_hint_pressed
 signal sit_toggled(active: bool)
 
 const TOOL_NAMES: Array = ["Hoe", "Water", "Seeds", "Pick"]
@@ -22,6 +23,9 @@ var gold_label: Label
 var forecast_label: Label
 var toast_label: Label
 var top_bar: HBoxContainer
+var story_hint_panel: PanelContainer
+var story_hint_btn: Button
+var story_hide_btn: Button
 var sit_btn: Button
 var sit_active: bool = false
 var selected_tool: int = 0
@@ -85,9 +89,17 @@ func _ready() -> void:
 	EventBus.toast.connect(show_toast)
 	EventBus.inventory_changed.connect(refresh_hotbar)
 	EventBus.gold_changed.connect(func(_g: int) -> void: _refresh_top())
+	EventBus.flag_changed.connect(func(_f: String, _v: bool) -> void: refresh_story_hint())
+	EventBus.quest_updated.connect(func(_q: String) -> void: refresh_story_hint())
+	EventBus.planted.connect(func(_c: String) -> void: refresh_story_hint())
+	EventBus.crop_changed.connect(func(_cell: Vector2i) -> void: refresh_story_hint())
+	EventBus.tile_changed.connect(func(_cell: Vector2i) -> void: refresh_story_hint())
+	EventBus.day_started.connect(func(_d: int) -> void: refresh_story_hint())
+	EventBus.zone_changed.connect(func(_z: String) -> void: refresh_story_hint())
 	EventBus.settings_changed.connect(apply_layout)
 	resized.connect(apply_layout)
 	refresh_hotbar()
+	refresh_story_hint()
 	apply_layout()
 	call_deferred("apply_layout")
 	get_viewport().size_changed.connect(apply_layout)
@@ -139,6 +151,25 @@ func _build_top_bar() -> void:
 		sit_btn.text = "Sitting..." if sit_active else "Sit Still"
 		sit_toggled.emit(sit_active))
 	add_child(sit_btn)
+	story_hint_panel = PanelContainer.new()
+	story_hint_panel.add_theme_stylebox_override("panel", TVUITheme.box(Color(0.99, 0.96, 0.86, 0.92), 12, TVUITheme.BROWN_SOFT, 2, 6))
+	add_child(story_hint_panel)
+	var sh_row: HBoxContainer = HBoxContainer.new()
+	sh_row.add_theme_constant_override("separation", 6)
+	story_hint_panel.add_child(sh_row)
+	story_hint_btn = TVUITheme.button("Main Story · Loading...", Vector2(0, 34))
+	story_hint_btn.flat = true
+	story_hint_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	story_hint_btn.add_theme_font_size_override("font_size", 16)
+	story_hint_btn.pressed.connect(func() -> void: story_hint_pressed.emit())
+	sh_row.add_child(story_hint_btn)
+	story_hide_btn = TVUITheme.button("×", Vector2(32, 32))
+	story_hide_btn.add_theme_font_size_override("font_size", 16)
+	story_hide_btn.pressed.connect(func() -> void:
+		Settings.set_value("hud_story_hint", false)
+		refresh_story_hint()
+		EventBus.toast.emit("Story hint hidden — view anytime in Journal → Story."))
+	sh_row.add_child(story_hide_btn)
 
 
 func apply_layout() -> void:
@@ -170,8 +201,42 @@ func apply_layout() -> void:
 	hotbar.size = Vector2(hb_w, 72)
 	if sit_btn != null:
 		sit_btn.position = Vector2((vs.x - sit_btn.size.x) / 2.0, hotbar.position.y - 62.0)
+	_layout_story_hint()
 	_layout_interact_hint()
 	_layout_toast()
+
+
+func _layout_story_hint() -> void:
+	if story_hint_panel == null or size.x <= 0.0 or size.y <= 0.0:
+		return
+	var vs: Vector2 = size
+	var ins: Dictionary = TVUITheme.safe_insets(vs)
+	var ml: float = float(ins["left"]) + 24.0
+	var mr: float = float(ins["right"]) + 24.0
+	var max_w: float = clampf(vs.x * 0.44, 240.0, 460.0)
+	max_w = minf(max_w, maxf(180.0, vs.x - ml - mr))
+	var fs: int = int(15 * Settings.text_scale())
+	story_hint_btn.add_theme_font_size_override("font_size", fs)
+	story_hint_btn.custom_minimum_size = Vector2(0, 30)
+	story_hint_panel.custom_minimum_size = Vector2(0, 0)
+	story_hint_panel.reset_size()
+	if story_hint_panel.size.x > max_w:
+		story_hint_btn.custom_minimum_size = Vector2(max_w - 52.0, 30)
+		story_hint_btn.clip_text = true
+		story_hint_panel.size = Vector2(max_w, story_hint_panel.size.y)
+	else:
+		story_hint_btn.clip_text = false
+	story_hint_panel.position = Vector2(ml, top_bar.position.y + top_bar.size.y + 6.0)
+	story_hint_panel.visible = Settings.b("hud_story_hint")
+
+
+func refresh_story_hint() -> void:
+	if story_hint_btn == null:
+		return
+	var obj: Dictionary = StoryManager.current_objective()
+	var prefix: String = "Optional · " if str(obj.get("id", "")) == "post_game" else "Main Story · "
+	story_hint_btn.text = prefix + str(obj.get("hud_text", ""))
+	_layout_story_hint()
 
 
 func _layout_interact_hint() -> void:
@@ -255,7 +320,7 @@ func _short_interact_verb(label_text: String) -> String:
 		return "Sleep"
 	if low.begins_with("ship"):
 		return "Ship"
-	if low.begins_with("buy") or low.begins_with("shop") or low.contains("stall"):
+	if low.begins_with("buy") or low.begins_with("shop") or low.contains("stall") or low.contains("goods"):
 		return "Shop"
 	if low.begins_with("help board"):
 		return "Board"
@@ -313,6 +378,7 @@ func _refresh_top() -> void:
 	var w: String = "Rain" if WorldState.weather == "rainy" else "Sunny"
 	day_label.text = "Day %d  %s  %s" % [WorldState.day, w, TimeManager.clock_string()]
 	gold_label.text = "%d g" % WorldState.gold
+	refresh_story_hint()
 	if forecast_label != null:
 		forecast_label.visible = StoryManager.has_perk("forecast")
 		if forecast_label.visible:

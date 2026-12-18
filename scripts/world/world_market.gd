@@ -93,6 +93,7 @@ func _place_props() -> void:
 	prop(crate_tex, Vector2(576, 210), Vector2(56, 22))
 	marker("stalls_row", Vector2(448, 220))
 	interactable("shop", "Highgate Stall", Vector2(448, 220), 42, "market")
+	interactable("highgate_decor", "Highgate Goods", Vector2(576, 220), 42)
 
 	# SQ11: Three canal ripple spots
 	var ripple_tex: Texture2D = TVArt.region("res://assets/market_32/sp_tiles.png", Rect2(224, 32, 32, 32))

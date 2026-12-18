@@ -96,6 +96,11 @@ func _place_props() -> void:
 	interactable("mailbox", "Mailbox", Vector2(182, 168), 24)
 	marker("mailbox", Vector2(182, 168))
 
+	# Optional Highgate Market porch ornament (QA-05): decorative only, never affects Wayfinder Lantern
+	if StoryManager.is_flag_set("decor_lantern_owned") and StoryManager.is_flag_set("decor_lantern_placed"):
+		var porch_lantern: Sprite2D = prop(TVArt.tex("res://assets/original/paper_lantern.png"), Vector2(142, 150))
+		porch_lantern.name = "PorchDecorLantern"
+
 	_spawn_porch_cat()
 
 	prop(TVArt.tex("res://assets/original/old_pump.png"), Vector2(80, 112), Vector2(12, 8))

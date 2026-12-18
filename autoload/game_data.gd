@@ -22,6 +22,7 @@ var ambient: Dictionary = {}
 var scenes: Dictionary = {}
 var helpers_cfg: Dictionary = {}
 var chat_topics: Dictionary = {}
+var goods_cfg: Dictionary = {}
 
 var _last_pick: Dictionary = {}
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -45,6 +46,7 @@ func _ready() -> void:
 	ambient = _load_dict("res://data/story/ambient.json")
 	helpers_cfg = _load_dict("res://data/helpers.json")
 	chat_topics = _load_dict("res://data/chat_topics.json")
+	goods_cfg = _load_dict("res://data/goods.json")
 	var g: Variant = _load_json("res://data/goals.json")
 	if g is Array:
 		goals = g
@@ -153,6 +155,9 @@ func crop_for_item(item: String) -> String:
 
 
 func item_name(item: String) -> String:
+	var gd: Dictionary = good_item(item)
+	if not gd.is_empty():
+		return str(gd.get("name", item.capitalize()))
 	if forage.has(item):
 		return str((forage[item] as Dictionary).get("name", item.capitalize()))
 	match item:
@@ -180,6 +185,9 @@ func item_name(item: String) -> String:
 
 
 func item_icon(item: String) -> Texture2D:
+	var gd: Dictionary = good_item(item)
+	if not gd.is_empty() and str(gd.get("icon", "")) != "":
+		return TVArt.tex(str(gd["icon"]))
 	if forage.has(item):
 		return TVArt.tex(str((forage[item] as Dictionary).get("icon", "")))
 	match item:
@@ -242,3 +250,21 @@ func gossip_line(speaker: String, listener: String, rainy: bool) -> String:
 	if pool.is_empty():
 		return "..."
 	return str(pool[_rng.randi_range(0, pool.size() - 1)])
+
+
+func goods_shop(shop_id: String) -> Dictionary:
+	var shops: Variant = goods_cfg.get("shops", {})
+	if shops is Dictionary and (shops as Dictionary).has(shop_id):
+		return (shops as Dictionary)[shop_id]
+	return {}
+
+
+func good_item(item_id: String) -> Dictionary:
+	var items: Variant = goods_cfg.get("items", {})
+	if items is Dictionary and (items as Dictionary).has(item_id):
+		return (items as Dictionary)[item_id]
+	return {}
+
+
+func good_price(item_id: String) -> int:
+	return int(good_item(item_id).get("price", 0))

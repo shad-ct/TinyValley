@@ -490,6 +490,294 @@ func tone_summary() -> String:
 		int(tone_counts.get("warm", 0)), int(tone_counts.get("playful", 0)), int(tone_counts.get("honest", 0))]
 
 
+func _objective_dict(id: String, stage: String, hud_text: String, happened: String, now_txt: String, who_where: String, cond: String = "") -> Dictionary:
+	return {
+		"id": id,
+		"stage": stage,
+		"hud_text": hud_text,
+		"what_happened": happened,
+		"what_now": now_txt,
+		"who_where": who_where,
+		"condition": cond,
+	}
+
+
+func _mq01_objective() -> Dictionary:
+	var mq: Dictionary = QuestManager.quests.get("MQ01", {})
+	var step_idx: int = int(mq.get("step", 0))
+	var wait_left: int = int(mq.get("wait_left", 0))
+	if not is_flag_set("mq01_started"):
+		if not is_flag_set("tobi_h3"):
+			var tobi_aff: int = int(WorldState.npc("tobi").get("affinity", 0))
+			return _objective_dict(
+				"befriend_tobi_highgate",
+				"Act III: Opening the Valley",
+				"Befriend Tobi for Highgate road",
+				"The Hushwood trail is open, and brambles still block the eastern road past Meadow Outskirts.",
+				"Chat and gift Tobi to 3 Hearts, then meet him in the evening to start fixing his cart.",
+				"Tobi · Pebblebrook Square",
+				"Need Tobi Hearts %d/3 · Day 6+ after 17:00" % tobi_aff
+			)
+		return _objective_dict(
+			"start_mq01",
+			"Act III: Opening the Valley",
+			"Help Tobi repair his cart",
+			"Tobi is ready to fix his delivery cart for the eastern bramble road.",
+			"Talk to Tobi in Pebblebrook Square and accept his cart-repair quest.",
+			"Tobi · Pebblebrook Square"
+		)
+	if is_flag_set("cart_repair_started") and not is_flag_set("market_open"):
+		if wait_left > 0 or step_idx <= 2:
+			return _objective_dict(
+				"mq01_wait",
+				"Act III: Opening the Valley",
+				"Sleep 1 night for Tobi's cart",
+				"You delivered six Hushwood timber pieces to brace Tobi's cart axle.",
+				"Rest in Gran's bed overnight so the repaired axle can set.",
+				"Gran's House bed → Highgate road tomorrow",
+				"Axle sets after sleeping overnight (%d night%s left)" % [maxi(1, wait_left), "s" if maxi(1, wait_left) > 1 else ""]
+			)
+		return _objective_dict(
+			"mq01_clear_road",
+			"Act III: Opening the Valley",
+			"Clear the Highgate road with Tobi",
+			"Tobi's cart axle finished setting overnight.",
+			"Walk to the eastern bramble road in Meadow Outskirts to clear the path into Highgate Market.",
+			"Tobi · East road, Meadow Outskirts"
+		)
+	var wood_have: int = WorldState.count("wood")
+	if wood_have < 6 and step_idx == 0:
+		return _objective_dict(
+			"mq01_wood",
+			"Act III: Opening the Valley",
+			"Gather wood for Tobi's cart (%d/6)" % wood_have,
+			"Tobi needs six pieces of fallen wood to brace his broken cart wheel.",
+			"Forage fallen branches in The Hushwood north of Meadow Outskirts (%d/6 gathered)." % wood_have,
+			"The Hushwood forest floor → Tobi"
+		)
+	return _objective_dict(
+		"mq01_deliver",
+		"Act III: Opening the Valley",
+		"Bring 6 wood to Tobi",
+		"You gathered all six pieces of wood needed for Tobi's cart.",
+		"Visit Tobi in Pebblebrook Square and deliver the wood so he can mend the axle.",
+		"Tobi · Pebblebrook Square"
+	)
+
+
+## State-driven main story guidance strictly following real flags, scenes, and MQ01 state (QA-06).
+func current_objective() -> Dictionary:
+	if is_flag_set("epilogue_done") or is_flag_set("post_game"):
+		return _objective_dict(
+			"post_game",
+			"Epilogue: Quiet Valley Days",
+			"Farm, hire helpers & explore",
+			"You restored Gran Mari's Marigold Acre, opened Pebblebrook's valley roads, and celebrated Lantern Night together.",
+			"Main story complete! Keep growing crops, hiring helpers, finding all 12 Hidden Places, or taking optional Side Quests.",
+			"Optional Free Play · All Pebblebrook Valley",
+			"No deadline — play at your own pace"
+		)
+	if is_flag_set("festival_done"):
+		return _objective_dict(
+			"s17_epilogue",
+			"Act V: Dawn After Lantern Night",
+			"Read morning notes on Marigold Acre",
+			"Everyone gathered in Pebblebrook Square to light the Wayfinder Lantern.",
+			"Step out onto Marigold Acre in the morning glow to finish this chapter.",
+			"Marigold Acre"
+		)
+	if is_flag_set("shards_all") and is_flag_set("crop_show_done"):
+		var wait_d: String = "" if WorldState.day >= 28 else "Begins Day 28+ (currently Day %d)" % WorldState.day
+		return _objective_dict(
+			"s16_lantern_night",
+			"Act IV: Lantern Night",
+			"Gather for Lantern Night",
+			"All three Wayfinder Shards hum together and Pebblebrook's Crop Show is done.",
+			"Come to Pebblebrook Square or Marigold Acre once Day 28 arrives for Lantern Night.",
+			"Pebblebrook Square / Marigold Acre",
+			wait_d
+		)
+	if is_flag_set("festival_announced") and not is_flag_set("crop_show_done"):
+		var wait_cs: String = "" if WorldState.day >= 27 else "Held Day 27+ in Pebblebrook Square (currently Day %d)" % WorldState.day
+		return _objective_dict(
+			"s15_crop_show",
+			"Act IV: Before Lantern Night",
+			"Attend Pebblebrook Crop Show",
+			"Mira announced the autumn festival and upcoming Lantern Night.",
+			"Visit Pebblebrook Square on Day 27+ for the Crop Show.",
+			"Pebblebrook Square",
+			wait_cs
+		)
+	if is_flag_set("shards_all") and not is_flag_set("festival_announced"):
+		var wait_fa: String = "" if WorldState.day >= 22 else "Festival preparations begin Day 22+ (currently Day %d)" % WorldState.day
+		return _objective_dict(
+			"s13_festival_announce",
+			"Act IV: Waiting for the Festival",
+			"Return for festival announcement",
+			"All three Wayfinder Shards have been found and set in motion.",
+			"Check in around Marigold Acre or Pebblebrook Square on Day 22+.",
+			"Mira · Marigold Acre / Pebblebrook Square",
+			wait_fa
+		)
+	if not is_flag_set("intro_done"):
+		return _objective_dict(
+			"s00_intro",
+			"Prologue: Inherited Farm",
+			"Read Gran Mari's welcome note",
+			"You inherited Gran Mari's farm, Marigold Acre.",
+			"Finish reading Gran's opening letter inside Gran's House.",
+			"Gran's House · Marigold Acre"
+		)
+	if not is_flag_set("tin_opened"):
+		return _objective_dict(
+			"s01_tin",
+			"Prologue: Plant First",
+			"Open Gran's starter seed tin",
+			"You arrived at Marigold Acre to get Gran Mari's farm growing and meet the neighbors.",
+			"Check the kitchen table inside Gran's House to open her seed tin.",
+			"Gran's House · Marigold Acre"
+		)
+	if not is_flag_set("met_mira"):
+		var has_farm_work: bool = not WorldState.crops.is_empty() or int(WorldState.stats.get("harvested", 0)) > 0
+		if WorldState.day < 2:
+			if not has_farm_work:
+				return _objective_dict(
+					"first_wheat",
+					"Act I: First Sprouts",
+					"Plant and water your first wheat",
+					"You inherited Gran Mari's farm and opened her starter seed tin.",
+					"Step behind Gran's House, use the Hoe, plant wheat seeds, and water them before sleeping.",
+					"Garden plot · Marigold Acre",
+					"Step outside, water your patch, then sleep for Day 2"
+				)
+			return _objective_dict(
+				"sleep_day2",
+				"Act I: First Sprouts",
+				"Sleep to welcome Day 2",
+				"Your first wheat patch is planted and watered on Marigold Acre.",
+				"Rest in Gran's bed overnight so your neighbors drop by tomorrow.",
+				"Gran's House bed",
+				"Sleep overnight to reach Day 2"
+			)
+		return _objective_dict(
+			"s02_first_help",
+			"Act I: First Sprouts",
+			"Meet Mira by the farm fence",
+			"Morning light has reached Day 2 on Marigold Acre.",
+			"Walk out onto Marigold Acre to meet Mira, your next-door farmer.",
+			"Mira · Marigold Acre"
+		)
+	if not is_flag_set("met_tobi"):
+		return _objective_dict(
+			"s03_tobi_intro",
+			"Act I: Meeting the Square",
+			"Visit Tobi's seed stall",
+			"Mira showed you how neighbors lend a hand on Marigold Acre.",
+			"Walk east along the farm path to Pebblebrook Square and meet Tobi at his seed stall.",
+			"Tobi · Pebblebrook Square",
+			"" if WorldState.day >= 3 else "Seed stall opens to story on Day 3+ (now Day %d)" % WorldState.day
+		)
+	if not is_flag_set("met_wren"):
+		var ready_wren: bool = WorldState.day >= 4 and TimeManager.time_minutes >= 1050.0
+		var cond_wren: String = ""
+		if WorldState.day < 4:
+			cond_wren = "Wait for Day 4+ after 5:30 PM (17:30)"
+		elif TimeManager.time_minutes < 1050.0:
+			cond_wren = "Visit after 5:30 PM (17:30) — currently %s" % TimeManager.clock_string()
+		return _objective_dict(
+			"s04_wren_intro",
+			"Act I: Edge of the Woods",
+			"Meet Wren at Meadow bench" if ready_wren else "Meet Wren at Meadow bench (5:30 PM+)",
+			"You met Mira and visited Tobi's seed stall in Pebblebrook Square.",
+			"Follow the road east of Pebblebrook Square to Meadow Outskirts and visit the wooden bench at dusk.",
+			"Wren · Meadow Outskirts bench",
+			cond_wren
+		)
+	if not is_flag_set("woods_open"):
+		return _objective_dict(
+			"s08_woods_open",
+			"Act II: The Northern Trail",
+			"Open The Hushwood gate with Wren",
+			"You met Old Wren on the Meadow Outskirts bench.",
+			"Approach the northern forest trail in Meadow Outskirts on Day 8+ to enter The Hushwood.",
+			"Wren · North gate, Meadow Outskirts",
+			"" if WorldState.day >= 8 else "Available Day 8+ (currently Day %d)" % WorldState.day
+		)
+	if is_flag_set("mq01_started") and not is_flag_set("market_open"):
+		return _mq01_objective()
+	if not is_flag_set("riddle_1_done"):
+		return _objective_dict(
+			"riddle_1",
+			"Act III: Gran's Clues",
+			"Listen at Whistling Bridge at dusk",
+			"The Hushwood gate is open, and Wren shared hints about dusk landmarks.",
+			"Stand on Whistling Bridge in Meadow Outskirts at dusk (17:00+) and Listen.",
+			"Whistling Bridge · Meadow Outskirts",
+			"" if TimeManager.time_minutes >= 1020.0 else "Requires dusk (17:00+) — currently %s" % TimeManager.clock_string()
+		)
+	if not is_flag_set("riddle_2_done"):
+		var wren_aff: int = int(WorldState.npc("wren").get("affinity", 0))
+		return _objective_dict(
+			"riddle_2",
+			"Act III: Gran's Clues",
+			"Visit Three Stones in The Hushwood",
+			"Whistling Bridge revealed Gran's fourth letter and first meadow riddle.",
+			"Investigate Three Stones deep in The Hushwood at dusk (or talk with Wren at 3+ Hearts on Day 9+ dusk).",
+			"Three Stones · The Hushwood (Wren Hearts %d/3)" % wren_aff,
+			"" if TimeManager.time_minutes >= 1020.0 else "Best investigated at dusk (17:00+)"
+		)
+	if not is_flag_set("well_found"):
+		return _objective_dict(
+			"s10_well_found",
+			"Act III: Company at the Well",
+			"Bring a friend to Lantern Well",
+			"Both meadow and forest riddles pointed deeper into The Hushwood.",
+			"Ask Mira, Tobi, or Wren to follow you via Chat, then approach Lantern Well together.",
+			"Lantern Well · North Hushwood (needs 1 companion)",
+			"" if WorldState.day >= 16 else "Unlocks Day 16+ (currently Day %d)" % WorldState.day
+		)
+	if not is_flag_set("market_open"):
+		return _mq01_objective()
+	if not is_flag_set("shard_ledger") and is_flag_set("tobi_h6_coda_pending"):
+		if not is_flag_set("letter_5"):
+			return _objective_dict(
+				"highgate_letter_5",
+				"Act IV: Highgate & the Ledger",
+				"Search Highgate Gatekeeper's Niche",
+				"Highgate Market is open, and Tobi needs proof from Gran's past records.",
+				"Inspect Gatekeeper's Niche near the Highgate gatehouse wall to recover Gran's fifth letter.",
+				"Gatekeeper's Niche · Highgate Market"
+			)
+		return _objective_dict(
+			"tobi_coda",
+			"Act IV: Highgate & the Ledger",
+			"Show Gran's Letter 5 to Tobi",
+			"You found Gran Mari's fifth letter in Highgate's Gatekeeper Niche.",
+			"Open Chat with Tobi and choose 'Show Gran's Letter 5'.",
+			"Tobi · Pebblebrook Square"
+		)
+	var names_left: Array[String] = []
+	var details_left: Array[String] = []
+	if not is_flag_set("shard_hearth"):
+		names_left.append("Mira")
+		details_left.append("Mira (6+ Hearts, evening, after Day 14)")
+	if not is_flag_set("shard_ledger"):
+		names_left.append("Tobi")
+		details_left.append("Tobi (6+ Hearts, Highgate open, Day 18+ evening)")
+	if not is_flag_set("shard_riddle"):
+		names_left.append("Wren")
+		details_left.append("Wren (6+ Hearts, after Lantern Well)")
+	return _objective_dict(
+		"gather_shards",
+		"Act IV: Three Living Shards",
+		"Grow closer to %s" % ", ".join(PackedStringArray(names_left)),
+		"At Lantern Well with company, you learned that the Wayfinder Shards belong to those closest to Gran Mari.",
+		"Reach 6 Hearts with each remaining neighbor (%s) and talk during their evening story scenes." % "; ".join(PackedStringArray(details_left)),
+		"Mira, Tobi & Wren · Pebblebrook Valley",
+		"" if is_flag_set("offer_refused") else "Check back in Pebblebrook evening scenes around Day 14+"
+	)
+
+
 # ---------------------------------------------------------------- persistence
 func to_dict() -> Dictionary:
 	var set_flags: Array[String] = []

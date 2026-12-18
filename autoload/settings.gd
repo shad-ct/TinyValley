@@ -14,6 +14,7 @@ const DEFAULTS: Dictionary = {
 	"ai_idle_thoughts": false,
 	"dev_ollama": false,
 	"tutorial_done": false,
+	"hud_story_hint": true,
 	"model_prompted": false,
 	"model_declined": false,
 }

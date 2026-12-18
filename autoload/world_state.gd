@@ -219,11 +219,94 @@ func count(item: String) -> int:
 	return int(inventory.get(item, 0))
 
 
+func can_add_item(item: String, n: int = 1) -> bool:
+	if item == "" or n <= 0:
+		return false
+	if not inventory.has(item) and inventory.size() >= 12:
+		return false
+	return count(item) + n <= 99
+
+
 func add_item(item: String, n: int) -> void:
 	if item == "" or n == 0:
 		return
 	inventory[item] = mini(99, count(item) + n)
 	EventBus.inventory_changed.emit()
+
+
+func is_good_owned(item_id: String) -> bool:
+	var gd: Dictionary = GameData.good_item(item_id)
+	var fo: String = str(gd.get("flag_owned", ""))
+	return fo != "" and StoryManager.is_flag_set(fo)
+
+
+func is_decor_placed(item_id: String) -> bool:
+	var gd: Dictionary = GameData.good_item(item_id)
+	var fp: String = str(gd.get("flag_placed", ""))
+	return is_good_owned(item_id) and fp != "" and StoryManager.is_flag_set(fp)
+
+
+func buy_good(item_id: String, n: int = 1) -> Dictionary:
+	var gd: Dictionary = GameData.good_item(item_id)
+	if gd.is_empty():
+		return {"ok": false, "reason": "unknown"}
+	var price: int = int(gd.get("price", 0)) * maxi(1, n)
+	var kind: String = str(gd.get("kind", "consumable"))
+	if kind == "decor":
+		var fo: String = str(gd.get("flag_owned", ""))
+		var fp: String = str(gd.get("flag_placed", ""))
+		if fo != "" and StoryManager.is_flag_set(fo):
+			return {"ok": false, "reason": "already_owned"}
+		if price <= 0 or gold < price:
+			return {"ok": false, "reason": "no_gold"}
+		add_gold(-price)
+		if fo != "":
+			StoryManager.set_flag(fo)
+		if fp != "":
+			StoryManager.set_flag(fp)
+		EventBus.inventory_changed.emit()
+		return {"ok": true, "kind": "decor", "spent": price, "item": item_id}
+	if n <= 0 or not can_add_item(item_id, n):
+		return {"ok": false, "reason": "bag_full"}
+	if price <= 0 or gold < price:
+		return {"ok": false, "reason": "no_gold"}
+	add_gold(-price)
+	add_item(item_id, n)
+	return {"ok": true, "kind": "consumable", "spent": price, "item": item_id, "count": n}
+
+
+func toggle_decor(item_id: String) -> Dictionary:
+	var gd: Dictionary = GameData.good_item(item_id)
+	if gd.is_empty() or not is_good_owned(item_id):
+		return {"ok": false, "placed": false}
+	var fp: String = str(gd.get("flag_placed", ""))
+	if fp == "":
+		return {"ok": false, "placed": false}
+	var was: bool = StoryManager.is_flag_set(fp)
+	if was:
+		StoryManager.clear_flag(fp)
+	else:
+		StoryManager.set_flag(fp)
+	return {"ok": true, "placed": not was}
+
+
+func is_consumable(item_id: String) -> bool:
+	if GameData.good_item(item_id).get("kind", "") == "consumable":
+		return true
+	return item_id in ["cake_slice", "smoky_pie"]
+
+
+func use_consumable(item_id: String) -> Dictionary:
+	if not is_consumable(item_id) or count(item_id) <= 0:
+		return {"ok": false, "reason": "missing"}
+	var gd: Dictionary = GameData.good_item(item_id)
+	var power: int = int(gd.get("power", 2 if item_id in ["cake_slice", "smoky_pie"] else 1))
+	if not remove_item(item_id, 1):
+		return {"ok": false, "reason": "missing"}
+	for id in GameData.villager_ids():
+		change_mood(id, power)
+	var nm: String = GameData.item_name(item_id)
+	return {"ok": true, "item": item_id, "power": power, "message": "Enjoyed %s! Neighbors feel +%d cheer." % [nm, power]}
 
 
 func remove_item(item: String, n: int) -> bool:

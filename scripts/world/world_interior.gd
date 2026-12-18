@@ -136,10 +136,12 @@ func _build_gran_house() -> void:
 	# Optional owned home-goods display slots (QA-05): fixed slots, never replace story props
 	if StoryManager.is_flag_set("decor_rug_owned") and StoryManager.is_flag_set("decor_rug_placed"):
 		var rug: Sprite2D = prop(TVArt.tex("res://assets/original/rain_garden.png"), Vector2(88, 104))
+		rug.name = "DecorRug"
 		rug.modulate = Color(0.95, 0.72, 0.55, 0.92)
 		rug.z_index = -1
 	if StoryManager.is_flag_set("decor_shelf_owned") and StoryManager.is_flag_set("decor_shelf_placed"):
-		prop(TVArt.tex("res://assets/village/flower_pot_red.png"), Vector2(56, 36))
+		var pot: Sprite2D = prop(TVArt.tex("res://assets/village/flower_pot_red.png"), Vector2(56, 36))
+		pot.name = "DecorShelfPot"
 
 	marker("home_kitchen", Vector2(88, 128))
 	marker("spawn_default", Vector2(88, 128))

@@ -580,6 +580,9 @@ func t_full_story_and_world() -> void:
 	SaveManager.save_game()
 	ok(SaveManager.load_game(), "Checkpoint C full story save reloads cleanly")
 	ok(StoryManager.is_flag_set("post_game") and StoryManager.is_foraged_today(picked_id) and WorldState.gold == gold_before and StoryManager.letters.size() == letters_before, "reload preserves post_game, forage lock, and grants no duplicates")
+	# Offline / zero-model guarantee (Checkpoint D)
+	ok(not TVLlamaAdapter.engine_available(), "optional godot_llama engine is not required or bundled")
+	ok(LLMBridge.backend() == LLMBridge.Backend.C and LLMBridge.request("mira", "hi", LLMBridge.PRIORITY_HIGH, "hi") == -1, "LLMBridge runs in deterministic Backend C with zero model or network")
 	step_finished = true
 
 

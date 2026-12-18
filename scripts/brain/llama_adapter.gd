@@ -55,18 +55,46 @@ func load_model(path: String, cfg: Dictionary) -> bool:
 		"n_batch": int(cfg.get("n_batch", 128)),
 		"n_threads": threads,
 		"n_threads_batch": threads,
+		"threads": threads,
 	}
 	if _failed(context.call("create", model, cparams)):
 		last_error = "context create failed"
 		return false
+	_bind_stream_signals(context)
 	_setup_sampler(cfg)
 	if ClassDB.class_exists("LlamaAsyncWorker"):
 		worker = ClassDB.instantiate("LlamaAsyncWorker")
 		if worker != null and worker.has_method("set_context"):
 			worker.call("set_context", context)
+			_bind_stream_signals(worker)
 		else:
 			worker = null
 	return true
+
+
+func _bind_stream_signals(target: Object) -> void:
+	if target == null:
+		return
+	for sig in ["token_generated", "token", "stream_chunk"]:
+		if target.has_signal(sig):
+			target.connect(sig, _on_stream_token)
+	for sig_done in ["generation_completed", "generation_finished", "completed"]:
+		if target.has_signal(sig_done):
+			target.connect(sig_done, _on_stream_done)
+
+
+func _on_stream_token(chunk: Variant, _extra: Variant = null) -> void:
+	_mutex.lock()
+	_text += str(chunk)
+	_mutex.unlock()
+
+
+func _on_stream_done(_result: Variant = null) -> void:
+	if _result is String and output() == "":
+		_set_text(str(_result))
+	_mutex.lock()
+	_busy = false
+	_mutex.unlock()
 
 
 func _setup_sampler(cfg: Dictionary) -> void:
@@ -128,6 +156,7 @@ func _thread_gen(prompt: String, max_tokens: int, params: Dictionary) -> void:
 		_set_text(str(r))
 	elif r is Dictionary:
 		_set_text(str((r as Dictionary).get("text", "")))
+	# Note: signal-based streaming may also append tokens via _on_stream_token
 	_mutex.lock()
 	_busy = false
 	_mutex.unlock()

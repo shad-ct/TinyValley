@@ -34,9 +34,16 @@ Updated 2026-12-18. Project: `~/Downloads/TinyValley`. Godot 4.8, GDScript, GL C
   - Built `TVWorldMarket` (Zone 5: Highgate Market, strictly 32x32, zoom 2, zero 16px mixing) using verified Summer Plains & 32rogues tiles/water/stalls/NPCs (`Brindle`, `Juniper`, `Marn`, `Ferris`, `Lark`), Gatekeeper's Niche (`nook` 7 -> Letter 5 independent of Ledger Shard), Gatehouse Roof (`nook` 8), Highgate Stall (rare `seed_golden_pumpkin`), canal ripple spots (`SQ11`), and rainy-night paper lanterns (`SQ19`).
   - Wired companion travel, solo Well non-blocking hint, non-duplicate Wren guard, 1-sleep Highgate gate check after `mq01_cart_deliver`, `item` effect handling (`SQ11`/`nook_02`), `post_game` annual Lantern Night repeat toast, and `t_full_story_and_world` progression checks.
 
+- **Checkpoint D (Offline polish, local debug APK & handback):**
+  - Updated `CreditsPanel` to accurately reflect `LICENSES.md` (Honeyfield CC0, Original TinyValley CC0, Summer Plains & 32rogues 32x32, baseline Cozy Town Free / Sprout Lands non-commercial disclosures, and offline no-model behavior).
+  - Audited `TVLlamaAdapter` (`scripts/brain/llama_adapter.gd`) to support signal-based streaming callbacks alongside return values and both `"n_threads"` / `"threads"` keys, while keeping `godot_llama` strictly optional (`engine_available() == false`, Backend C always self-contained).
+  - Added explicit Backend C / zero-model checks in `tests/self_test_game.gd` (`386 passed, 0 failed`).
+  - Exported fresh local debug APK (`builds/TinyValley-debug.apk`, 28 MB) cleanly via `godot --headless --export-debug "Android"`.
+
 ## What remains, in build order
 
-1. **Checkpoint D — Offline polish & Android handback:** Review `llama_adapter.gd` against verified `godot_llama` APIs (keep optional, Backend C standalone), update `CreditsPanel` from `LICENSES.md`, verify offline no-model flow, run full `--import` + `self_test.tscn` in isolated XDG temp dir, and attempt local debug APK export.
+1. **Before any commercial Play Store release:** Replace or license commercially the pre-existing `cozy-town-free` (`player.png`, `mira.png`, `tobi.png`, `village/*`), `Sprout Lands Basic` (`sl_plants.png`, `chest.png`), and unverified (`cv_crops.png`, `house.png`) assets recorded in `LICENSES.md`.
+2. **Real-device manual verification:** Sideload/test `builds/TinyValley-debug.apk` on a physical Android arm64 device (touch ergonomics, audio, GL Compatibility rendering). Optional on-device AI (`godot_llama`) remains unbundled and unverified unless you drop the native GDExtension into `addons/`.
 
 ### Checkpoint log
 
@@ -46,8 +53,13 @@ Updated 2026-12-18. Project: `~/Downloads/TinyValley`. Godot 4.8, GDScript, GL C
 - **2026-12-18, Gemini 4 Hydrogen (High), `c3573f2` (Checkpoint B):**
   - Completed: Zones 1-3 (`farm`, `village_a`, `village_b`, `interior`), one-zone-loaded switching, `TVNPCOfflineSim`, `TVJournalPanel`, `TVAmbientNPC`/`TVAmbientDialog`, Gift/Quest/News chips, prologue & early story triggers.
   - Checks actually run: `godot --headless --import` and `godot --headless res://tests/self_test.tscn` in isolated XDG temp dir -> **348 passed, 0 failed**.
-- **2026-12-18, Gemini 4 Hydrogen (High), Checkpoint C (pending commit):**
+- **2026-12-18, Gemini 4 Hydrogen (High), `b3ac043` (Checkpoint C):**
   - Completed: Zones 4-5 (`woods`, `market` 32x32 zoom 2), Well companion & non-duplicate Wren, MQ01 -> Highgate -> Letter 5 -> Ledger Shard coda, Crop Show -> Lantern Night -> Epilogue + Post-Game, `t_full_story_and_world`.
   - Checks actually run: `godot --headless --import` and `godot --headless res://tests/self_test.tscn` in isolated XDG temp dir -> **384 passed, 0 failed**.
-  - Unverified or blocked: Real Android phone, fresh APK build, `llama_adapter.gd` optional integration audit, and `CreditsPanel` update.
-  - Next: Commit Checkpoint C, then execute Checkpoint D (offline polish, `CreditsPanel`, `llama_adapter.gd` audit, final test pass, local debug APK export).
+- **2026-12-18, Gemini 4 Hydrogen (High), Checkpoint D (pending commit):**
+  - Completed: `CreditsPanel` license alignment, `llama_adapter.gd` optional thread/stream-signal hardening, Backend C zero-model test assertions, full `--import` + `self_test.tscn` + local debug APK export (`builds/TinyValley-debug.apk`).
+  - Checks actually run:
+    - Isolated XDG `godot --headless --import` + `godot --headless res://tests/self_test.tscn` -> **386 passed, 0 failed**.
+    - Isolated XDG `godot --headless --export-debug "Android" builds/TinyValley-debug.apk` -> exit code `0`, generated `builds/TinyValley-debug.apk` (28M).
+  - Unverified or blocked: Not installed or played on a physical Android phone; optional `godot_llama` native GDExtension is not bundled in `addons/` and remains unverified. Also non-commercial/unverified pre-existing sprites (`player.png`, `mira.png`, `tobi.png`, `village/*`, `sl_plants.png`, `chest.png`) remain in `res://assets/` as flagged in `LICENSES.md`.
+  - Next: Commit Checkpoint D and hand back to user.
